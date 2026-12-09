@@ -34,7 +34,7 @@ for i = 1, 8 do
 end
 local chunks = ns.Sync.Chunks(ns.Sync.Encode(Store.Def("blacklist"), "spammer", big))
 check(#chunks > 1, "large entry needs several chunks")
-for i = #chunks, 1, -1 do ns.Sync.OnAddonMessage("TLN2", chunks[i], "GUILD", "Memberlass-") end
+for i = #chunks, 1, -1 do ns.Sync.OnAddonMessage("TLN", chunks[i], "GUILD", "Memberlass-") end
 local got = Store.All("blacklist").spammer
 check(got and #got.reports == 8, "chunks reassembled out of order")
 check(got.status == "review", "member-created entry is forced to Reported even if it claims Blacklisted")

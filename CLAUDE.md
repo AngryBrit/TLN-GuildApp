@@ -53,7 +53,7 @@ for the store, write rules and sync protocol.
   author.
 - **Officer-only collections** (`channel = "OFFICER"`) are never sent to, kept by or answered for
   non-officers. Keep it that way for anything new and sensitive.
-- **The protocol is the public contract.** Prefix `TLN2`, message kinds, wire codes and record
+- **The protocol is the public contract.** Prefix `TLN`, message kinds, wire codes and record
   fields. Players update at different times, so renaming or repurposing any of them is a major
   version. Adding a collection or optional field is minor.
 - **`Store.Delete` works on a copy** so a refused delete doesn't hide the record locally. Keep that.

@@ -69,10 +69,10 @@ local r2 = RC.Save({ name = "Fourth" })
 ClearSent()
 RunTimers()
 ClearSent()
-ns.Sync.OnAddonMessage("TLN2", "Rrr:0,rv:0", "OFFICER", "Memberlass-")
+ns.Sync.OnAddonMessage("TLN", "Rrr:0,rv:0", "OFFICER", "Memberlass-")
 RunTimers()
 check(#SENT == 0, "an officer-data request from a member gets no answer")
-ns.Sync.OnAddonMessage("TLN2", "Rrr:0,rv:0", "OFFICER", "Otherofficer-")
+ns.Sync.OnAddonMessage("TLN", "Rrr:0,rv:0", "OFFICER", "Otherofficer-")
 RunTimers()
 local answered = false
 for _, s in ipairs(SentRecords(ns)) do if s.code == "rr" and s.channel == "WHISPER" and s.target == "Otherofficer-" then answered = true end end

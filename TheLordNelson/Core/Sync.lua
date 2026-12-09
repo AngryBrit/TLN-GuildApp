@@ -1,7 +1,7 @@
 -- The Lord Nelson – guild addon
 -- Sync: shares records between guild members using hidden addon messages.
 --
--- Messages (prefix TLN2):
+-- Messages (prefix TLN):
 --   V<version>                 "this is the version I'm running" (GUILD, at login)
 --   Q<code>:<time>,…           ask for anything newer than these times (GUILD scope)
 --   R<code>:<time>,…           the same for officer-only collections (OFFICER channel)
@@ -23,7 +23,7 @@ local Sync = {}
 ns.Sync = Sync
 TLN.Sync = Sync
 
-local PREFIX = "TLN2"
+local PREFIX = "TLN"
 local CHUNK = 220
 local MAX_CHUNKS = 60
 local MAX_QUEUE = 4000

@@ -52,7 +52,7 @@ check(Store.Put("profiles", "altylass", profile("Altylass")) == nil, "a member c
 SetMe("Officerguy", 1)
 RunTimers() -- let earlier changes finish sending
 ClearSent()
-ns.Sync.OnAddonMessage("TLN2", "Qbl:" .. (NOW + 10 * DAY) .. ",an:0,pr:0", "GUILD", "Memberlass-")
+ns.Sync.OnAddonMessage("TLN", "Qbl:" .. (NOW + 10 * DAY) .. ",an:0,pr:0", "GUILD", "Memberlass-")
 RunTimers()
 check(SENT[1] and SENT[1].msg == "Smemberlass" and SENT[1].channel == "GUILD", "responder tells the guild it's answering")
 local recs = SentRecords(ns)
@@ -66,8 +66,8 @@ check((codes.an or 0) >= 2 and (codes.pr or 0) >= 1, "newer announcements and pr
 
 -- Stand down when someone else answers first
 ClearSent()
-ns.Sync.OnAddonMessage("TLN2", "Qbl:0", "GUILD", "Memberlass-")
-ns.Sync.OnAddonMessage("TLN2", "Smemberlass", "GUILD", "Otherofficer-")
+ns.Sync.OnAddonMessage("TLN", "Qbl:0", "GUILD", "Memberlass-")
+ns.Sync.OnAddonMessage("TLN", "Smemberlass", "GUILD", "Otherofficer-")
 RunTimers()
 check(#SENT == 0, "stands down when another member answers first")
 
@@ -77,21 +77,21 @@ ns.Sync.Request(false)
 RunTimers()
 check(SENT[1].msg:sub(1, 1) == "Q" and SENT[2].msg:sub(1, 1) == "R" and SENT[2].channel == "OFFICER", "officers ask on both guild and officer channels")
 ClearSent()
-ns.Sync.OnAddonMessage("TLN2", "Sofficerguy", "GUILD", "Memberlass-")
+ns.Sync.OnAddonMessage("TLN", "Sofficerguy", "GUILD", "Memberlass-")
 RunTimers()
 local pushed = SentRecords(ns)
 check(#pushed > 0 and pushed[1].target == "Memberlass-", "our changes are pushed to whoever answered")
 
 -- Officer-scope requests from members are ignored
 ClearSent()
-ns.Sync.OnAddonMessage("TLN2", "Rbl:0", "OFFICER", "Memberlass-")
+ns.Sync.OnAddonMessage("TLN", "Rbl:0", "OFFICER", "Memberlass-")
 RunTimers()
 check(#SENT == 0, "officer-only sync request from a member is ignored")
 
 -- Version notice
-ns.Sync.OnAddonMessage("TLN2", "V9.9.9", "GUILD", "Memberlass-")
+ns.Sync.OnAddonMessage("TLN", "V9.9.9", "GUILD", "Memberlass-")
 check(Printed("newer version"), "told when the guild is on a newer version")
-ns.Sync.OnAddonMessage("TLN2", "V1.0.0", "GUILD", "Altylass-")
+ns.Sync.OnAddonMessage("TLN", "V1.0.0", "GUILD", "Altylass-")
 
 -- Retention
 Store.All("announcements").stale = { id = "stale", title = "Stale", pinned = false, updated = NOW - 200 * DAY }

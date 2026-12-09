@@ -175,7 +175,7 @@ end
 function Receive(ns, col, id, rec, channel, sender)
   local def = ns.Store.Def(col)
   for _, msg in ipairs(ns.Sync.Chunks(ns.Sync.Encode(def, id, rec))) do
-    ns.Sync.OnAddonMessage("TLN2", msg, channel, sender)
+    ns.Sync.OnAddonMessage("TLN", msg, channel, sender)
   end
 end
 

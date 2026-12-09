@@ -63,18 +63,18 @@ check(GF.AskToJoin("otherofficer") == false, "can't ask again straight away")
 check(GF.AskToJoin("memberlass") == false, "can't ask to join my own group")
 
 ClearPrints()
-ns.Sync.OnAddonMessage("TLN2", "Jhealer", "WHISPER", "Altylass-Realm")
+ns.Sync.OnAddonMessage("TLN", "Jhealer", "WHISPER", "Altylass-Realm")
 check(Printed("Altylass %(level 60 Warrior, healer%) would like to join your group for Stockades"), "poster is told who wants to join")
 local asked
 ns.W = { Confirm = function(q, yes) asked = q yes() end }
-ns.Sync.OnAddonMessage("TLN2", "Jtank", "WHISPER", "Otherofficer")
+ns.Sync.OnAddonMessage("TLN", "Jtank", "WHISPER", "Otherofficer")
 check(asked and asked:find("Invite them%?") and INVITED[#INVITED] == "Otherofficer", "poster can invite them from the popup")
 local n = #INVITED
-ns.Sync.OnAddonMessage("TLN2", "Jtank", "WHISPER", "Otherofficer")
+ns.Sync.OnAddonMessage("TLN", "Jtank", "WHISPER", "Otherofficer")
 check(#INVITED == n, "repeated requests are ignored for a minute")
 ClearPrints()
-ns.Sync.OnAddonMessage("TLN2", "Jtank", "WHISPER", "Stranger")
-ns.Sync.OnAddonMessage("TLN2", "Jtank", "GUILD", "Altylass")
+ns.Sync.OnAddonMessage("TLN", "Jtank", "WHISPER", "Stranger")
+ns.Sync.OnAddonMessage("TLN", "Jtank", "GUILD", "Altylass")
 check(not Printed("would like to join"), "requests from outside the guild, or not whispered, are ignored")
 
 -- Expiry

@@ -9,7 +9,7 @@ The single source of truth for the current version is [VERSION](VERSION).
 list), the fallback in `Core/Init.lua` and the demo, and the tests check all four agree.
 
 **What counts as a breaking change here.** The addon's external contract is its **sync protocol**
-(the `TLN2` message prefix, the message kinds, the collection wire codes and the record fields) and
+(the `TLN` message prefix, the message kinds, the collection wire codes and the record fields) and
 its **saved variable** (`TLN_DB`). Guild members run whatever version they last installed, so a
 change that stops an older version syncing with a newer one, or that loses players' saved data, is a
 major bump. Adding a collection or an optional record field that older versions simply ignore is a

@@ -113,7 +113,7 @@ Useful switches:
 | `-AllowDirty` | Releases with uncommitted changes. Avoid. |
 
 **Choosing the version.** Follow [semantic versioning](https://semver.org/). The addon's contract is
-its **sync protocol** (the `TLN2` prefix, message kinds, collection wire codes and record fields) and
+its **sync protocol** (the `TLN` prefix, message kinds, collection wire codes and record fields) and
 its **saved variable** (`TLN_DB`). A change that stops older versions syncing with newer ones, or
 loses players' saved data, is a major bump. New features are minor, and fixes are patches. See the
 preface of [CHANGELOG.md](../CHANGELOG.md).

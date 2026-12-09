@@ -100,7 +100,7 @@ overwritten.
 
 ## Sync
 
-All messages use the addon prefix `TLN2`. Records are serialised by
+All messages use the addon prefix `TLN`. Records are serialised by
 [Serialize.lua](../TheLordNelson/Core/Serialize.lua): tokens separated by `~`, with pipes, `%`,
 control characters and every non-ASCII byte `%XX`-escaped. That keeps chat escape codes out of
 messages and lets a record be cut into chunks anywhere.
