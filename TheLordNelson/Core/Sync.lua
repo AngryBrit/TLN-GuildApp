@@ -178,6 +178,8 @@ local pending = {}   -- scope..requester -> token while we wait to answer
 local buffers = {}   -- sender:id -> partial message
 local received, reportTimer = 0, nil
 local warnedVersion = false
+local versionReply, lastVersionReply = nil, 0 -- token while waiting to tell someone older; when we last did
+local VERSION_REPLY_GAP = 60
 
 local function NoteReceived()
   received = received + 1
@@ -280,9 +282,26 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
     end
 
   elseif kind == "V" then
-    if not warnedVersion and VersionNumber(msg:sub(2)) > VersionNumber(TLN.VERSION) then
-      warnedVersion = true
-      TLN.Print("A newer version (" .. TLN.Clean(msg:sub(2), 12) .. ") is in use in the guild. Ask an officer for the update.")
+    if channel ~= "GUILD" then return end
+    local theirs, mine = VersionNumber(msg:sub(2)), VersionNumber(TLN.VERSION)
+    if theirs >= mine then versionReply = nil end -- someone's already told the guild about this version or newer
+    if theirs > mine then
+      TLN.newerVersion = TLN.Clean(msg:sub(2), 12)
+      if not warnedVersion then
+        warnedVersion = true
+        TLN.Print("Version " .. TLN.newerVersion .. " is out (you have " .. TLN.VERSION .. "). Get it from "
+          .. TLN.TECH .. TLN.DOWNLOAD .. "|r, then restart the game.")
+        TLN.Changed()
+      end
+    elseif theirs < mine and GetTime() - lastVersionReply > VERSION_REPLY_GAP then
+      -- They're behind. Tell the guild our version after a random moment, unless someone newer gets there first.
+      local token = {}
+      versionReply = token
+      C_Timer.After(1 + math.random() * 6, function()
+        if versionReply ~= token then return end
+        versionReply, lastVersionReply = nil, GetTime()
+        Enqueue("V" .. TLN.VERSION, "GUILD")
+      end)
     end
 
   elseif extra[kind] then

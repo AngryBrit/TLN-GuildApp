@@ -89,9 +89,34 @@ RunTimers()
 check(#SENT == 0, "officer-only sync request from a member is ignored")
 
 -- Version notice
+RunTimers()
+ClearSent()
+ClearPrints()
+ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Altylass-")
+ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Memberlass-")
+RunTimers()
+check(#SENT == 1 and SENT[1].msg == "V" .. TLN.VERSION and SENT[1].channel == "GUILD",
+  "someone on an older version is told ours, once")
+check(not Printed("is out"), "an older version doesn't make us think we're behind")
+ClearSent()
+ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Otherofficer-")
+ns.Sync.OnAddonMessage("TLN", "V" .. TLN.VERSION, "GUILD", "Memberlass-")
+RunTimers()
+check(#SENT == 0, "no reply again within a minute, or once someone else has replied")
+SetNow(NOW + 120)
+ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Otherofficer-")
+ns.Sync.OnAddonMessage("TLN", "V" .. TLN.VERSION, "GUILD", "Memberlass-")
+RunTimers()
+check(#SENT == 0, "someone else on our version answering first means we stay quiet")
+ns.Sync.OnAddonMessage("TLN", "V9.9.9", "WHISPER", "Memberlass-")
+check(not Printed("is out"), "version notices only count from the guild channel")
 ns.Sync.OnAddonMessage("TLN", "V9.9.9", "GUILD", "Memberlass-")
-check(Printed("newer version"), "told when the guild is on a newer version")
-ns.Sync.OnAddonMessage("TLN", "V1.0.0", "GUILD", "Altylass-")
+check(Printed("Version 9.9.9 is out") and Printed("AngryBrit/TLN%-GuildApp/releases") and TLN.newerVersion == "9.9.9",
+  "told when the guild is on a newer version, and where to get it")
+ClearPrints()
+ns.Sync.OnAddonMessage("TLN", "V9.9.10", "GUILD", "Altylass-")
+check(not Printed("is out"), "told only once a session")
+SetNow(NOW - 120)
 
 -- Retention
 Store.All("announcements").stale = { id = "stale", title = "Stale", pinned = false, updated = NOW - 200 * DAY }

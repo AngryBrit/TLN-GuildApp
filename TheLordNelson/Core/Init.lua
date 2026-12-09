@@ -9,6 +9,7 @@ TheLordNelson = TLN
 
 TLN.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "2.3.0"
 TLN.GUILD = "The Lord Nelson"
+TLN.DOWNLOAD = "github.com/AngryBrit/TLN-GuildApp/releases"
 TLN.TAG = "|cff32a0b1The Lord Nelson:|r "
 TLN.TECH = "|cff32a0b1"
 

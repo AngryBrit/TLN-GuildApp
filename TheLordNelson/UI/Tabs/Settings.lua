@@ -42,7 +42,9 @@ function Tab:Refresh()
   self.lootHeading:SetShown(officer)
   self.lootFrame:SetShown(officer)
   self.info:SetPoint("TOPLEFT", 0, officer and self.infoY or (self.infoY + 86))
-  self.info:SetText(string.format(
+  local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Get it from "
+    .. TLN.DOWNLOAD .. ", then restart the game.|r\n") or ""
+  self.info:SetText(update .. string.format(
     "Version %s.  Guild ranks 0 to %d count as officers (0 is the Guild Master). Change it with "
     .. TLN.TECH .. "/tln officerrank <n>|r. Everyone in the guild should use the same setting.\n"
     .. "Everything syncs automatically when you log in and whenever someone makes a change. "
