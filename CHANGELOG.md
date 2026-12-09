@@ -32,6 +32,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 Nothing yet.
 
 ## [2.3.0] - 2026-12-09
+
+The first public release. Earlier versions were development builds and were never published.
+
 ### Added
 
 - **One guild window with a tab for each feature.** Open it with `/tln` or the AddOns button by the
@@ -67,20 +70,11 @@ Nothing yet.
 - **Tests and release tooling.** Every Lua file is syntax-checked, the TOC and version are checked,
   and 245 logic checks run in a Lua VM with WoW API stubs. CI, a packaged zip with a checksum, and a
   scripted release.
-
-### Changed
-
 - **Built for WoW Forever's Midnight client** (interface 16001). Every read of player names, chat
   and loot messages is guarded against the client's secret values, so the addon skips what it can't
   read in combat and instances instead of erroring.
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
-
-### Breaking changes
-
-- **Version 2 can't sync with version 1.** It uses a new message prefix (`TLN2`) and record format.
-  Everyone in the guild needs version 2. Blacklist entries saved by version 1 are moved across
-  automatically on first load.
 
 [Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.3.0...HEAD
 [2.3.0]: https://github.com/AngryBrit/TLN-GuildApp/releases/tag/v2.3.0

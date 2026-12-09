@@ -12,7 +12,7 @@ TheLordNelson/
   Core/
     Init.lua            namespace, settings defaults, secret-value guards, names, guild roster, events
     Serialize.lua       turns tables into text that's safe to send, and back
-    Store.lua           collections of records, write rules, merging, expiry, the v1 migration
+    Store.lua           collections of records, write rules, merging, expiry, one old-data migration
     Sync.lua            sending and receiving addon messages, login catch-up, version check
     Slash.lua           /tln and the sub-commands modules register
   Modules/              one file per feature; each registers its collections and commands
@@ -37,8 +37,9 @@ Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
 | `pendingLoot` | Drops waiting for an officer to record. Never shared. |
 | `seen`, `reminded`, `pos` | Read announcements, reminders already shown, and the window position. |
 
-Version 1 kept the blacklist in `TLN_DB.entries`. On first load, `Store.Init` moves it into
-`data.blacklist` and removes the old table.
+An early, unpublished development build kept the blacklist in `TLN_DB.entries`. If that table
+exists, `Store.Init` moves it into `data.blacklist` and removes it, so test data from that build
+isn't lost.
 
 ## Records and collections
 
@@ -99,7 +100,7 @@ overwritten.
 
 ## Sync
 
-All messages use the addon prefix `TLN2`, which version 1 ignores. Records are serialised by
+All messages use the addon prefix `TLN2`. Records are serialised by
 [Serialize.lua](../TheLordNelson/Core/Serialize.lua): tokens separated by `~`, with pipes, `%`,
 control characters and every non-ASCII byte `%XX`-escaped. That keeps chat escape codes out of
 messages and lets a record be cut into chunks anywhere.

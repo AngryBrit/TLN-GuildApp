@@ -174,7 +174,7 @@ function Store.Prune()
 end
 
 function Store.Init()
-  -- Version 1 kept the blacklist in TLN_DB.entries.
+  -- The early, unpublished blacklist-only build kept the blacklist in TLN_DB.entries.
   if TLN_DB.entries then
     local bl = Store.All("blacklist")
     for k, e in pairs(TLN_DB.entries) do

@@ -26,8 +26,8 @@ Download `TheLordNelson-<version>.zip` from the
 4. On the character select screen, open **AddOns** and make sure **The Lord Nelson** is ticked. If it
    says it's out of date, tick **Load out of date AddOns**.
 
-**Everyone in the guild should run the same version.** Versions 2.x can't share updates with
-version 1. If someone online has a newer version than you, the addon tells you when you log in.
+**Everyone in the guild should run the same version**, so everyone sees the same features. If
+someone online has a newer version than you, the addon tells you when you log in.
 
 ## What's in it
 

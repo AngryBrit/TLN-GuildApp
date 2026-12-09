@@ -33,8 +33,8 @@ Note the file and line in the error, and the version from **Settings**. Then:
 
 - **Were you both online?** Live changes reach only people online at the time. Anything missed is
   fetched at your next login, or with `/tln sync`, but only if someone who has it is online.
-- **Are you on the same version?** Versions 1 and 2 can't sync at all. Different 2.x versions sync,
-  but a newer one may have features yours doesn't show. The addon prints a notice at login if someone
+- **Are you on the same version?** Different versions still sync, but a newer one may have features
+  yours doesn't show. The addon prints a notice at login if someone
   online is on a newer version.
 - **Is it an officer-only change?** Recruitment only ever goes to officers.
 - **Do you both agree who the officers are?** Each addon checks officer changes against its own copy

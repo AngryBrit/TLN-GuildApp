@@ -1,4 +1,4 @@
--- Blacklist rules, carried over from version 1.
+-- Blacklist rules, carried over from the early blacklist-only build.
 
 local ns = LoadAddon()
 Boot({})

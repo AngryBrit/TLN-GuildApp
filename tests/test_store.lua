@@ -3,7 +3,7 @@
 local ns = LoadAddon()
 local DAY = 86400
 
--- Migration of a version 1 save
+-- Migration of a save from the early blacklist-only build
 Boot({ entries = { oldguy = {
   name = "Oldguy", class = "", guild = "", reasons = { grief = true }, severity = "avoid", status = "active",
   addedBy = "Officerguy", added = NOW - 100, updated = NOW - 100, updatedBy = "Officerguy", reports = {},
@@ -11,7 +11,7 @@ Boot({ entries = { oldguy = {
 RunTimers()
 local TLN, Store, AN = ns.TLN, ns.Store, ns.TLN.Announcements
 check(TLN_DB.entries == nil, "old blacklist table is removed")
-check(TLN.Blacklist.Find("Oldguy") and Store.Get("blacklist", "oldguy").severity == "avoid", "version 1 blacklist entries carried over")
+check(TLN.Blacklist.Find("Oldguy") and Store.Get("blacklist", "oldguy").severity == "avoid", "early-build blacklist entries carried over")
 
 -- Announcements: officers only
 local a = AN.Save(nil, "Raid times", "Thursday 8pm\nSunday 7pm", true)
