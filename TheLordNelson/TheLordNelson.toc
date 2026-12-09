@@ -2,7 +2,7 @@
 ## Title: The Lord Nelson
 ## Notes: Guild addon for The Lord Nelson: announcements, events and sign-ups with attendance, a group finder, loot history, a professions directory with crafting requests, recruitment for officers, member profiles and roster, and a shared blacklist of ninja looters, griefers and PvP campers. Syncs across the guild.
 ## Author: The Lord Nelson
-## Version: 2.3.0
+## Version: 2.4.0
 ## SavedVariables: TLN_DB
 ## IconTexture: Interface\Icons\Achievement_GuildPerk_EverybodysFriend
 ## AddonCompartmentFunc: TheLordNelson_OnCompartmentClick

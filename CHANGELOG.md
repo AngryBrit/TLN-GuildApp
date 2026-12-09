@@ -29,6 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.4.0] - 2026-12-09
 ### Added
 
 - **Where loot came from.**
@@ -87,5 +90,6 @@ The first public release. Earlier versions were development builds and were neve
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/AngryBrit/TLN-GuildApp/releases/tag/v2.3.0
