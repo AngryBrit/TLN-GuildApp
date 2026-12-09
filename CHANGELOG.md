@@ -28,6 +28,10 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+
+Nothing yet.
+
+## [2.3.0] - 2026-12-09
 ### Added
 
 - **One guild window with a tab for each feature.** Open it with `/tln` or the AddOns button by the
@@ -78,4 +82,5 @@ Bullets under any other heading aren't picked up, so anything you want published
   Everyone in the guild needs version 2. Blacklist entries saved by version 1 are moved across
   automatically on first load.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/commits/main
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/AngryBrit/TLN-GuildApp/releases/tag/v2.3.0
