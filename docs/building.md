@@ -1,0 +1,122 @@
+# Building and releasing
+
+You don't need to build anything to use or change the addon. The game loads the Lua as it is. The
+only thing built is the zip players download, and a release does that for you.
+
+## What you need
+
+- **Node.js** (LTS) for the tests. They use two small packages, `luaparse` and `fengari`, installed
+  with `npm ci`.
+- **PowerShell**: Windows PowerShell 5.1 (it comes with Windows) or PowerShell 7, for the scripts.
+- **git**, and the **GitHub CLI** (`gh`) signed in, for releases.
+- **WoW Forever**, to try a change for real. Nothing else can run the UI.
+
+## Day to day
+
+```powershell
+.\dev.ps1                       # open the browser demo
+.\dev.ps1 -Tab professions      # open the demo on one tab
+.\dev.ps1 -Test                 # run the test suite (installs dependencies the first time)
+.\dev.ps1 -Build                # package dist\TheLordNelson-<version>.zip
+.\dev.ps1 -Install -AddOnsPath 'D:\Games\WoW Forever\_retail_\Interface\AddOns'
+```
+
+Set `$env:TLN_ADDONS` to your AddOns folder once, and `.\dev.ps1 -Install` needs no path. After
+installing, type `/reload` in game.
+
+## The tests
+
+`npm test` runs [tests/run.cjs](../tests/run.cjs), which:
+
+1. **Syntax-checks** every `.lua` file in `TheLordNelson` against the Lua 5.1 grammar.
+2. **Checks the TOC** lists every Lua file, and that every file it lists exists. A file the TOC
+   misses never loads in game, silently.
+3. **Checks the version** is the same in `VERSION`, the TOC, the fallback in `Core/Init.lua` and the
+   demo's Settings text.
+4. **Runs the logic tests.** Each `tests/test_*.lua` gets a fresh Lua VM (fengari), loads
+   [tests/stubs.lua](../tests/stubs.lua), which fakes the parts of the WoW API the addon uses, and
+   then loads every non-UI file from the TOC in order.
+
+The logic tests cover the codec, the store's write rules and merging, sync (chunking, stand-down,
+catch-up, officer scope), and each module: blacklist, profiles, events and attendance, loot, the
+group finder, professions and recruitment. The stubs let a test pretend to be a different guild
+member, send and receive addon messages, and run timers.
+
+**The UI isn't tested here.** Frames don't exist outside the game. Check UI changes in the browser
+demo, then in game.
+
+**A trap when writing tests:** call `RunTimers()` before `ClearSent()` when you want a clean slate.
+Messages queued on a timer are otherwise sent after you cleared the list, and the next assertion sees
+them.
+
+## The browser demo
+
+[demo/index.html](../demo/index.html) is the place to check layout and flows before going in game. It
+has no build step. After changing it, a quick check that it still runs is to open it with `#` and a
+tab name for each tab, and to watch the browser console for errors. When a module or tab changes, the
+matching JavaScript in the demo should change with it.
+
+## Packaging
+
+```powershell
+.\build.ps1
+```
+
+[build.ps1](../build.ps1):
+
+1. Reads [VERSION](../VERSION) and stops if the TOC disagrees.
+2. Zips the `TheLordNelson` folder, with the folder at the top of the zip, so extracting into
+   `Interface\AddOns` gives the right layout. Paths in the zip always use forward slashes.
+3. Writes these to `dist\`:
+   - `TheLordNelson-<version>.zip`
+   - `TheLordNelson-<version>.zip.sha256`
+
+`dist\` is ignored by git.
+
+## CI
+
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push and pull request to
+`main`. It installs the test dependencies, runs `npm test`, builds the zip, and keeps it as a build
+artefact for 14 days.
+
+## Cutting a release
+
+Releases are cut with [release.ps1](../release.ps1) from a clean working tree on `main`:
+
+```powershell
+.\release.ps1 -Version 2.4.0 -DryRun     # rehearse: writes, builds and publishes nothing
+.\release.ps1 -Version 2.4.0             # cut it
+```
+
+In order, it:
+
+1. Checks git, npm and gh are available and the working tree is clean.
+2. Runs the tests. Any failure stops the release.
+3. Writes the new version to `VERSION`, and stamps it into the TOC, the fallback in `Core/Init.lua`
+   and the demo.
+4. Promotes `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md) to the new version and today's date,
+   and updates the compare links.
+5. Runs the tests again (they check the version matches everywhere), then builds the zip.
+6. Fills [RELEASE_NOTES_TEMPLATE.md](../RELEASE_NOTES_TEMPLATE.md) from the changelog section.
+7. Commits "Release X.Y.Z", tags `vX.Y.Z`, pushes both, and creates the GitHub release with the zip
+   and its checksum attached.
+
+Useful switches:
+
+| Switch | What it does |
+|--------|--------------|
+| `-DryRun` | Shows every step and changes nothing. |
+| `-ReleaseNotesOnly` | Regenerates and republishes the notes for an existing release. |
+| `-NoPush` | Commits and tags locally only. |
+| `-NoGitHub` | Pushes the tag but doesn't create a GitHub release. |
+| `-SkipTests` | Skips the tests. Only for emergencies; it's recorded in the notes. |
+| `-AllowDirty` | Releases with uncommitted changes. Avoid. |
+
+**Choosing the version.** Follow [semantic versioning](https://semver.org/). The addon's contract is
+its **sync protocol** (the `TLN2` prefix, message kinds, collection wire codes and record fields) and
+its **saved variable** (`TLN_DB`). A change that stops older versions syncing with newer ones, or
+loses players' saved data, is a major bump. New features are minor, and fixes are patches. See the
+preface of [CHANGELOG.md](../CHANGELOG.md).
+
+**After a release**, tell the guild. Everyone should update, and officers especially, since their
+addons answer most catch-up requests.

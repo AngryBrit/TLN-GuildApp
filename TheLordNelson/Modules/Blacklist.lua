@@ -1,0 +1,478 @@
+-- The Lord Nelson – guild addon
+-- Blacklist: ninja looters, griefers, harassers, PvP campers and scammers.
+-- Members report; officers confirm, clear, remove and set severity.
+
+local ADDON, ns = ...
+local TLN = ns.TLN
+local Store = ns.Store
+
+local BL = TLN.RegisterModule("Blacklist", {})
+local COL = "blacklist"
+
+BL.OFFENCES = {
+  { key = "ninja",  label = "Ninja looting" },
+  { key = "grief",  label = "Griefing" },
+  { key = "harass", label = "Harassment" },
+  { key = "camp",   label = "PvP camping" },
+  { key = "scam",   label = "Scamming" },
+  { key = "spam",   label = "Spam / gold selling" },
+  { key = "other",  label = "Other" },
+}
+BL.OFFENCE_LABEL = {}
+for _, o in ipairs(BL.OFFENCES) do BL.OFFENCE_LABEL[o.key] = o.label end
+
+BL.SEVERITIES = { "watch", "avoid", "kos" }
+BL.SEVERITY_LABEL = { watch = "Watch", avoid = "Avoid", kos = "Kill on sight" }
+BL.SEVERITY_RANK = { watch = 1, avoid = 2, kos = 3 }
+BL.SEVERITY_ICON = {
+  watch = "",
+  avoid = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_7:14|t ",
+  kos   = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:14|t ",
+}
+BL.STATUS_LABEL = { review = "Reported", active = "Blacklisted", cleared = "Cleared" }
+BL.STATUS_ORDER = { review = 1, active = 2, cleared = 3 }
+
+BL.SETTINGS = {
+  { key = "alerts",        label = "Show on-screen alerts" },
+  { key = "sound",         label = "Play an alert sound" },
+  { key = "nameplates",    label = "Alert when a listed player's nameplate appears" },
+  { key = "tooltip",       label = "Show blacklist details on player tooltips" },
+  { key = "chatTag",       label = "Tag listed players in chat" },
+  { key = "alertReported", label = "Alert for reported (unconfirmed) players too" },
+  { key = "autoDecline",   label = "Auto-decline group invites from listed players" },
+}
+
+local MAX_REPORTS = 20
+local MAX_WIRE_REPORTS = 10
+
+---------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------
+
+function BL.ReasonsCsv(set)
+  local t = {}
+  for _, o in ipairs(BL.OFFENCES) do
+    if set and set[o.key] then t[#t + 1] = o.key end
+  end
+  return table.concat(t, ",")
+end
+
+function BL.ParseReasons(csv)
+  local s = {}
+  for k in tostring(csv or ""):gmatch("[^,]+") do
+    if BL.OFFENCE_LABEL[k] then s[k] = true end
+  end
+  return s
+end
+
+function BL.ReasonsText(set)
+  local t = {}
+  for _, o in ipairs(BL.OFFENCES) do
+    if set and set[o.key] then t[#t + 1] = o.label end
+  end
+  return #t > 0 and table.concat(t, ", ") or "No offence given"
+end
+
+function BL.Describe(e)
+  local s = BL.SEVERITY_LABEL[e.severity] or "Watch"
+  if e.status == "review" then s = s .. ", reported but not yet confirmed" end
+  return s .. ". " .. BL.ReasonsText(e.reasons) .. "."
+end
+
+function BL.All()
+  return Store.All(COL)
+end
+
+-- Returns the live entry for a name, and its key.
+function BL.Find(name)
+  local k = TLN.Key(name)
+  if not k then return nil end
+  local e = Store.Get(COL, k)
+  if e then return e, k end
+end
+
+function BL.IsFlagged(e)
+  if not e or e.deleted then return false end
+  if e.status == "active" then return true end
+  return e.status == "review" and TLN_DB.settings.alertReported
+end
+
+function BL.Counts()
+  local total, reviewing = 0, 0
+  for _, e in pairs(BL.All()) do
+    if not e.deleted then
+      total = total + 1
+      if e.status == "review" then reviewing = reviewing + 1 end
+    end
+  end
+  return total, reviewing
+end
+
+local function MergeReports(e, reports)
+  e.reports = e.reports or {}
+  local seen, added = {}, 0
+  for _, r in ipairs(e.reports) do seen[r.id] = true end
+  for _, r in ipairs(reports or {}) do
+    if r.id and r.id ~= "" and not seen[r.id] then
+      e.reports[#e.reports + 1] = r
+      seen[r.id] = true
+      added = added + 1
+    end
+  end
+  table.sort(e.reports, function(a, b) return (a.at or 0) < (b.at or 0) end)
+  while #e.reports > MAX_REPORTS do table.remove(e.reports, 1) end
+  return added
+end
+
+---------------------------------------------------------------------------
+-- Collection: incoming records are checked here
+---------------------------------------------------------------------------
+
+local function Sanitize(r)
+  local name = TLN.Pretty(TLN.Clean(r.name, 48))
+  if not TLN.Key(name) or not BL.SEVERITY_LABEL[r.severity] or not BL.STATUS_LABEL[r.status] then return nil end
+  local reasons = {}
+  if type(r.reasons) == "table" then
+    for k, v in pairs(r.reasons) do
+      if v == true and BL.OFFENCE_LABEL[k] then reasons[k] = true end
+    end
+  end
+  local reports = {}
+  if type(r.reports) == "table" then
+    for _, rep in ipairs(r.reports) do
+      if type(rep) == "table" and #reports < MAX_WIRE_REPORTS * 2 then
+        local clean = {
+          id = TLN.Clean(rep.id, 80), by = TLN.Clean(rep.by, 48), at = tonumber(rep.at) or 0,
+          text = TLN.Clean(rep.text, 300), r = BL.ReasonsCsv(BL.ParseReasons(rep.r)),
+        }
+        if clean.id ~= "" then reports[#reports + 1] = clean end
+      end
+    end
+  end
+  return {
+    id = r.id, name = name, class = TLN.Clean(r.class, 30), guild = TLN.Clean(r.guild, 60),
+    reasons = reasons, severity = r.severity, status = r.status,
+    addedBy = TLN.Clean(r.addedBy, 48), added = tonumber(r.added) or 0,
+    updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy,
+    deleted = r.deleted, reports = reports,
+  }
+end
+
+-- Members can add reports and re-flag cleared players; only officers can confirm,
+-- clear, delete or change severity.
+local function Apply(id, inc)
+  local k = TLN.Key(inc.name)
+  if not k or k ~= id then return false end
+  local fromOfficer = TLN.IsOfficer(inc.updatedBy)
+  local all = BL.All()
+  local e = all[k]
+
+  if not e then
+    if inc.deleted and not fromOfficer then return false end
+    if not fromOfficer then inc.status = "review" end
+    all[k] = inc
+    TLN.Changed()
+    return true
+  end
+
+  local changed = MergeReports(e, inc.reports) > 0
+  e.reasons = e.reasons or {}
+  for r in pairs(inc.reasons or {}) do
+    if not e.reasons[r] then e.reasons[r] = true; changed = true end
+  end
+  if (e.class or "") == "" and inc.class ~= "" then e.class = inc.class; changed = true end
+  if (e.guild or "") == "" and inc.guild ~= "" then e.guild = inc.guild; changed = true end
+
+  if (inc.updated or 0) > (e.updated or 0) then
+    if fromOfficer then
+      e.status, e.severity, e.deleted = inc.status, inc.severity, inc.deleted
+      if inc.class ~= "" then e.class = inc.class end
+      if inc.guild ~= "" then e.guild = inc.guild end
+      e.updated, e.updatedBy = inc.updated, inc.updatedBy
+      changed = true
+    elseif inc.status == "review" and not inc.deleted and (e.deleted or e.status == "cleared") then
+      -- A member re-reported someone who'd been cleared: flag for officers to look at again.
+      e.deleted, e.status = nil, "review"
+      e.updated, e.updatedBy = inc.updated, inc.updatedBy
+      changed = true
+    end
+  end
+
+  if changed then TLN.Changed() end
+  return changed
+end
+
+local function Wire(e)
+  local copy = {}
+  for k, v in pairs(e) do copy[k] = v end
+  local reports = e.reports or {}
+  copy.reports = {}
+  for i = math.max(1, #reports - MAX_WIRE_REPORTS + 1), #reports do
+    copy.reports[#copy.reports + 1] = reports[i]
+  end
+  return copy
+end
+
+Store.Register(COL, { code = "bl", write = "member", sanitize = Sanitize, apply = Apply, wire = Wire })
+
+---------------------------------------------------------------------------
+-- Local actions
+---------------------------------------------------------------------------
+
+-- data = { name, class, guild, reasons = {key=true}, where, text, severity }
+function BL.Submit(data)
+  local k = TLN.Key(data.name)
+  if not k then return nil, "Enter a character name." end
+  if k == TLN.MyKey() then return nil, "You can't report yourself." end
+  if not data.reasons or not next(data.reasons) then return nil, "Tick at least one offence." end
+  local text = TLN.Clean(data.text, 200)
+  if text == "" then return nil, "Say briefly what happened." end
+
+  local me, now, officer = TLN.Me(), GetServerTime(), TLN.IAmOfficer()
+  local all = BL.All()
+  local e = all[k]
+  if not e then
+    e = {
+      name = TLN.Pretty(data.name), class = "", guild = "", reasons = {},
+      severity = "watch", status = "review", addedBy = me, added = now, reports = {},
+    }
+  end
+  if e.deleted or e.status == "cleared" then
+    e.deleted = nil
+    e.status = "review"
+  end
+  if officer then
+    e.status = "active"
+    if BL.SEVERITY_LABEL[data.severity] then e.severity = data.severity end
+  end
+  local class, guild = TLN.Clean(data.class, 30), TLN.Clean(data.guild, 60)
+  if class ~= "" then e.class = class end
+  if guild ~= "" then e.guild = guild end
+  e.reasons = e.reasons or {}
+  for key in pairs(data.reasons) do e.reasons[key] = true end
+
+  local where = TLN.Clean(data.where, 60)
+  if where ~= "" then text = where .. " - " .. text end
+  MergeReports(e, {
+    { id = me .. ":" .. now, by = me, at = now, text = text, r = BL.ReasonsCsv(data.reasons) },
+  })
+  Store.Put(COL, k, e)
+  return e, k
+end
+
+local function OfficerOnly()
+  if TLN.IAmOfficer() then return true end
+  TLN.Print("Only officers can do that.")
+  return false
+end
+
+function BL.SetStatus(k, status)
+  local e = BL.All()[k]
+  if not e or not BL.STATUS_LABEL[status] or not OfficerOnly() then return end
+  e.status = status
+  Store.Put(COL, k, e)
+end
+
+function BL.SetSeverity(k, severity)
+  local e = BL.All()[k]
+  if not e or not BL.SEVERITY_LABEL[severity] or not OfficerOnly() then return end
+  e.severity = severity
+  Store.Put(COL, k, e)
+end
+
+function BL.Delete(k)
+  local e = BL.All()[k]
+  if not e or not OfficerOnly() then return end
+  Store.Delete(COL, k)
+  TLN.Print(e.name .. " has been removed from the blacklist.")
+end
+
+---------------------------------------------------------------------------
+-- Alerts
+---------------------------------------------------------------------------
+
+local lastAlert = {}
+local ALERT_COOLDOWN = 300
+
+-- Shows an on-screen and chat alert. Used by other modules too (e.g. event reminders).
+function TLN.Notify(chatText, screenText)
+  print(TLN.TAG .. chatText)
+  local s = TLN_DB.settings
+  if s.alerts and screenText and RaidNotice_AddMessage and RaidWarningFrame then
+    RaidNotice_AddMessage(RaidWarningFrame, screenText, { r = 1, g = 1, b = 1 })
+  end
+  if s.sound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+    PlaySound(SOUNDKIT.RAID_WARNING, "Master")
+  end
+end
+
+-- what: e.g. "is in your group". force skips the cooldown.
+function BL.Alert(name, what, force)
+  local e, k = BL.Find(name)
+  if not BL.IsFlagged(e) then return end
+  local tkey = k .. "|" .. what
+  local t = GetTime()
+  if not force and lastAlert[tkey] and t - lastAlert[tkey] < ALERT_COOLDOWN then return end
+  lastAlert[tkey] = t
+  local icon = BL.SEVERITY_ICON[e.severity]
+  TLN.Notify(icon .. "|cffffffff" .. e.name .. "|r " .. what .. ". " .. BL.Describe(e),
+    icon .. TLN.TECH .. "Blacklist:|r " .. e.name .. " " .. what)
+end
+
+-- Sends a chat message to the current group. Returns false if not in a group.
+function TLN.SendToGroup(msg)
+  local channel
+  if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+    channel = "INSTANCE_CHAT"
+  elseif IsInRaid() then
+    channel = "RAID"
+  elseif IsInGroup() then
+    channel = "PARTY"
+  end
+  if not channel then
+    TLN.Print("You're not in a group.")
+    return false
+  end
+  local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+  if not pcall(send, msg, channel) then TLN.Print("Couldn't post to group chat right now.") end
+  return true
+end
+
+function BL.WarnGroup(k)
+  local e = BL.All()[k]
+  if not e then return end
+  TLN.SendToGroup(string.format("Heads up: %s is on The Lord Nelson blacklist (%s - %s).",
+    e.name, BL.SEVERITY_LABEL[e.severity], BL.ReasonsText(e.reasons)))
+end
+
+---------------------------------------------------------------------------
+-- Detection
+---------------------------------------------------------------------------
+
+local groupSeen = {}
+
+local function ScanGroup()
+  if not IsInGroup() then wipe(groupSeen) return end
+  local prefix, n = "party", GetNumSubgroupMembers()
+  if IsInRaid() then prefix, n = "raid", GetNumGroupMembers() end
+  for i = 1, n do
+    local name = TLN.SafeUnitName(prefix .. i)
+    local k = name and TLN.Key(name)
+    if k and not groupSeen[k] then
+      groupSeen[k] = true
+      BL.Alert(name, "is in your group", true)
+    end
+  end
+end
+
+local function OnTooltip(tooltip)
+  if tooltip ~= GameTooltip or not TLN_DB or not TLN_DB.settings.tooltip then return end
+  local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
+  if not ok then return end
+  local name = TLN.SafeUnitName(unit)
+  local e = name and BL.Find(name)
+  if not e or e.status == "cleared" then return end
+  local head = e.status == "review" and "Reported to The Lord Nelson" or "The Lord Nelson blacklist"
+  tooltip:AddLine(" ")
+  tooltip:AddLine(BL.SEVERITY_ICON[e.severity] .. head .. ": " .. BL.SEVERITY_LABEL[e.severity], 50/255, 160/255, 177/255)
+  tooltip:AddLine(BL.ReasonsText(e.reasons), 1, 1, 1, true)
+end
+
+local CHAT_EVENTS = {
+  "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_WHISPER", "CHAT_MSG_CHANNEL", "CHAT_MSG_EMOTE",
+  "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
+  "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER",
+}
+
+local function ChatFilter(_, _, msg, author, ...)
+  if not TLN_DB or not TLN_DB.settings.chatTag then return false end
+  if TLN.IsSecret(msg) or TLN.IsSecret(author) or type(msg) ~= "string" then return false end
+  local e = BL.Find(author)
+  if not e or e.status == "cleared" then return false end
+  return false, BL.SEVERITY_ICON[e.severity] .. TLN.TECH .. "[Blacklist]|r " .. msg, author, ...
+end
+
+function BL.OnLogin()
+  if TooltipDataProcessor and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnTooltip)
+  end
+  local addFilter = ChatFrame_AddMessageEventFilter
+    or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter)
+  if addFilter then
+    for _, ev in ipairs(CHAT_EVENTS) do pcall(addFilter, ev, ChatFilter) end
+  end
+end
+
+TLN.On("GROUP_ROSTER_UPDATE", ScanGroup)
+
+TLN.On("NAME_PLATE_UNIT_ADDED", function(unit)
+  if not TLN_DB.settings.nameplates then return end
+  local name = TLN.SafeUnitName(unit)
+  if name then BL.Alert(name, "is nearby") end
+end)
+
+TLN.On("PLAYER_TARGET_CHANGED", function()
+  local name = TLN.SafeUnitName("target")
+  if name then BL.Alert(name, "is your target") end
+end)
+
+TLN.On("CHAT_MSG_WHISPER", function(_, sender)
+  if TLN.IsSecret(sender) then return end
+  BL.Alert(sender, "is whispering you")
+end)
+
+TLN.On("PARTY_INVITE_REQUEST", function(inviter)
+  if TLN.IsSecret(inviter) then return end
+  local e = BL.Find(inviter)
+  if not BL.IsFlagged(e) then return end
+  if TLN_DB.settings.autoDecline then
+    DeclineGroup()
+    StaticPopup_Hide("PARTY_INVITE")
+    TLN.Print("Declined a group invite from " .. e.name .. ". " .. BL.Describe(e))
+  else
+    BL.Alert(inviter, "invited you to a group", true)
+  end
+end)
+
+TLN.On("TRADE_SHOW", function()
+  local name = TLN.SafeUnitName("NPC")
+  if name then BL.Alert(name, "wants to trade with you", true) end
+end)
+
+TLN.On("DUEL_REQUESTED", function(name)
+  if TLN.IsSecret(name) then return end
+  BL.Alert(name, "challenged you to a duel", true)
+end)
+
+---------------------------------------------------------------------------
+-- Slash commands
+---------------------------------------------------------------------------
+
+local function PrintEntry(e)
+  local last = e.reports and e.reports[#e.reports]
+  TLN.Print(BL.SEVERITY_ICON[e.severity] .. "|cffffffff" .. e.name .. "|r - "
+    .. BL.STATUS_LABEL[e.status] .. ", " .. BL.Describe(e))
+  if last then
+    print(string.format("   %d report(s). Latest by %s on %s: %s",
+      #e.reports, last.by or "?", TLN.FormatDate(last.at), last.text or ""))
+  end
+end
+
+TLN.AddCommand({ "add", "report" }, "add [name]", "report a player to the blacklist (uses your target if no name)", function(rest)
+  ns.UI.Show("blacklist", "form", rest ~= "" and rest or nil)
+end)
+
+TLN.AddCommand({ "check" }, "check <name>", "look someone up on the blacklist", function(rest)
+  local name = rest ~= "" and rest or TLN.SafeUnitName("target")
+  if not name then TLN.Print("Usage: /tln check <name>") return end
+  local e = BL.Find(name)
+  if e then PrintEntry(e) else TLN.Print(TLN.Pretty(name) .. " isn't on the blacklist.") end
+end)
+
+TLN.AddCommand({ "list" }, "list", "list everyone currently on the blacklist", function()
+  local n = 0
+  for _, e in pairs(BL.All()) do
+    if not e.deleted and e.status ~= "cleared" then PrintEntry(e); n = n + 1 end
+  end
+  if n == 0 then TLN.Print("Nobody is on the blacklist.") end
+end)

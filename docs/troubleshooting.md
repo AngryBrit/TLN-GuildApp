@@ -1,0 +1,123 @@
+# Troubleshooting
+
+Most problems are one of three things: the addon isn't loading, nobody's online to sync with, or the
+game is hiding information from addons at that moment. Work through the section that matches.
+
+## The addon doesn't load
+
+### `/tln` says "Type '/help' for a listing of a few commands"
+
+The addon isn't loaded.
+
+1. **Check the folder.** It must be `Interface\AddOns\TheLordNelson\TheLordNelson.toc`. A common
+   mistake is an extra folder level, such as `AddOns\TheLordNelson-2.3.0\TheLordNelson\...`, from
+   extracting into a new folder. Move the inner `TheLordNelson` folder up.
+2. **Check it's ticked** in **AddOns** on the character select screen.
+3. **Tick Load out of date AddOns** if it says the addon is out of date. That happens when the game
+   updates its interface version before the addon does.
+4. **Restart the game** if you added the folder while it was running. `/reload` doesn't find new
+   addons, only changed ones.
+
+### A Lua error appears when logging in or opening a tab
+
+Note the file and line in the error, and the version from **Settings**. Then:
+
+- Make sure the whole folder was replaced. Mixing files from two versions causes errors. Delete the
+  `TheLordNelson` folder and extract the zip again.
+- Report it with the error text. Leave out other players' names if you're sharing it outside the
+  guild.
+
+## Updates don't arrive
+
+### My guildie's change doesn't show up for me
+
+- **Were you both online?** Live changes reach only people online at the time. Anything missed is
+  fetched at your next login, or with `/tln sync`, but only if someone who has it is online.
+- **Are you on the same version?** Versions 1 and 2 can't sync at all. Different 2.x versions sync,
+  but a newer one may have features yours doesn't show. The addon prints a notice at login if someone
+  online is on a newer version.
+- **Is it an officer-only change?** Recruitment only ever goes to officers.
+- **Do you both agree who the officers are?** Each addon checks officer changes against its own copy
+  of the guild roster and its own `/tln officerrank` setting. If yours is lower than everyone else's,
+  your addon refuses changes from people it doesn't think are officers. Everyone should use the same
+  value. Check yours with `/tln officerrank`.
+
+### "Synced 0 update(s)" after `/tln sync`
+
+That's fine if you were already up to date. If you know you're missing something, check that someone
+who has it is online and on the same version, then try again in a minute. If the first person to
+answer had nothing newer either, so do you.
+
+### Some updates arrive slowly after logging in
+
+Catch-up is paced to stay under the game's limits for addon messages, and a guild with a lot of
+history can take a minute or two to send it all. Live changes jump the queue, so new things still
+arrive quickly.
+
+## Alerts and warnings
+
+### A blacklisted player didn't trigger a warning
+
+- **Combat or an instance.** The game hides player names from addons at those times, and the addon
+  can't warn about a name it can't read.
+- **Settings.** Check the alert, sound, nameplate and tooltip options under **Blacklist warnings**.
+  **Alert for reported players too** controls whether unconfirmed reports warn you.
+- **Cooldown.** The same player and situation only warns once every few minutes, so you're not
+  flooded.
+- **A different character name.** The blacklist matches on character name. Players on alts or after
+  a name change need a new entry.
+
+### I didn't get an event reminder
+
+Reminders go to people who replied **Coming** or **Maybe**, 15 minutes before the start, and only
+while you're logged in at that moment.
+
+## Professions
+
+### I'm not in the professions directory
+
+Your recipes are shared when you open one of your own profession windows with the addon running.
+Open each profession once. Linked recipes from chat and NPC trainer windows don't count.
+
+### A recipe shows as "Recipe 12345"
+
+Recipes are shared as ID numbers, and your game turns them into names. If your game hasn't loaded
+that recipe's name yet, you see the number. It usually fixes itself after a moment; reopening the tab
+redraws it.
+
+### Nobody's told when I ask for something
+
+Only guildies whose addon has shared the recipe are told, and only if they're online and haven't
+turned the alert off in **Settings**. If **Who can make it** on your request is empty, nobody has
+shared that recipe yet. Type the item's name exactly as the recipe is named, or shift-click it, so
+the match works.
+
+## Loot
+
+### Drops weren't collected while raiding
+
+- Collecting is for officers only, and only while in a group.
+- Check **Settings** > **Loot (officers)**: it's on, and the quality is low enough for the item.
+- Inside some instances the game hides chat from addons. Nothing can be collected then. Use **Record
+  loot** to add it by hand.
+
+### Shift-clicking an item doesn't put it in the box
+
+Click in the **Item** box first so it has focus, then shift-click the item in your bags, the loot
+window or chat. If another addon also captures shift-clicks, try typing the item's name instead.
+
+## Recruitment
+
+### The Recruitment tab is missing
+
+It's only shown to officers. If you are one, check `/tln officerrank` covers your rank number (0 is
+the Guild Master), and give the guild roster a moment to load after login.
+
+### Invite to guild did nothing
+
+Your guild rank needs the in-game permission to invite. The addon can't grant it.
+
+## Still stuck?
+
+Report it with the version (shown in **Settings**), what you did, what you expected, and any error
+text. Leave out other players' names if you're sharing it outside the guild.

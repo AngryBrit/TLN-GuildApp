@@ -1,0 +1,188 @@
+-- The Lord Nelson – guild addon
+-- Store: shared records grouped into collections, with per-collection write rules.
+--
+-- TLN_DB.data[collection][id] = record
+-- Every record carries: id, updated, updatedBy, createdBy, and deleted (tombstone).
+--
+-- A module registers each collection it owns:
+--   Store.Register("announcements", {
+--     code = "an",                 short name used on the wire
+--     write = "officer",           "officer" | "owner" | "member" | function(rec, author, existing)
+--     channel = "GUILD",           or "OFFICER" (record is only sent to and accepted from officers)
+--     sanitize = function(rec),    validate and clamp an incoming record; return nil to reject
+--     apply = function(id, rec),   optional: fully custom handling of incoming records
+--     wire = function(rec),        optional: trimmed copy to send
+--     expired = function(rec, now) optional: true if the record should be dropped
+--     onChange = function(id, rec, isNew, previous)  optional: called after an incoming record is stored
+--   })
+
+local ADDON, ns = ...
+local TLN = ns.TLN
+
+local Store = {}
+ns.Store = Store
+TLN.Store = Store
+
+local defs, byCode = {}, {}
+Store.defs = defs
+
+function Store.Register(name, def)
+  def.name = name
+  def.write = def.write or "officer"
+  def.channel = def.channel or "GUILD"
+  defs[name] = def
+  byCode[def.code] = def
+  return def
+end
+
+function Store.Def(name) return defs[name] end
+function Store.DefByCode(code) return byCode[code] end
+
+function Store.All(col)
+  local data = TLN_DB.data
+  data[col] = data[col] or {}
+  return data[col]
+end
+
+function Store.Get(col, id)
+  local r = id and Store.All(col)[id]
+  if r and not r.deleted then return r end
+end
+
+-- Live (not deleted) records as an array.
+function Store.List(col, filter)
+  local out = {}
+  for id, r in pairs(Store.All(col)) do
+    if not r.deleted and (not filter or filter(r, id)) then out[#out + 1] = r end
+  end
+  return out
+end
+
+local counter = 0
+function Store.NewId()
+  counter = counter + 1
+  return string.format("%s-%x-%x", TLN.MyKey() or "x", GetServerTime(), counter + math.random(0, 4095) * 16)
+end
+
+-- Latest change time held for a collection (used for delta sync).
+function Store.Watermark(col)
+  local w = 0
+  for _, r in pairs(Store.All(col)) do
+    if (r.updated or 0) > w then w = r.updated end
+  end
+  return w
+end
+
+---------------------------------------------------------------------------
+-- Permissions
+---------------------------------------------------------------------------
+
+function Store.CanWrite(col, author, rec, existing)
+  local def = defs[col]
+  if not def or not author then return false end
+  local w = def.write
+  if type(w) == "function" then return w(rec, author, existing) and true or false end
+  if w == "member" then return true end
+  if w == "officer" then return TLN.IsOfficer(author) end
+  if w == "owner" then
+    local owner = existing and existing.owner or rec.owner
+    if existing and rec.owner ~= existing.owner then return false end -- ownership can't move
+    return TLN.Key(author) == TLN.Key(owner) or TLN.IsOfficer(author)
+  end
+  return false
+end
+
+---------------------------------------------------------------------------
+-- Local changes
+---------------------------------------------------------------------------
+
+-- Saves a record made on this client and shares it. Returns the record, or nil if not allowed.
+function Store.Put(col, id, rec)
+  local def = defs[col]
+  local all = Store.All(col)
+  local existing = all[id]
+  if not Store.CanWrite(col, TLN.Me(), rec, existing) then
+    TLN.Print("You don't have permission to do that.")
+    return nil
+  end
+  rec.id = id
+  rec.createdBy = (existing and existing.createdBy) or rec.createdBy or TLN.Me()
+  rec.updated = math.max(GetServerTime(), ((existing and existing.updated) or 0) + 1)
+  rec.updatedBy = TLN.Me()
+  all[id] = rec
+  ns.Sync.Broadcast(def, id, rec)
+  TLN.Changed()
+  return rec
+end
+
+-- Marks a record deleted (kept as a tombstone so syncing doesn't bring it back).
+function Store.Delete(col, id)
+  local r = Store.All(col)[id]
+  if not r then return nil end
+  -- Work on a copy so a refused delete leaves the record as it was.
+  local copy = {}
+  for k, v in pairs(r) do copy[k] = v end
+  copy.deleted = true
+  return Store.Put(col, id, copy)
+end
+
+---------------------------------------------------------------------------
+-- Incoming changes
+---------------------------------------------------------------------------
+
+-- Returns true if anything changed.
+function Store.Apply(col, id, rec)
+  local def = defs[col]
+  if not def or type(id) ~= "string" or id == "" or #id > 80 or type(rec) ~= "table" then return false end
+  if def.channel == "OFFICER" and not TLN.IAmOfficer() then return false end
+
+  rec.updated = tonumber(rec.updated) or 0
+  rec.updatedBy = TLN.Clean(rec.updatedBy, 48)
+  rec.createdBy = TLN.Clean(rec.createdBy, 48)
+  rec.deleted = rec.deleted == true or nil
+  rec.id = id
+  if def.sanitize then rec = def.sanitize(rec) end
+  if not rec then return false end
+  if def.expired and def.expired(rec, GetServerTime()) then return false end
+
+  if def.apply then return def.apply(id, rec) end
+
+  local all = Store.All(col)
+  local existing = all[id]
+  if existing and rec.updated <= (existing.updated or 0) then return false end
+  if not Store.CanWrite(col, rec.updatedBy, rec, existing) then return false end
+  all[id] = rec
+  if def.onChange then def.onChange(id, rec, existing == nil, existing) end
+  TLN.Changed()
+  return true
+end
+
+---------------------------------------------------------------------------
+-- Housekeeping
+---------------------------------------------------------------------------
+
+function Store.Prune()
+  local now = GetServerTime()
+  for col, def in pairs(defs) do
+    if def.expired then
+      local all = Store.All(col)
+      for id, r in pairs(all) do
+        if def.expired(r, now) then all[id] = nil end
+      end
+    end
+  end
+end
+
+function Store.Init()
+  -- Version 1 kept the blacklist in TLN_DB.entries.
+  if TLN_DB.entries then
+    local bl = Store.All("blacklist")
+    for k, e in pairs(TLN_DB.entries) do
+      e.id = k
+      e.createdBy = e.createdBy or e.addedBy
+      bl[k] = e
+    end
+    TLN_DB.entries = nil
+  end
+  Store.Prune()
+end

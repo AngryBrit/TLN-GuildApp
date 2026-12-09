@@ -1,0 +1,170 @@
+# How it works
+
+The addon is plain Lua in the `TheLordNelson` folder, loaded by the game in the order the TOC lists.
+There's no server. Each player's addon keeps its own copy of the guild's records and swaps changes
+with the other copies using the game's hidden addon messages.
+
+## The layout
+
+```
+TheLordNelson/
+  TheLordNelson.toc     load order, version, saved variable (TLN_DB)
+  Core/
+    Init.lua            namespace, settings defaults, secret-value guards, names, guild roster, events
+    Serialize.lua       turns tables into text that's safe to send, and back
+    Store.lua           collections of records, write rules, merging, expiry, the v1 migration
+    Sync.lua            sending and receiving addon messages, login catch-up, version check
+    Slash.lua           /tln and the sub-commands modules register
+  Modules/              one file per feature; each registers its collections and commands
+  UI/
+    Widgets.lua         buttons, inputs, paged lists, steppers, tooltips, the colour palette
+    Window.lua          the 820 x 560 window and its tab rail
+    Tabs/*.lua          one file per tab, registered with UI.RegisterTab
+```
+
+Modules never talk to each other's data directly. They go through the store, and the store handles
+saving, permissions and sync.
+
+## What's saved
+
+Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
+
+| Field | What it holds |
+|-------|---------------|
+| `data[collection][id]` | The shared records, one table per collection. |
+| `settings` | This player's settings, filled from `TLN.DEFAULTS` for anything missing. |
+| `sync` | When this player last finished a catch-up, per scope (guild and officer). |
+| `pendingLoot` | Drops waiting for an officer to record. Never shared. |
+| `seen`, `reminded`, `pos` | Read announcements, reminders already shown, and the window position. |
+
+Version 1 kept the blacklist in `TLN_DB.entries`. On first load, `Store.Init` moves it into
+`data.blacklist` and removes the old table.
+
+## Records and collections
+
+Every record carries `id`, `updated` (server time), `updatedBy`, `createdBy` and, once deleted,
+`deleted = true`. Deleted records stay as tombstones so the deletion syncs, and are cleared when the
+collection's expiry says so.
+
+Each module registers its collections with `Store.Register`:
+
+| Collection | Wire code | Channel | Who can write | Kept for |
+|------------|-----------|---------|---------------|----------|
+| `blacklist` | `bl` | Guild | Members report; officers confirm, clear, remove and set severity (custom merge) | Until removed |
+| `announcements` | `an` | Guild | Officers | 180 days unless pinned |
+| `profiles` | `pr` | Guild | The owner (or an officer) | Until removed |
+| `events` | `ev` | Guild | Officers | 120 days after the event |
+| `signups` | `su` | Guild | The owner, one per event (`eventId:member`) | With the event |
+| `loot` | `lo` | Guild | Officers | 365 days |
+| `groups` | `gf` | Guild | The owner, one post each | Until it expires (2 hours at most) |
+| `recipes` | `rc` | Guild | The owner, one record per profession (`owner:profession`) | Until replaced by a new scan |
+| `requests` | `cr` | Guild | See below | 14 days once done, otherwise 45 |
+| `recruits` | `rr` | Officer | Officers | 365 days once accepted or declined |
+| `votes` | `rv` | Officer | Each officer, only their own vote (`recruit:officer`) | 365 days |
+
+The write rules are `"officer"`, `"owner"`, `"member"`, or a function for anything finer:
+
+- **Owner** records can't change owner, and only the owner or an officer can change them.
+- **Crafting requests**: the asker creates and edits their own request. Anyone else may only claim
+  it, give it back, or mark it done; the item, quantity and note must stay as they were. Officers can
+  do anything.
+- **Votes**: only an officer, and only for themselves.
+
+Each collection also has a `sanitize` function that checks types and clamps lengths on every
+incoming record, and returns nil to reject it.
+
+## Saving a change
+
+`Store.Put` stamps the meta fields, checks the write rule against this player, saves the record, and
+hands it to `Sync.Broadcast`. The UI refreshes through `TLN.Changed`, which is debounced so a burst
+of updates redraws once.
+
+`Store.Delete` works on a copy, so a refused delete never hides the record locally.
+
+## Merging an incoming change
+
+`Store.Apply`:
+
+1. Drops officer-only collections outright if this player isn't an officer.
+2. Normalises the meta fields and runs the collection's `sanitize`.
+3. Drops it if it's already expired.
+4. Keeps it only if it's **newer** than what's stored (last writer wins, by `updated`).
+5. Checks the write rule **against this player's own guild roster**. A record claiming to be from an
+   officer is refused if this player's roster says that person isn't one.
+6. Saves it and calls the collection's `onChange` with the previous version, which is how
+   notifications such as "Collingwud is making your Flask of the Titans" work.
+
+The blacklist uses its own `apply` so reports from different people are merged rather than
+overwritten.
+
+## Sync
+
+All messages use the addon prefix `TLN2`, which version 1 ignores. Records are serialised by
+[Serialize.lua](../TheLordNelson/Core/Serialize.lua): tokens separated by `~`, with pipes, `%`,
+control characters and every non-ASCII byte `%XX`-escaped. That keeps chat escape codes out of
+messages and lets a record be cut into chunks anywhere.
+
+| Message | Sent on | Meaning |
+|---------|---------|---------|
+| `V<version>` | Guild, at login | "This is the version I'm running." Older versions print an update notice once. |
+| `Q<code>:<time>,...` | Guild | "Send me anything newer than these times", one time per collection. |
+| `R<code>:<time>,...` | Officer | The same for officer-only collections. |
+| `S<name>` / `T<name>` | Guild / Officer | "I'm answering this person", so everyone else stands down. |
+| `D<id>:<i>:<n>:<chunk>` | Any | Chunk `i` of `n` of one record (220 characters each, 60 chunks at most). |
+| `J<role>` | Whisper | Group finder: "please invite me to your group". |
+
+Modules can add their own one-letter kinds with `Sync.Handle`, and send them with `Sync.Whisper`.
+
+**Live changes** go to the guild channel (or the officer channel for officer-only collections). A
+record arriving there must come from the same player as its `updatedBy`, on the collection's own
+channel.
+
+**Catching up at login.** About 15 seconds after login, the addon sends `Q` (and `R`, for officers)
+with the newest `updated` time it holds for each collection. Everyone who can answer waits a random
+1 to 7 seconds. The first to answer announces it with `S`/`T`, so the rest stand down, then whispers
+every record newer than the requester's times, minus a day's overlap to cover clock differences and
+missed messages. On seeing someone answer, the requester whispers back anything it changed since its
+own last catch-up, so changes made while nobody else was online still spread. Whispered records are
+relays, so the receiver checks the write rule against the claimed author instead of the sender.
+
+**Sending is paced.** Two queues, live changes first and catch-up after, are sent a message at a
+time. If the game reports throttling, the queue waits and tries again.
+
+Only guild members' messages are processed at all. Officer-scope requests are answered only by
+officers, only to officers, and only on the officer channel.
+
+## The game hiding data
+
+The Midnight client marks some values as secret in combat and instances: unit names, chat text, and
+sometimes the sender of a message. Touching a secret value in the wrong way raises an error. The
+addon guards every such read:
+
+- `TLN.IsSecret(v)` tells whether a value is secret.
+- `TLN.Safe(fn, ...)` calls a game function in `pcall` and returns nothing if it fails or its
+  first result is secret.
+- `TLN.SafeUnitName(unit)` returns a name only when it's safe to use.
+
+When a value is secret, the feature that needed it skips that moment. A blacklist warning or loot
+capture might not fire in combat, but nothing errors.
+
+## Features worth knowing about
+
+- **Loot capture** builds patterns from the game's own `LOOT_ITEM` strings, so it reads "X receives
+  loot" in any language. The last boss from `ENCOUNTER_END` is used as the source for 15 minutes.
+  Captures go into `pendingLoot` on the officer's computer only.
+- **Recipe scanning** runs two seconds after a profession window opens or changes. It skips linked,
+  guild and NPC windows, reads the learned recipe IDs, and shares them only if they've changed.
+  Recipe names are looked up on each player's computer, so they appear in that player's language.
+- **Group finder posts** expire by themselves (at most 2 hours). A ticker clears expired posts every
+  minute.
+- **Recruitment** is officer-only end to end: the records use the officer channel, members' addons
+  ignore them, and an addon whose character stops being an officer wipes them on the next roster
+  update.
+
+## The browser demo
+
+[demo/index.html](../demo/index.html) is a single self-contained page. It mirrors the Lua modules and
+tabs in JavaScript with made-up data, so the layout and behaviour can be checked without the game. It
+doesn't run the Lua. When a module or tab changes, the matching part of the demo should change with
+it. The demo keeps its data in `localStorage` under a versioned key; bump the key when the seed data's
+shape changes.

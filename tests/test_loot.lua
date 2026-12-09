@@ -1,0 +1,125 @@
+-- Loot history: links, recording, permissions, pending drops from loot messages.
+
+local ns = LoadAddon()
+Boot({})
+RunTimers()
+local TLN, Loot, EV = ns.TLN, ns.TLN.Loot, ns.TLN.Events
+local DAY = 86400
+local T0 = NOW
+
+local EPIC = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury, Blessed Blade of the Windseeker]|h|r"
+local RARE = "|cff0070dd|Hitem:2000::::::::60:::::|h[Archeus]|h|r"
+local MIDNIGHT = "|cnIQ4:|Hitem:17076::::::::60:::::|h[Bonereaver's Edge]|h|r"
+local CRAFTED = "|cnIQ4:|Hitem:1234::::::::60:::::|h[Fine Sword |A:Professions-ChatIcon-Quality-Tier3:17:17::1|a]|h|r"
+
+-- Item links
+local link, id, name = Loot.ParseLink("Hardyy receives loot: " .. EPIC .. ".")
+check(link == EPIC and id == 19019 and name == "Thunderfury, Blessed Blade of the Windseeker", "item link found in a loot message")
+check(Loot.Quality(EPIC) == 4 and Loot.Quality(RARE) == 3 and Loot.Quality(MIDNIGHT) == 4, "quality read from the link's colour")
+check(select(3, Loot.ParseLink(CRAFTED)) == "Fine Sword", "crafted-quality icon is left out of the name")
+check(Loot.ParseLink("|cffa335ee|Hitem:1|h[Evil|r|cffff0000 text]|h|r") == nil, "link hiding escape codes in its name is rejected")
+check(Loot.ParseLink("|cffa335ee|Hspell:1|h[Not an item]|h|r") == nil, "only item links are accepted")
+check(Loot.ParseLink("[Just a name]") == nil, "plain text isn't a link")
+
+-- Officers record loot
+ClearSent()
+local r = Loot.Save(nil, { item = EPIC, player = "memberlass-Realm", source = "Ragnaros", note = "first one!" })
+check(r and r.item == "Thunderfury, Blessed Blade of the Windseeker" and r.player == "Memberlass" and r.quality == 4,
+  "officer records loot from a link")
+check(r.at == T0 and r.author == "Officerguy", "date and author filled in")
+RunTimers()
+local sent = SentRecords(ns)
+check(#sent == 1 and sent[1].code == "lo" and sent[1].channel == "GUILD", "loot is shared with the guild")
+local r2 = Loot.Save(nil, { item = "Robe of Volatile Power", player = "Altylass", source = "Baron Geddon", at = T0 - 2 * DAY })
+check(r2 and r2.link == "" and r2.item == "Robe of Volatile Power" and r2.at == T0 - 2 * DAY, "loot recorded by name, with an earlier date")
+check(select(2, Loot.Save(nil, { item = "", player = "Bob" })) ~= nil, "item is required")
+check(select(2, Loot.Save(nil, { item = EPIC, player = " " })) ~= nil, "who got it is required")
+local edited = Loot.Save(r2.id, { item = "Robe of Volatile Power", player = "Altylass", source = "Baron Geddon", note = "for the healer set" })
+check(edited.at == T0 - 2 * DAY and edited.note == "for the healer set", "editing keeps the date")
+
+-- Members can't
+SetMe("Memberlass", 4)
+check(Loot.Save(nil, { item = EPIC, player = "Memberlass" }) == nil, "member can't record loot")
+SetMe("Officerguy", 1)
+Receive(ns, "loot", "fake", { item = "Fake", player = "Memberlass", updated = T0, updatedBy = "Memberlass" }, "GUILD", "Memberlass-")
+check(Loot.Get("fake") == nil, "member's loot record is ignored by others")
+
+-- From other officers
+Receive(ns, "loot", "x1", { link = MIDNIGHT, item = "ignored", player = "Altylass", quality = 4, at = T0 - DAY,
+  updated = T0, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+check(Loot.Get("x1") and Loot.Get("x1").link == MIDNIGHT and Loot.Get("x1").item == "Bonereaver's Edge", "link survives the trip intact")
+Receive(ns, "loot", "x2", { link = "|cffa335ee|Hitem:1|h[Bad|Hurl:x|h]|h|r", item = "Shown instead", player = "Altylass",
+  at = T0 - 3 * DAY, updated = T0, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+check(Loot.Get("x2") and Loot.Get("x2").link == "" and Loot.Get("x2").item == "Shown instead", "a dodgy link is dropped, the record kept")
+Receive(ns, "loot", "old", { item = "Ancient", player = "Altylass", at = T0 - 400 * DAY, updated = T0, updatedBy = "Otherofficer" },
+  "GUILD", "Otherofficer-")
+check(Loot.Get("old") == nil, "loot older than a year isn't kept")
+
+-- Searching and per-person history (alts count towards their main)
+Receive(ns, "profiles", "altylass", { owner = "altylass", name = "Altylass", main = "Memberlass", updated = T0, updatedBy = "Altylass" },
+  "GUILD", "Altylass-")
+check(#Loot.List() == 4, "everything listed")
+check(#Loot.List("ragnaros") == 1 and #Loot.List("ROBE") == 1 and #Loot.List("altylass") == 3, "search by source, item and name")
+local mine = Loot.ForPlayer("Memberlass")
+check(#mine == 4 and mine[1].id == r.id, "a main's history includes their alts, newest first")
+check(#Loot.ForPlayer("Altylass") == 4, "looking up an alt gives the whole person")
+check(#Loot.ForPlayer("Memberlass", 1) == 2, "history limited to recent days")
+
+-- Pending drops while in a group
+local mc = EV.Save(nil, { title = "Molten Core", kind = "raid", start = T0 - 600, duration = 180 })
+GROUP = { "Memberlass", "Altylass" }
+ZONE = "Molten Core"
+RunTimers()
+ClearSent()
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. EPIC .. ".", "Altylass")
+local p = Loot.Pending()[1]
+check(#Loot.Pending() == 1 and p.player == "Altylass" and p.source == "Molten Core" and p.event == mc.id,
+  "epic drop goes to pending, tagged with the zone and tonight's event")
+FireEvent("ENCOUNTER_END", 672, "Ragnaros", 9, 40, 1)
+FireEvent("CHAT_MSG_LOOT", "Memberlass receives loot: " .. EPIC .. ".", "Memberlass-Realm")
+check(#Loot.Pending() == 2 and Loot.Pending()[1].source == "Ragnaros" and Loot.Pending()[1].player == "Memberlass",
+  "after a boss kill the boss is the source")
+FireEvent("CHAT_MSG_LOOT", "Memberlass receives loot: " .. EPIC .. ".", "Memberlass")
+check(#Loot.Pending() == 2, "the same drop announced twice is kept once")
+FireEvent("CHAT_MSG_LOOT", "You receive loot: " .. MIDNIGHT .. "x2.", "Officerguy")
+check(#Loot.Pending() == 3 and Loot.Pending()[1].player == "Officerguy", "my own loot is captured")
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. RARE .. ".", "Altylass")
+check(#Loot.Pending() == 3, "rare items are below the default threshold")
+FireEvent("CHAT_MSG_LOOT", "Need Roll - 87 for " .. EPIC .. " by Altylass", "Altylass")
+check(#Loot.Pending() == 3, "roll messages aren't loot")
+TLN_DB.settings.lootQuality = 3
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. RARE .. ".", "Altylass")
+check(#Loot.Pending() == 4, "threshold can be lowered to rare")
+RunTimers()
+check(#SentRecords(ns) == 0, "pending drops stay on this client")
+
+SetMe("Memberlass", 4)
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. CRAFTED .. ".", "Altylass")
+SetMe("Officerguy", 1)
+GROUP = {}
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. CRAFTED .. ".", "Altylass")
+check(#Loot.Pending() == 4, "only officers in a group collect drops")
+
+-- Confirming and dismissing
+local before = #Loot.List()
+local target = Loot.Pending()[3] -- Memberlass, from Ragnaros
+local rec = Loot.ConfirmPending(target.pid, { note = "BiS" })
+check(rec and rec.player == "Memberlass" and rec.source == "Ragnaros" and rec.note == "BiS" and rec.event == mc.id,
+  "confirming records the drop with any changes")
+check(#Loot.Pending() == 3 and #Loot.List() == before + 1, "and takes it off the pending list")
+Loot.DismissPending(Loot.Pending()[1].pid)
+check(#Loot.Pending() == 2, "dismissing removes it")
+check(select(2, Loot.ConfirmPending("nope")) ~= nil, "confirming something no longer pending is refused")
+
+-- Removing loot
+Loot.Delete(r2.id)
+check(Loot.Get(r2.id) == nil, "officer removes a record")
+
+-- /tln loot <name>
+ClearPrints()
+SlashCmdList.THELORDNELSON("loot memberlass")
+check(Printed("Memberlass: 4 item%(s%)"), "/tln loot lists a person's recent loot")
+
+-- Pending drops are forgotten after a week
+SetNow(T0 + 8 * DAY)
+check(#Loot.Pending() == 0, "old pending drops are forgotten")

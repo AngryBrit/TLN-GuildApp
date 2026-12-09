@@ -1,0 +1,134 @@
+# The Lord Nelson guild addon
+
+An in-game addon for **WoW Forever** that brings the guild The Lord Nelson together in one window:
+announcements, events with sign-ups and attendance, a group finder, a professions directory with
+crafting requests, loot history, a roster with member profiles, recruitment for officers, and a
+shared blacklist of players who ninja loot, grief, harass, camp people in PvP or scam.
+
+Everything syncs between guild members automatically, using the game's hidden addon messages. There's
+no website, server or account to set up.
+
+![The guild window, showing an event's line-up](docs/images/events.png)
+
+## Get it
+
+Download `TheLordNelson-<version>.zip` from the
+[latest release](https://github.com/AngryBrit/TLN-GuildApp/releases/latest).
+
+## Install
+
+1. Close the game, or be ready to `/reload`.
+2. Extract the zip into your WoW Forever `Interface\AddOns` folder, so you end up with
+   `...\Interface\AddOns\TheLordNelson\TheLordNelson.toc`. If you have an older version, delete its
+   `TheLordNelson` folder first. Your data is kept: it lives in the game's saved variables, not in
+   the addon folder.
+3. Start the game, or type `/reload` if you're already logged in.
+4. On the character select screen, open **AddOns** and make sure **The Lord Nelson** is ticked. If it
+   says it's out of date, tick **Load out of date AddOns**.
+
+**Everyone in the guild should run the same version.** Versions 2.x can't share updates with
+version 1. If someone online has a newer version than you, the addon tells you when you log in.
+
+## What's in it
+
+Open the window with `/tln`, or from the AddOns button by the minimap.
+
+| Tab | What it does | Who can change things |
+|-----|--------------|-----------------------|
+| Home | Who's online, your next three events, open groups, craft requests you can make, and announcements | Officers post announcements |
+| Events | Raids, dungeons, PvP and social nights. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, invite and take attendance |
+| Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
+| Roster | The guild with alts under their mains, profiles, attendance and recent loot | Everyone edits their own profile |
+| Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
+| Loot | Who got what, from which boss and event. Drops in your group can be collected for recording | Officers record loot |
+| Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
+| Blacklist | Players to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
+| Settings | Turn each alert on or off | Everyone |
+
+The full tab-by-tab guide is in [docs/using.md](docs/using.md).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/tln` | Open or close the guild window |
+| `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
+| `/tln check <name>` | Look someone up on the blacklist |
+| `/tln list` | List everyone currently on the blacklist |
+| `/tln events` | List upcoming events and your replies |
+| `/tln groups` | List guild groups looking for people |
+| `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
+| `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
+| `/tln craft <recipe>` | Find guildies who can make something |
+| `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
+| `/tln sync` | Fetch the latest updates from guild members who are online |
+| `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
+
+## Try it in a browser
+
+[demo/index.html](demo/index.html) is a copy of the in-game window with made-up guild data and a
+control panel that simulates guild life: someone signs up, a boss drops loot, a guildie asks for a
+craft, someone applies to the guild. Open it straight from disk, or run `.\dev.ps1`. Add `#events`,
+`#groups`, `#roster`, `#professions`, `#loot`, `#recruitment`, `#blacklist` or `#settings` to the
+address to start on that tab. Your changes are kept in the browser until you select **Reset demo
+data**.
+
+## Good to know
+
+- **Names only, no realms.** WoW Forever doesn't tell addons which realm a player is on, so players
+  are matched by character name.
+- **Officers are a rank setting.** Guild ranks 0 to `/tln officerrank` count as officers, checked by
+  each player's own addon against the guild roster. Everyone should leave it at the same value.
+- **Combat and instances.** The game hides some player and chat information from addons in combat and
+  inside instances. The addon skips anything it can't read, so a few warnings and loot captures won't
+  fire there. Loot is only collected for officers, while they're in a group.
+- **Syncing needs someone online.** Changes reach everyone online at the time. When you log in, the
+  addon fetches what you missed from whoever's online.
+- **Keep reports and notes factual.** Everyone in the guild can read blacklist reports. Recruitment
+  notes are visible to every officer.
+
+More in [docs/troubleshooting.md](docs/troubleshooting.md).
+
+## What's here
+
+| Path | Purpose |
+|------|---------|
+| `TheLordNelson/` | The addon itself: this folder is what goes in `Interface\AddOns`. |
+| `TheLordNelson/Core/` | Start-up, the shared record store and its write rules, the message format, guild sync, slash commands. |
+| `TheLordNelson/Modules/` | One file per feature: blacklist, announcements, profiles, events, loot, group finder, professions, recruitment. |
+| `TheLordNelson/UI/` | Widgets, the main window, and one file per tab. |
+| `demo/index.html` | The browser demo. |
+| `tests/` | The test runner and the logic tests, run in a Lua VM with WoW API stubs. |
+| `build.ps1` | Packages the addon into `dist\TheLordNelson-<version>.zip`. |
+| `dev.ps1` | Developer shortcuts: demo, test, build, install into the game. |
+| `release.ps1` | Cuts a release. |
+
+## Develop and test
+
+You need [Node.js](https://nodejs.org/) (LTS) for the tests, and PowerShell for the scripts.
+
+```powershell
+.\dev.ps1                 # open the browser demo
+.\dev.ps1 -Test           # syntax-check every Lua file, check the TOC and version, run the logic tests
+.\dev.ps1 -Build          # package dist\TheLordNelson-<version>.zip
+.\dev.ps1 -Install -AddOnsPath 'D:\Games\WoW Forever\_retail_\Interface\AddOns'   # copy into the game
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Documentation
+
+- [docs/using.md](docs/using.md): every tab, setting and command in detail.
+- [docs/how-it-works.md](docs/how-it-works.md): the record store, write rules, sync protocol and
+  how the addon copes with the game hiding data.
+- [docs/building.md](docs/building.md): the tests, packaging, CI and cutting a release.
+- [docs/troubleshooting.md](docs/troubleshooting.md): the addon not loading, things not syncing,
+  missing alerts, and how to fix each.
+- [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md) · [LICENCE](LICENCE)
+
+## Versioning
+
+The version lives in [VERSION](VERSION). [release.ps1](release.ps1) stamps it into the TOC (which
+the game shows in the AddOns list) and the demo, and the tests check they all match. Changes are
+recorded in [CHANGELOG.md](CHANGELOG.md). Versions follow [semantic versioning](https://semver.org/):
+a change that stops older versions syncing with newer ones is a major bump.

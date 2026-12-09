@@ -1,0 +1,37 @@
+## Interface: 16001, 120000, 120001, 120005
+## Title: The Lord Nelson
+## Notes: Guild addon for The Lord Nelson: announcements, events and sign-ups with attendance, a group finder, loot history, a professions directory with crafting requests, recruitment for officers, member profiles and roster, and a shared blacklist of ninja looters, griefers and PvP campers. Syncs across the guild.
+## Author: The Lord Nelson
+## Version: 2.3.0
+## SavedVariables: TLN_DB
+## IconTexture: Interface\Icons\Achievement_GuildPerk_EverybodysFriend
+## AddonCompartmentFunc: TheLordNelson_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: TheLordNelson_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: TheLordNelson_OnCompartmentLeave
+
+Core\Init.lua
+Core\Serialize.lua
+Core\Store.lua
+Core\Sync.lua
+Core\Slash.lua
+
+Modules\Blacklist.lua
+Modules\Announcements.lua
+Modules\Profiles.lua
+Modules\Events.lua
+Modules\Loot.lua
+Modules\GroupFinder.lua
+Modules\Professions.lua
+Modules\Recruitment.lua
+
+UI\Widgets.lua
+UI\Window.lua
+UI\Tabs\Home.lua
+UI\Tabs\Events.lua
+UI\Tabs\Groups.lua
+UI\Tabs\Roster.lua
+UI\Tabs\Professions.lua
+UI\Tabs\Loot.lua
+UI\Tabs\Recruitment.lua
+UI\Tabs\Blacklist.lua
+UI\Tabs\Settings.lua

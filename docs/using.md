@@ -1,0 +1,129 @@
+# Using The Lord Nelson guild addon
+
+A tab-by-tab guide. For installing, see the [README](../README.md#install). Everything here works the
+same in the [browser demo](../demo/index.html), which is a safe place to try it first.
+
+## Opening it
+
+Open it with `/tln`, or from the AddOns button by the minimap. Use the tabs down the left side.
+
+## Home
+
+![The Home tab](images/home.png)
+
+Shows who's online, how many groups are looking for people, how many craft requests you can make, how many players are on the blacklist, the next three events with your reply, and the guild's announcements. New and pinned announcements are marked. If there are unread ones, you're told when you log in.
+
+**Officers** can post, edit, pin and remove announcements.
+
+## Events
+
+![An event with its line-up](images/events.png)
+
+Raids, dungeon runs, PvP nights and social events. Click an event to see who's coming, grouped by role against how many tanks, healers and DPS it needs. Reply **Coming**, **Maybe** or **Can't come**, and pick the role you'll play with the **As:** button. It starts on the role in your profile. The tab shows how many events in the next week you haven't replied to.
+
+If you said you're coming or might come, you get an alert 15 minutes before the start.
+
+**Officers** can:
+- create, edit, cancel or remove events. Pick the day and time with the arrow buttons; times are your local time.
+- **Invite everyone coming** to the group. It turns your party into a raid if needed.
+- **Take attendance**, which records everyone in your group. If you're in a group 15 minutes after the start, the addon asks if you want to take it. You can take it more than once; new names are added.
+
+Attendance shows on the Roster as a percentage of events with attendance taken in the last 60 days. Alts count towards their main.
+
+## Group finder
+Post what you're doing (a dungeon, a quest, a battleground) and which roles you need. Your post shows for 30 minutes, an hour or two hours, then disappears. Each character has one post; posting again replaces it.
+
+Click someone's post to **whisper** them or **ask to join**. Asking sends them a popup with your name, level, class and role, and an **Invite** button. You're told in chat when a guildie posts, unless you turn that off in Settings. Quick version from chat: `/tln lfg Deadmines, need a healer`.
+
+**Officers** can close anyone's post.
+
+## Roster
+
+![The Roster tab](images/roster.png)
+
+The whole guild, with alts grouped under their mains, and each main's attendance. A member's profile also shows their recent loot. Search by name, class or profession, filter by role, or show only people who are online. Click someone to see their profile, whisper them or invite them to your group.
+
+**Edit my profile** lets you set:
+- your main, if this character is an alt
+- your role (tank, healer or DPS) and spec
+- when you're usually on, and a short note about yourself
+
+Your class, level and professions fill in from the game automatically.
+
+## Professions
+
+![Crafting requests](images/professions.png)
+
+Who in the guild can make what. Recipes are shared when a member opens one of their profession windows with the addon, and again whenever they learn something new, so the list fills up as people play.
+
+- The directory lists each crafter, their skill and how many recipes they know. Click one to see their recipes.
+- Type in the search box (two letters or more) to find a recipe and who can make it. Click a result to ask for it.
+- **Ask for something**: shift-click the item into the box or type its name, say how many, whether you'll provide the materials, and add a note. Everyone in the guild sees it, and guildies who know the recipe are told in chat.
+- **Requests** lists what people have asked for. The Professions tab shows how many open requests you can make.
+- On a request, a crafter can click **I'll make it** to claim it, then **Mark as done** or **Give it back**. You're told when someone starts making your request and when it's done. You can edit or remove your own requests; officers can remove any.
+
+Quick version from chat: `/tln craft flask` lists recipes matching "flask" and who knows them.
+
+## Loot
+A history of who got what, newest first. Search by item, name or boss, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included.
+
+**Officers** record loot:
+- **Record loot**: shift-click the item into the Item box (from your bags, the loot window or chat), or type its name. Add who got it, the boss, the event and a note.
+- **Waiting**: while you're in a group, epic and better drops are collected on your own computer, with the boss and tonight's event filled in. Click one to check it and record it, or dismiss it. Nobody else sees this list. Change the quality, or turn it off, in Settings.
+
+Members can read the history but can't change it.
+
+## Recruitment (officers only)
+Members never see this tab, and its data is only ever sent to officers.
+
+- **Add applicant** with their name, level, class, spec, where they came from and notes.
+- Move them along with **Start trial**, **Accept** or **Decline**. A trial shows which day it's on. **Reopen** brings a finished applicant back.
+- Each officer can **Vote yes** or **Vote no**; voting again changes your vote. Everyone's votes show on the applicant.
+- **Whisper** them or **Invite to guild** from the applicant's page. Inviting needs the guild's invite permission in game.
+- An officer looking at a member's profile on the Roster also sees their recruitment status.
+
+Accepted and declined applicants drop off the list (use **Showing: all** to see them) and are cleared out after a year. If a character stops being an officer, their addon forgets all recruitment data.
+
+## Blacklist
+Target someone and type `/tln add`, or use **Report a player**. Tick what they did and add a short, factual note.
+
+- **Members'** reports show as *Reported* until an officer looks at them.
+- **Officers'** reports go straight onto the list as *Blacklisted*, and officers set the severity: *Watch*, *Avoid* or *Kill on sight*. Officers can also confirm, clear or remove any entry.
+
+You get a chat message, an on-screen alert and a sound when a listed player:
+- joins your group
+- appears nearby or becomes your target
+- whispers you, invites you to a group, opens a trade or challenges you to a duel
+
+Their tooltip shows a blacklist line, and their chat messages get a **[Blacklist]** tag. **Warn my group** posts a one-line heads-up to group chat.
+
+## Settings
+Turn each warning on or off, choose whether to hear about new announcements at login, new group finder posts and craft requests you can make, and auto-decline invites from listed players. Officers can also choose which drops are collected for recording.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/tln` | Open or close the guild window |
+| `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
+| `/tln check <name>` | Look someone up on the blacklist |
+| `/tln list` | List everyone currently on the blacklist |
+| `/tln events` | List upcoming events and your replies |
+| `/tln groups` | List guild groups looking for people |
+| `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
+| `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
+| `/tln craft <recipe>` | Find guildies who can make something |
+| `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
+| `/tln sync` | Fetch the latest updates from guild members who are online |
+| `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0–1) |
+
+## Good to know
+
+- **Names only, no realms.** WoW Forever doesn't tell addons which realm a player is on, so players are matched by character name.
+- **Combat and instances.** The game hides some player information from addons in combat and inside instances. The addon skips anything it can't read, so a few warnings won't fire during fights.
+- **Syncing.** A change goes to every guild member online at the time. When you log in, the addon asks whoever's online for anything newer than what you have, and sends back anything you changed while they were away.
+- **Officer checks.** Each player's addon checks officer changes against its own copy of the guild roster, so everyone should leave `/tln officerrank` at the same value.
+- **Event times.** Events are stored as a single moment in time, so everyone sees the start in their own computer's time zone.
+- **Collecting drops.** The addon reads the game's own "receives loot" messages, so it works in any language. If the game hides chat from addons (it can inside instances), nothing is collected; record the loot by hand instead. Loot from more than a year ago is cleared out.
+- **Recipe names.** Recipes are shared as ID numbers, and each player's game turns them into names in their own language. A recipe the game doesn't know yet may show as a number until it's been seen.
+- **Keep reports factual.** Everyone in the guild can read them.

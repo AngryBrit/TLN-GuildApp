@@ -1,0 +1,173 @@
+-- The Lord Nelson – guild addon
+-- Window: the main frame with a tab rail down the left.
+--
+-- Tabs register with UI.RegisterTab(key, {
+--   label = "Home", order = 10,
+--   visible = function() return true end,     optional (e.g. officers only)
+--   badge = function() return 2 end,          optional count shown on the tab
+--   build = function(frame) return tab end,   tab:OnShow(...), tab:Refresh()
+-- })
+
+local ADDON, ns = ...
+local TLN = ns.TLN
+local W = ns.W
+
+local UI = {}
+ns.UI = UI
+
+local WIDTH, HEIGHT = 820, 560
+local RAIL_W = 120
+
+local tabs, tabOrder = {}, {}
+
+function UI.RegisterTab(key, def)
+  def.key = key
+  tabs[key] = def
+  tabOrder[#tabOrder + 1] = def
+  table.sort(tabOrder, function(a, b) return a.order < b.order end)
+end
+
+local function Visible(def)
+  return not def.visible or def.visible()
+end
+
+local function UpdateRail()
+  local y = 0
+  for _, def in ipairs(tabOrder) do
+    local b = def.button
+    if def.bottom then
+      b:SetShown(Visible(def))
+    elseif Visible(def) then
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", UI.rail, "TOPLEFT", 0, y)
+      b:Show()
+      y = y - 30
+    else
+      b:Hide()
+    end
+    local n = def.badge and def.badge() or 0
+    b.label:SetText(def.label .. (n > 0 and ("  " .. TLN.TECH .. n .. "|r") or ""))
+    local on = UI.current == def.key
+    W.Paint(b, on and W.TECH or W.DARK, on and 1 or 0, on and W.TECH or nil)
+    if on then b.label:SetTextColor(W.DARK[1], W.DARK[2], W.DARK[3])
+    else b.label:SetTextColor(1, 1, 1) end
+  end
+end
+
+function UI.Build()
+  if UI.frame then return end
+  local f = CreateFrame("Frame", "TLNMainFrame", UIParent, "BackdropTemplate")
+  UI.frame = f
+  f:SetSize(WIDTH, HEIGHT)
+  f:SetFrameStrata("HIGH")
+  f:SetToplevel(true)
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local p, _, rp, x, y = self:GetPoint()
+    TLN_DB.pos = { p, rp, x, y }
+  end)
+  local pos = TLN_DB.pos
+  if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("CENTER") end
+  W.Paint(f, W.DARK, 0.97, W.TECH, 1)
+  f:Hide()
+  tinsert(UISpecialFrames, "TLNMainFrame")
+
+  local accent = f:CreateTexture(nil, "ARTWORK")
+  accent:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 1)
+  accent:SetPoint("TOPLEFT", 1, -1)
+  accent:SetPoint("TOPRIGHT", -1, -1)
+  accent:SetHeight(3)
+
+  local title = W.Label(f, 18, W.TECH)
+  title:SetPoint("TOPLEFT", 14, -16)
+  title:SetText("The Lord Nelson")
+  local sub = W.Label(f, 13, W.WHITE)
+  sub:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 1)
+  sub:SetText("Guild")
+
+  UI.role = W.Label(f, 11, W.MUTED, "RIGHT")
+  UI.role:SetPoint("TOPRIGHT", -40, -20)
+
+  local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+  close:SetPoint("TOPRIGHT", -2, -2)
+
+  local divider = f:CreateTexture(nil, "ARTWORK")
+  divider:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.45)
+  divider:SetHeight(1)
+  divider:SetPoint("TOPLEFT", 14, -44)
+  divider:SetPoint("TOPRIGHT", -14, -44)
+
+  -- Tab rail
+  UI.rail = CreateFrame("Frame", nil, f)
+  UI.rail:SetPoint("TOPLEFT", 14, -56)
+  UI.rail:SetPoint("BOTTOMLEFT", 14, 14)
+  UI.rail:SetWidth(RAIL_W)
+  local railLine = f:CreateTexture(nil, "ARTWORK")
+  railLine:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.25)
+  railLine:SetWidth(1)
+  railLine:SetPoint("TOPLEFT", 14 + RAIL_W + 7, -52)
+  railLine:SetPoint("BOTTOMLEFT", 14 + RAIL_W + 7, 14)
+
+  local syncBtn = W.Button(UI.rail, "Sync now", RAIL_W, function() ns.Sync.Request(true) end)
+  syncBtn:SetPoint("BOTTOMLEFT", 0, 30)
+
+  -- Content area
+  UI.content = CreateFrame("Frame", nil, f)
+  UI.content:SetPoint("TOPLEFT", 14 + RAIL_W + 14, -56)
+  UI.content:SetPoint("BOTTOMRIGHT", -14, 14)
+
+  for _, def in ipairs(tabOrder) do
+    local b = CreateFrame("Button", nil, UI.rail, "BackdropTemplate")
+    b:SetSize(RAIL_W, 26)
+    b.label = W.Label(b, 12)
+    b.label:SetPoint("LEFT", 10, 0)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.2)
+    b:SetScript("OnClick", function() UI.Show(def.key) end)
+    if def.bottom then b:SetPoint("BOTTOMLEFT", 0, 0) end
+    def.button = b
+
+    def.frame = CreateFrame("Frame", nil, UI.content)
+    def.frame:SetAllPoints()
+    def.frame:Hide()
+    def.tab = def.build(def.frame)
+  end
+end
+
+-- Shows a tab. Extra arguments go to the tab's OnShow (e.g. a view name and record).
+function UI.Show(key, ...)
+  UI.Build()
+  local def = tabs[key]
+  if not def or not Visible(def) then def = tabs.home end
+  UI.current = def.key
+  for _, d in pairs(tabs) do d.frame:SetShown(d == def) end
+  if def.tab.OnShow then def.tab:OnShow(...) end
+  local guild = IsInGuild() and GetGuildInfo("player")
+  local role = guild and (TLN.IAmOfficer() and "Officer" or "Member") or "Not in a guild"
+  UI.role:SetText((guild and (guild .. "  ·  ") or "") .. role)
+  UpdateRail()
+  UI.frame:Show()
+end
+
+function UI.Toggle()
+  UI.Build()
+  if UI.frame:IsShown() then
+    UI.frame:Hide()
+  else
+    UI.Show(UI.current or "home")
+  end
+end
+
+-- Called by Core when data changes.
+function UI.Refresh()
+  if not UI.frame or not UI.frame:IsShown() then return end
+  local def = tabs[UI.current]
+  if def and def.tab.Refresh then def.tab:Refresh() end
+  UpdateRail()
+end

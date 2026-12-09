@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lord Nelson guild addon – preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --dark: #1D252C; --dark2: #28323B; --tech: #32A0B1; --muted: #B8C4CE; --ph: #808F99; --font: 'Outfit', Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #12171b; color: #fff; font-family: var(--font); }
+  header.page { padding: 16px 24px 8px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header.page h1 { margin: 0; font-weight: 500; font-size: 22px; color: var(--tech); }
+  header.page p { margin: 0; color: var(--muted); font-size: 14px; }
+  .layout { display: flex; gap: 20px; padding: 8px 24px 24px; align-items: flex-start; }
+  .stage-wrap { flex: 1; min-width: 0; }
+  .stage-sizer { position: relative; }
+
+  /* fake game screen */
+  #screen { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; transform-origin: top left; overflow: hidden;
+    border: 1px solid #000; border-radius: 4px; user-select: none; font-family: var(--font);
+    background: radial-gradient(ellipse at 70% 20%, rgba(255,220,160,.25), transparent 40%),
+      linear-gradient(180deg, #3b5568 0%, #6d8598 38%, #4c5b3a 39%, #3a4a2c 60%, #2b3522 100%); }
+  .hill { position: absolute; border-radius: 50%; background: #34432a; }
+  .tree { position: absolute; width: 0; height: 0; border-left: 22px solid transparent; border-right: 22px solid transparent; border-bottom: 70px solid #1f2a19; }
+  .unit { position: absolute; width: 60px; text-align: center; cursor: pointer; display: none; }
+  .unit.show { display: block; }
+  .unit .plate { font-size: 12px; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; margin-left: -30px; width: 120px; }
+  .unit .bar { margin: 2px auto 0; width: 80px; height: 8px; background: #b3261e; border: 1px solid #000; }
+  .unit.friendly .bar { background: #2e8b3d; }
+  .unit .body { margin: 6px auto 0; width: 26px; height: 60px; border-radius: 12px 12px 4px 4px; background: #222; }
+  .unit.targeted .body { outline: 2px solid #ffd100; }
+  .uframe { position: absolute; top: 20px; width: 210px; height: 56px; background: rgba(0,0,0,.6); border: 1px solid #666;
+    border-radius: 28px 6px 6px 28px; padding: 6px 10px 6px 62px; font-size: 13px; }
+  .uframe .portrait { position: absolute; left: 4px; top: 4px; width: 46px; height: 46px; border-radius: 50%; background: #445; border: 2px solid #999; }
+  .uframe .tbar { margin-top: 4px; height: 10px; background: #2e8b3d; }
+  #targetFrame { left: 240px; display: none; }
+  #minimap { position: absolute; right: 24px; top: 20px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #6b7d4f, #3d4a2e); border: 3px solid #8a7a55; }
+  #compartment { position: absolute; right: 18px; top: 168px; width: 30px; height: 30px; border-radius: 50%; background: #222; border: 2px solid #8a7a55;
+    color: #fff; font-size: 15px; display: grid; place-items: center; cursor: pointer; }
+  #compartment:hover { border-color: #fff; }
+  #raidWarning { position: absolute; top: 120px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 70; }
+  #raidWarning div { font-size: 26px; font-weight: 600; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 0 8px #000; margin-bottom: 6px; transition: opacity 1s; }
+  #chat { position: absolute; left: 16px; bottom: 16px; width: 470px; height: 210px; background: rgba(0,0,0,.35); font-size: 13px;
+    padding: 6px 8px 34px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+  #chat .cl { text-shadow: 0 0 2px #000; line-height: 1.35; overflow-wrap: anywhere; }
+  #chatInput { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; border: 1px solid #555; background: rgba(0,0,0,.75); color: #fff;
+    font-family: var(--font); font-size: 13px; padding: 0 8px; outline: none; }
+  #chatInput::placeholder { color: #888; }
+  .c-whisper { color: #ff80ff; } .c-system { color: #ffff00; } .c-tech { color: var(--tech); } .c-guild { color: #40ff40; } .c-party { color: #aaaaff; }
+  #tooltip { position: absolute; right: 24px; bottom: 120px; min-width: 220px; max-width: 280px; display: none; background: #0a0c18f0;
+    border: 1px solid #999; border-radius: 4px; padding: 8px 10px; font-size: 13px; z-index: 80; }
+  #tooltip .n { font-size: 15px; } #tooltip .gap { height: 8px; }
+  .popup { position: absolute; top: 230px; left: 50%; transform: translateX(-50%); width: 340px; display: none; background: rgba(0,0,0,.9);
+    border: 2px solid #8a7a55; border-radius: 6px; padding: 14px; text-align: center; font-size: 14px; z-index: 90; }
+  .wow-btn { font-family: var(--font); background: #7a1010; color: #ffd100; border: 1px solid #c9a04b; padding: 4px 18px; cursor: pointer; font-size: 13px; margin: 12px 6px 0; }
+
+  /* addon window (matches UI/Window.lua) */
+  #tln { position: absolute; width: 820px; height: 560px; background: rgba(29,37,44,.97); border: 1px solid var(--tech); z-index: 50; display: none; font-size: 12px; }
+  #tln.open { display: block; }
+  #tln .accent { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tech); }
+  #tln .drag { position: absolute; left: 0; right: 0; top: 0; height: 44px; cursor: move; }
+  #tln .title { position: absolute; left: 14px; top: 14px; font-size: 18px; color: var(--tech); font-weight: 500; pointer-events: none; }
+  #tln .title small { font-size: 13px; color: #fff; font-weight: 400; margin-left: 10px; }
+  #tln .role { position: absolute; right: 40px; top: 17px; font-size: 11px; color: var(--muted); pointer-events: none; }
+  #tln .close { position: absolute; right: 6px; top: 8px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #c9a04b; background: #7a1010;
+    color: #ffd100; font-size: 13px; line-height: 20px; text-align: center; cursor: pointer; }
+  #tln .divider { position: absolute; left: 14px; right: 14px; top: 44px; height: 1px; background: rgba(50,160,177,.45); }
+  #rail { position: absolute; left: 14px; top: 56px; bottom: 14px; width: 120px; }
+  #railLine { position: absolute; left: 141px; top: 52px; bottom: 14px; width: 1px; background: rgba(50,160,177,.25); }
+  .tabbtn { position: absolute; left: 0; width: 120px; height: 26px; padding-left: 10px; line-height: 26px; cursor: pointer; font-size: 12px; }
+  .tabbtn:hover { background: rgba(50,160,177,.2); }
+  .tabbtn.on { background: var(--tech); color: var(--dark); }
+  .tabbtn .badge { color: var(--tech); margin-left: 6px; }
+  .tabbtn.on .badge { color: var(--dark); font-weight: 600; }
+  #content { position: absolute; left: 148px; top: 56px; width: 658px; height: 490px; }
+  .tab, .view { position: absolute; inset: 0; display: none; }
+  .tab.on, .view.on { display: block; }
+
+  .abs { position: absolute; }
+  .btn { position: absolute; height: 24px; font-family: var(--font); font-size: 12px; color: #fff; background: var(--dark); border: 1px solid var(--tech);
+    cursor: pointer; padding: 0 6px; white-space: nowrap; }
+  .btn:hover { background: var(--dark2); border-color: #fff; }
+  .btn.primary { background: var(--tech); color: var(--dark); font-weight: 500; }
+  .btn.primary:hover { border-color: #fff; background: var(--tech); }
+  .inp, textarea.inp { position: absolute; height: 24px; background: var(--dark2); border: 1px solid rgba(50,160,177,.45); color: #fff;
+    font-family: var(--font); font-size: 12px; padding: 0 7px; outline: none; }
+  textarea.inp { padding: 6px 7px; resize: none; line-height: 1.4; }
+  .inp:focus { border-color: var(--tech); }
+  .inp::placeholder { color: var(--ph); }
+  .lbl { position: absolute; font-size: 11px; color: var(--tech); }
+  .muted { color: var(--muted); } .tech { color: var(--tech); }
+  .hline { position: absolute; left: 0; right: 0; height: 1px; background: rgba(50,160,177,.45); }
+  .tog { position: absolute; display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .tog .box { width: 16px; height: 16px; background: var(--dark2); border: 1px solid var(--tech); padding: 2px; }
+  .tog .box i { display: none; width: 100%; height: 100%; background: var(--tech); }
+  .tog.on .box i { display: block; }
+  .valbox { position: absolute; height: 24px; background: var(--dark2); border: 1px solid rgba(50,160,177,.45); text-align: center; line-height: 22px; }
+  .scrolltext { position: absolute; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--tech) transparent; }
+
+  .plist { position: absolute; left: 0; right: 0; bottom: 0; }
+  .plist .colh { position: absolute; top: 0; font-size: 11px; color: var(--tech); }
+  .plist .row { position: absolute; left: 0; right: 0; height: 24px; cursor: pointer; }
+  .plist .row.odd { background: rgba(40,50,59,.3); } .plist .row.even { background: rgba(40,50,59,.55); }
+  .plist .row:hover { box-shadow: inset 0 0 0 999px rgba(50,160,177,.22); }
+  .plist .row > span { position: absolute; top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plist .footer { position: absolute; left: 0; bottom: 2px; font-size: 11px; color: var(--muted); }
+  .plist .empty { position: absolute; top: 110px; left: 89px; width: 480px; text-align: center; font-size: 13px; color: var(--muted); }
+  .q1 { color: #fff; } .q2 { color: #1eff00; } .q3 { color: #0070dd; } .q4 { color: #a335ee; } .q5 { color: #ff8000; }
+  .c-loot { color: #00aa00; }
+  .ri { display: inline-block; width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; font-size: 11px; line-height: 14px; text-align: center; }
+  .ri.skull::before { content: "💀"; } .ri.cross::before { content: "✖"; color: #e23b3b; font-weight: 700; }
+
+  /* control panel */
+  .panel { width: 300px; flex-shrink: 0; background: var(--dark); border: 1px solid #2c3842; border-radius: 6px; padding: 16px; font-size: 14px; }
+  .panel h2 { font-size: 15px; font-weight: 500; color: var(--tech); margin: 0 0 8px; }
+  .panel section + section { margin-top: 18px; padding-top: 14px; border-top: 1px solid #2c3842; }
+  .panel p { margin: 6px 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .panel select, .panel button { font-family: var(--font); font-size: 13px; }
+  .panel select { width: 100%; padding: 6px; background: var(--dark2); color: #fff; border: 1px solid var(--tech); }
+  .panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .panel button { padding: 7px 8px; background: var(--dark); color: #fff; border: 1px solid var(--tech); cursor: pointer; text-align: left; }
+  .panel button:hover { background: var(--dark2); }
+  .panel button.primary { background: var(--tech); color: var(--dark); font-weight: 500; }
+  .panel .wide { grid-column: span 2; text-align: center; }
+  .seg { display: flex; } .seg button { flex: 1; text-align: center; }
+  .seg button.on { background: var(--tech); color: var(--dark); font-weight: 500; }
+  code { color: var(--tech); font-family: Consolas, monospace; font-size: 12px; }
+  @media (max-width: 1100px) { .layout { flex-direction: column; } .panel { width: 100%; } }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1>The Lord Nelson guild addon</h1>
+  <p>Preview of phase 4: a browser copy of the in-game window, using demo data. In game the addon uses the game's own font.</p>
+</header>
+
+<div class="layout">
+  <div class="stage-wrap"><div class="stage-sizer" id="sizer"><div id="screen">
+    <div class="hill" style="left:-200px;top:300px;width:900px;height:300px"></div>
+    <div class="hill" style="left:600px;top:320px;width:1000px;height:260px;background:#3a4a2c"></div>
+    <div class="tree" style="left:120px;top:240px"></div><div class="tree" style="left:180px;top:255px"></div><div class="tree" style="left:1040px;top:250px"></div>
+    <div class="uframe" style="left:20px"><div class="portrait"></div>Trafalgar<div class="tbar"></div></div>
+    <div class="uframe" id="targetFrame"><div class="portrait"></div><div class="tname"></div><div class="tbar"></div></div>
+    <div id="minimap"></div>
+    <div id="compartment" title="AddOns – The Lord Nelson">⚓</div>
+    <div id="units"></div>
+    <div id="raidWarning"></div>
+    <div id="tooltip"></div>
+    <div class="popup" id="popup"></div>
+    <div id="chat"><div id="chatLines"></div>
+      <input id="chatInput" placeholder="Type /tln, /tln craft flask, /tln check Gankmaster, /tln help ..." autocomplete="off"></div>
+
+    <div id="tln">
+      <div class="accent"></div><div class="drag" id="tlnDrag"></div>
+      <div class="title">The Lord Nelson<small>Guild</small></div>
+      <div class="role" id="tlnRole"></div>
+      <div class="close" id="tlnClose">✕</div>
+      <div class="divider"></div>
+      <div id="rail"></div><div id="railLine"></div>
+      <div id="content">
+
+        <!-- HOME -->
+        <div class="tab" id="tab-home">
+          <div class="view" id="home-main">
+            <div class="abs tech" id="homeWelcome" style="left:0;top:0;font-size:16px"></div>
+            <div class="abs muted" id="homeSummary" style="left:0;top:24px"></div>
+            <div class="abs" style="left:0;top:56px;font-size:13px">Coming up</div>
+            <button class="btn" id="homeAllEvents" style="right:0;top:50px;width:100px">All events</button>
+            <div class="plist" id="homeEvents" style="top:82px;bottom:auto;height:100px"></div>
+            <div class="abs" style="left:0;top:196px;font-size:13px">Announcements</div>
+            <button class="btn primary" id="homePost" style="right:0;top:190px;width:150px">Post announcement</button>
+            <div class="plist" id="homeList" style="top:224px"></div>
+          </div>
+          <div class="view" id="home-detail">
+            <div class="abs" id="anTitle" style="left:0;top:0;font-size:18px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs muted" id="anMeta" style="left:0;top:30px"></div>
+            <div class="hline" style="top:50px"></div>
+            <div class="scrolltext" id="anBody" style="left:0;right:0;top:60px;bottom:36px"></div>
+            <button class="btn" id="anBack" style="left:0;bottom:0;width:70px">Back</button>
+            <div class="abs" id="anOfficer" style="left:78px;bottom:0;width:400px;height:24px">
+              <button class="btn" id="anEdit" style="left:0;bottom:0;width:70px">Edit</button>
+              <button class="btn" id="anPin" style="left:78px;bottom:0;width:80px">Pin</button>
+              <button class="btn" id="anRemove" style="left:166px;bottom:0;width:80px">Remove</button>
+            </div>
+          </div>
+          <div class="view" id="home-form">
+            <div class="abs tech" id="afHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Title</div>
+            <input class="inp" id="afTitle" style="left:0;top:50px;width:658px" placeholder="e.g. Raid times are changing" maxlength="80">
+            <div class="lbl" style="left:0;top:88px">Message</div>
+            <textarea class="inp" id="afBody" style="left:0;top:104px;width:658px;height:290px" placeholder="Write the announcement here" maxlength="1000"></textarea>
+            <div class="tog" id="afPinned" style="left:0;top:406px"><div class="box"><i></i></div>Pin to the top of Home</div>
+            <button class="btn primary" id="afSave" style="left:0;bottom:0;width:120px">Post</button>
+            <button class="btn" id="afCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="afError" style="left:220px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- EVENTS -->
+        <div class="tab" id="tab-events">
+          <div class="view" id="events-list">
+            <button class="btn" id="eShow" style="left:0;top:0;width:150px"></button>
+            <button class="btn primary" id="eCreate" style="right:0;top:0;width:120px">Create event</button>
+            <div class="plist" id="eventsList" style="top:38px"></div>
+          </div>
+          <div class="view" id="events-detail">
+            <div class="abs" style="left:0;top:0;font-size:20px"><span id="evTitle"></span><span class="tech" id="evState" style="font-size:12px;margin-left:12px"></span></div>
+            <div class="abs muted" id="evMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs" id="evDesc" style="left:0;top:54px;width:650px;max-height:46px;overflow:hidden;white-space:pre-wrap;line-height:1.3"></div>
+            <div class="hline" style="top:104px"></div>
+            <div class="scrolltext" id="evLineup" style="left:0;right:0;top:114px;bottom:72px;white-space:normal"></div>
+            <button class="btn" id="evBack" style="left:0;bottom:34px;width:70px">Back</button>
+            <div class="abs" id="evReply" style="left:86px;bottom:34px;width:560px;height:24px">
+              <button class="btn primary" data-reply="accept" style="left:0;bottom:0;width:80px">Coming</button>
+              <button class="btn" data-reply="tentative" style="left:88px;bottom:0;width:70px">Maybe</button>
+              <button class="btn" data-reply="decline" style="left:166px;bottom:0;width:90px">Can't come</button>
+              <button class="btn" id="evRole" style="left:272px;bottom:0;width:100px"></button>
+              <div class="abs tech" id="evMine" style="left:384px;bottom:5px;white-space:nowrap"></div>
+            </div>
+            <div class="abs" id="evOfficer" style="left:0;bottom:0;width:650px;height:24px">
+              <button class="btn" id="evEdit" style="left:0;bottom:0;width:60px">Edit</button>
+              <button class="btn" id="evInvite" style="left:68px;bottom:0;width:160px">Invite everyone coming</button>
+              <button class="btn" id="evAttend" style="left:236px;bottom:0;width:120px">Take attendance</button>
+              <button class="btn" id="evCancel" style="left:364px;bottom:0;width:100px">Cancel event</button>
+              <button class="btn" id="evRemove" style="left:472px;bottom:0;width:80px">Remove</button>
+            </div>
+          </div>
+          <div class="view" id="events-form">
+            <div class="abs tech" id="efHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Title</div>
+            <input class="inp" id="efTitle" style="left:0;top:50px;width:400px" placeholder="e.g. Molten Core" maxlength="60">
+            <div class="lbl" style="left:416px;top:34px">Type</div>
+            <button class="btn" id="efKind" style="left:416px;top:50px;width:120px"></button>
+            <div class="lbl" style="left:0;top:88px">Day</div>
+            <button class="btn" id="efDayPrev" style="left:0;top:104px;width:24px">&lt;</button>
+            <div class="valbox" id="efDay" style="left:28px;top:104px;width:160px"></div>
+            <button class="btn" id="efDayNext" style="left:192px;top:104px;width:24px">&gt;</button>
+            <div class="lbl" style="left:236px;top:88px">Start time</div>
+            <button class="btn" id="efTimePrev" style="left:236px;top:104px;width:24px">&lt;</button>
+            <div class="valbox" id="efTime" style="left:264px;top:104px;width:70px"></div>
+            <button class="btn" id="efTimeNext" style="left:338px;top:104px;width:24px">&gt;</button>
+            <div class="lbl" style="left:390px;top:88px">Length</div>
+            <button class="btn" id="efDur" style="left:390px;top:104px;width:110px"></button>
+            <div class="lbl" style="left:0;top:142px">How many do you need? Leave at 0 if it doesn't matter.</div>
+            <input class="inp" id="efTank" style="left:0;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:52px;top:162px">tanks</div>
+            <input class="inp" id="efHealer" style="left:120px;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:172px;top:162px">healers</div>
+            <input class="inp" id="efDps" style="left:250px;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:302px;top:162px">DPS</div>
+            <div class="lbl" style="left:0;top:196px">Details</div>
+            <textarea class="inp" id="efDesc" style="left:0;top:212px;width:658px;height:200px" placeholder="What to bring, where to meet, anything else" maxlength="500"></textarea>
+            <button class="btn primary" id="efSave" style="left:0;bottom:0;width:120px">Create event</button>
+            <button class="btn" id="efCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="efError" style="left:220px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- GROUP FINDER -->
+        <div class="tab" id="tab-groups">
+          <div class="view" id="groups-list">
+            <div class="abs muted" style="left:0;top:6px;width:500px">Guildies looking for people right now. Posts disappear when their time runs out.</div>
+            <button class="btn primary" id="gPost" style="right:0;top:0;width:120px">Post a group</button>
+            <div class="plist" id="groupsList" style="top:38px"></div>
+          </div>
+          <div class="view" id="groups-detail">
+            <div class="abs" style="left:0;top:0;font-size:20px"><span id="gTitle"></span><span class="tech" id="gKind" style="font-size:12px;margin-left:12px"></span></div>
+            <div class="abs muted" id="gMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="hline" style="top:54px"></div>
+            <div class="abs" id="gBody" style="left:0;top:66px;width:650px;line-height:1.5"></div>
+            <button class="btn" id="gBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn primary" id="gAsk" style="left:86px;bottom:0;width:110px">Ask to join</button>
+            <button class="btn" id="gWhisper" style="left:204px;bottom:0;width:80px">Whisper</button>
+            <button class="btn primary" id="gEdit" style="left:86px;bottom:0;width:110px">Edit my post</button>
+            <button class="btn" id="gClose" style="left:292px;bottom:0;width:100px">Close post</button>
+          </div>
+          <div class="view" id="groups-form">
+            <div class="abs tech" id="gfHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">What are you doing?</div>
+            <input class="inp" id="gfActivity" style="left:0;top:50px;width:400px" placeholder="e.g. Deadmines, or Hogger for the quest" maxlength="50">
+            <div class="lbl" style="left:416px;top:34px">Type</div>
+            <button class="btn" id="gfKind" style="left:416px;top:50px;width:120px"></button>
+            <div class="lbl" style="left:0;top:90px">Who do you need? Leave them all off if anyone's welcome.</div>
+            <div class="tog" id="gfNeed-tank" style="left:0;top:110px"><div class="box"><i></i></div>Tank</div>
+            <div class="tog" id="gfNeed-healer" style="left:110px;top:110px"><div class="box"><i></i></div>Healer</div>
+            <div class="tog" id="gfNeed-dps" style="left:220px;top:110px"><div class="box"><i></i></div>DPS</div>
+            <div class="lbl" style="left:0;top:144px">Note</div>
+            <input class="inp" id="gfNote" style="left:0;top:160px;width:658px" placeholder="Anything else, e.g. need the key, or starting from Sentinel Hill" maxlength="100">
+            <div class="lbl" style="left:0;top:198px">List it for</div>
+            <button class="btn" id="gfMinutes" style="left:0;top:214px;width:120px"></button>
+            <button class="btn primary" id="gfSave" style="left:0;bottom:0;width:120px">Post group</button>
+            <button class="btn" id="gfCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="gfError" style="left:220px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- ROSTER -->
+        <div class="tab" id="tab-roster">
+          <div class="view" id="roster-main">
+            <input class="inp" id="rSearch" style="left:0;top:0;width:200px" placeholder="Search name, class, profession" maxlength="40">
+            <button class="btn" id="rRole" style="left:208px;top:0;width:110px"></button>
+            <div class="tog" id="rOnline" style="left:330px;top:4px"><div class="box"><i></i></div>Online only</div>
+            <button class="btn primary" id="rMine" style="right:0;top:0;width:120px">Edit my profile</button>
+            <div class="plist" id="rosterList" style="top:38px"></div>
+          </div>
+          <div class="view" id="roster-detail">
+            <div class="abs" id="pName" style="left:0;top:0;font-size:20px"></div>
+            <div class="abs muted" id="pMeta" style="left:0;top:32px"></div>
+            <div class="hline" style="top:52px"></div>
+            <div class="scrolltext" id="pBody" style="left:0;right:0;top:62px;bottom:36px;white-space:normal"></div>
+            <button class="btn" id="pBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn" id="pWhisper" style="left:78px;bottom:0;width:80px">Whisper</button>
+            <button class="btn" id="pInvite" style="left:166px;bottom:0;width:120px">Invite to group</button>
+            <button class="btn primary" id="pEdit" style="left:294px;bottom:0;width:120px">Edit my profile</button>
+          </div>
+          <div class="view" id="roster-form">
+            <div class="abs tech" style="left:0;top:0;font-size:16px">Your profile</div>
+            <div class="lbl" style="left:0;top:34px">Is this an alt? Main's name</div>
+            <input class="inp" id="pfMain" style="left:0;top:50px;width:200px" placeholder="Leave blank if this is your main" maxlength="24">
+            <div class="lbl" style="left:216px;top:34px">Role</div>
+            <button class="btn" id="pfRole" style="left:216px;top:50px;width:110px"></button>
+            <div class="lbl" style="left:342px;top:34px">Spec</div>
+            <input class="inp" id="pfSpec" style="left:342px;top:50px;width:316px" placeholder="e.g. Holy, Feral tank" maxlength="40">
+            <div class="lbl" style="left:0;top:88px">When are you usually on?</div>
+            <input class="inp" id="pfAvail" style="left:0;top:104px;width:658px" placeholder="e.g. Weeknights after 8pm, most of Sunday" maxlength="80">
+            <div class="lbl" style="left:0;top:142px">About you</div>
+            <input class="inp" id="pfAbout" style="left:0;top:158px;width:658px" placeholder="Anything the guild should know" maxlength="200">
+            <div class="lbl" style="left:0;top:196px">Professions</div>
+            <div class="abs" id="pfProfs" style="left:0;top:214px"></div>
+            <div class="abs muted" style="left:0;top:236px;width:658px;font-size:11px">Class, level and professions update from the game automatically. Your profile is shared with the guild.</div>
+            <button class="btn primary" id="pfSave" style="left:0;bottom:0;width:120px">Save profile</button>
+            <button class="btn" id="pfCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="pfError" style="left:220px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- LOOT -->
+        <div class="tab" id="tab-loot">
+          <div class="view" id="loot-list">
+            <input class="inp" id="lSearch" style="left:0;top:0;width:220px" placeholder="Search item, name or boss" maxlength="40">
+            <button class="btn" id="lPending" style="right:118px;top:0;width:110px"></button>
+            <button class="btn primary" id="lRecord" style="right:0;top:0;width:110px">Record loot</button>
+            <div class="plist" id="lootList" style="top:38px"></div>
+          </div>
+          <div class="view" id="loot-detail">
+            <div class="abs" id="ldItem" style="left:0;top:0;font-size:18px;cursor:default"></div>
+            <div class="abs muted" id="ldMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs" id="ldNote" style="left:0;top:54px;width:650px"></div>
+            <div class="hline" style="top:80px"></div>
+            <div class="scrolltext" id="ldHistory" style="left:0;right:0;top:90px;bottom:34px;white-space:normal"></div>
+            <button class="btn" id="ldBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn" id="ldEdit" style="left:86px;bottom:0;width:70px">Edit</button>
+            <button class="btn" id="ldRemove" style="left:164px;bottom:0;width:80px">Remove</button>
+          </div>
+          <div class="view" id="loot-pending">
+            <div class="abs tech" style="left:0;top:0;font-size:16px">Drops waiting to be recorded</div>
+            <div class="abs muted" style="left:0;top:24px;font-size:11px">Collected while you're in a group. Only you can see these. Click one to check it and record it.</div>
+            <button class="btn" id="lpBack" style="right:0;top:0;width:70px">Back</button>
+            <button class="btn" id="lpClear" style="right:78px;top:0;width:100px">Dismiss all</button>
+            <div class="plist" id="pendingList" style="top:50px"></div>
+          </div>
+          <div class="view" id="loot-form">
+            <div class="abs tech" id="lfHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Item</div>
+            <input class="inp" id="lfItem" style="left:0;top:50px;width:400px" placeholder="Shift-click an item into this box, or type its name" maxlength="80">
+            <div class="abs muted" style="left:0;top:76px;font-size:10px">Preview only: you can't shift-click here, so type a name, e.g. Onslaught Girdle.</div>
+            <div class="lbl" style="left:416px;top:34px">Who got it</div>
+            <input class="inp" id="lfPlayer" style="left:416px;top:50px;width:242px" placeholder="Character name" maxlength="24">
+            <div class="lbl" style="left:0;top:90px">From (boss or place)</div>
+            <input class="inp" id="lfSource" style="left:0;top:106px;width:300px" placeholder="e.g. Ragnaros" maxlength="60">
+            <div class="lbl" style="left:316px;top:90px">Event</div>
+            <button class="btn" id="lfEvent" style="left:316px;top:106px;width:342px"></button>
+            <div class="lbl" style="left:0;top:146px">Day</div>
+            <button class="btn" id="lfDayPrev" style="left:0;top:162px;width:24px">&lt;</button>
+            <div class="valbox" id="lfDay" style="left:28px;top:162px;width:160px"></div>
+            <button class="btn" id="lfDayNext" style="left:192px;top:162px;width:24px">&gt;</button>
+            <div class="lbl" style="left:0;top:202px">Note</div>
+            <input class="inp" id="lfNote" style="left:0;top:218px;width:658px" placeholder="e.g. off-spec, or first one for the guild" maxlength="100">
+            <button class="btn primary" id="lfSave" style="left:0;bottom:0;width:110px">Record</button>
+            <button class="btn" id="lfCancel" style="left:118px;bottom:0;width:80px">Cancel</button>
+            <button class="btn" id="lfDismiss" style="left:206px;bottom:0;width:80px">Dismiss</button>
+            <div class="abs" id="lfError" style="left:300px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- PROFESSIONS -->
+        <div class="tab" id="tab-professions">
+          <div class="view" id="professions-main">
+            <input class="inp" id="prSearch" style="left:0;top:0;width:240px" placeholder="Search recipes, e.g. Lionheart" maxlength="40">
+            <button class="btn" id="prRequestsBtn" style="right:148px;top:0;width:120px">Requests</button>
+            <button class="btn primary" id="prAsk" style="right:0;top:0;width:140px">Ask for something</button>
+            <div class="plist" id="prCrafters" style="top:38px"></div>
+            <div class="plist" id="prResults" style="top:38px"></div>
+          </div>
+          <div class="view" id="professions-member">
+            <div class="abs" id="pmTitle" style="left:0;top:0;font-size:20px"></div>
+            <div class="abs muted" id="pmMeta" style="left:0;top:32px"></div>
+            <div class="hline" style="top:54px"></div>
+            <div class="scrolltext" id="pmList" style="left:0;right:0;top:64px;bottom:34px"></div>
+            <button class="btn" id="pmBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn" id="pmWhisper" style="left:86px;bottom:0;width:80px">Whisper</button>
+          </div>
+          <div class="view" id="professions-requests">
+            <button class="btn" id="prShow" style="left:0;top:0;width:150px"></button>
+            <button class="btn primary" id="prAsk2" style="right:108px;top:0;width:140px">Ask for something</button>
+            <button class="btn" id="prDir" style="right:0;top:0;width:100px">Directory</button>
+            <div class="plist" id="prRequests" style="top:38px"></div>
+          </div>
+          <div class="view" id="professions-request">
+            <div class="abs" id="rqItem" style="left:0;top:0;font-size:18px;cursor:default"></div>
+            <div class="abs muted" id="rqMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="hline" style="top:54px"></div>
+            <div class="abs" id="rqBody" style="left:0;top:66px;width:650px;line-height:1.9"></div>
+            <div class="abs" id="rqButtons" style="left:0;bottom:0;width:650px;height:24px"></div>
+          </div>
+          <div class="view" id="professions-form">
+            <div class="abs tech" id="rfHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">What do you need made?</div>
+            <input class="inp" id="rfItem" style="left:0;top:50px;width:400px" placeholder="Shift-click an item into this box, or type its name" maxlength="80">
+            <div class="abs muted" style="left:0;top:76px;font-size:10px">Preview only: you can't shift-click here, so type a name, e.g. Flask of the Titans.</div>
+            <div class="lbl" style="left:416px;top:34px">How many</div>
+            <input class="inp" id="rfQty" style="left:416px;top:50px;width:60px" placeholder="1" maxlength="3">
+            <div class="tog" id="rfMats" style="left:0;top:96px"><div class="box"><i></i></div>I'll provide the materials</div>
+            <div class="lbl" style="left:0;top:126px">Note</div>
+            <input class="inp" id="rfNote" style="left:0;top:142px;width:658px" placeholder="e.g. any time this week, or I'll tip" maxlength="120">
+            <div class="abs muted" style="left:0;top:178px;width:658px;font-size:11px">Everyone in the guild sees your request. Guildies who know the recipe are told, and one of them can claim it.</div>
+            <button class="btn primary" id="rfSave" style="left:0;bottom:0;width:120px">Post request</button>
+            <button class="btn" id="rfCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="rfError" style="left:220px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- RECRUITMENT (officers only) -->
+        <div class="tab" id="tab-recruitment">
+          <div class="view" id="recruitment-list">
+            <button class="btn" id="rcShow" style="left:0;top:0;width:150px"></button>
+            <div class="abs muted" style="left:162px;top:5px;font-size:11px">Only officers can see this tab.</div>
+            <button class="btn primary" id="rcAdd" style="right:0;top:0;width:120px">Add applicant</button>
+            <div class="plist" id="rcList" style="top:38px"></div>
+          </div>
+          <div class="view" id="recruitment-detail">
+            <div class="abs" style="left:0;top:0;font-size:20px"><span id="rcName"></span><span class="tech" id="rcStatus" style="font-size:12px;margin-left:12px"></span></div>
+            <div class="abs muted" id="rcMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="hline" style="top:54px"></div>
+            <div class="scrolltext" id="rcBody" style="left:0;right:0;top:64px;bottom:72px"></div>
+            <button class="btn" id="rcBack" style="left:0;bottom:34px;width:70px">Back</button>
+            <button class="btn" id="rcYes" style="left:86px;bottom:34px;width:80px">Vote yes</button>
+            <button class="btn" id="rcNo" style="left:174px;bottom:34px;width:80px">Vote no</button>
+            <button class="btn" id="rcWhisper" style="left:270px;bottom:34px;width:80px">Whisper</button>
+            <button class="btn" id="rcInvite" style="left:358px;bottom:34px;width:120px">Invite to guild</button>
+            <div class="abs" id="rcButtons" style="left:0;bottom:0;width:650px;height:24px"></div>
+          </div>
+          <div class="view" id="recruitment-form">
+            <div class="abs tech" id="rcfHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Character name</div>
+            <input class="inp" id="rcfName" style="left:0;top:50px;width:170px" placeholder="e.g. Newrecruit" maxlength="24">
+            <div class="lbl" style="left:186px;top:34px">Level</div>
+            <input class="inp" id="rcfLevel" style="left:186px;top:50px;width:50px" maxlength="3">
+            <div class="lbl" style="left:252px;top:34px">Class</div>
+            <input class="inp" id="rcfClass" style="left:252px;top:50px;width:140px" placeholder="e.g. Priest" maxlength="30">
+            <div class="lbl" style="left:408px;top:34px">Spec</div>
+            <input class="inp" id="rcfSpec" style="left:408px;top:50px;width:250px" placeholder="e.g. Holy" maxlength="40">
+            <div class="lbl" style="left:0;top:88px">Where did they come from?</div>
+            <input class="inp" id="rcfSource" style="left:0;top:104px;width:400px" placeholder="e.g. Trade chat, or a friend of Hardyy" maxlength="60">
+            <div class="lbl" style="left:416px;top:88px">Status</div>
+            <button class="btn" id="rcfStatus" style="left:416px;top:104px;width:140px"></button>
+            <div class="lbl" style="left:0;top:142px">Notes (only officers see these)</div>
+            <textarea class="inp" id="rcfNotes" style="left:0;top:158px;width:658px;height:230px" placeholder="How they play, who they know, how the trial is going" maxlength="800"></textarea>
+            <button class="btn primary" id="rcfSave" style="left:0;bottom:0;width:120px">Add applicant</button>
+            <button class="btn" id="rcfCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="rcfError" style="left:220px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- BLACKLIST -->
+        <div class="tab" id="tab-blacklist">
+          <div class="view" id="bl-list">
+            <input class="inp" id="bSearch" style="left:0;top:0;width:210px" placeholder="Search name, guild, offence or report" maxlength="40">
+            <button class="btn" id="bFilter" style="left:218px;top:0;width:150px"></button>
+            <button class="btn primary" id="bAdd" style="right:0;top:0;width:120px">Report a player</button>
+            <div class="plist" id="blList" style="top:38px"></div>
+          </div>
+          <div class="view" id="bl-detail">
+            <div class="abs" style="left:0;top:0;font-size:20px"><span id="dName"></span><span class="tech" id="dStatus" style="font-size:12px;margin-left:12px"></span></div>
+            <div class="abs muted" id="dMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs" id="dOff" style="left:0;top:52px;width:650px"></div>
+            <div class="abs" id="dSev" style="left:0;top:72px"></div>
+            <div class="abs tech" style="left:0;top:100px;font-size:13px">Reports, newest first</div>
+            <div class="hline" style="top:118px"></div>
+            <div class="scrolltext" id="dReports" style="left:0;right:0;top:126px;bottom:72px;white-space:normal"></div>
+            <button class="btn" id="dBack" style="left:0;bottom:34px;width:70px">Back</button>
+            <button class="btn primary" id="dAdd" style="left:78px;bottom:34px;width:110px">Add a report</button>
+            <button class="btn" id="dWarn" style="left:196px;bottom:34px;width:120px">Warn my group</button>
+            <div class="abs" id="dOfficer" style="left:0;bottom:0;width:650px;height:24px"></div>
+            <div class="abs muted" id="dMemberNote" style="left:0;bottom:6px;font-size:11px">Officers confirm, clear or remove entries and set severity.</div>
+          </div>
+          <div class="view" id="bl-form">
+            <div class="abs tech" id="fTitle" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Character name</div>
+            <input class="inp" id="fName" style="left:0;top:50px;width:170px" placeholder="e.g. Sneakyloot" maxlength="24">
+            <button class="btn" id="fTarget" style="left:178px;top:50px;width:90px">Use target</button>
+            <div class="lbl" style="left:284px;top:34px">Class</div>
+            <input class="inp" id="fClass" style="left:284px;top:50px;width:150px" placeholder="Optional" maxlength="30">
+            <div class="lbl" style="left:446px;top:34px">Their guild</div>
+            <input class="inp" id="fGuild" style="left:446px;top:50px;width:212px" placeholder="Optional" maxlength="60">
+            <div class="lbl" style="left:0;top:88px">What did they do?</div>
+            <div id="fReasons"></div>
+            <div class="lbl" style="left:0;top:168px">Where</div>
+            <input class="inp" id="fWhere" style="left:0;top:184px;width:276px" placeholder="Zone or dungeon" maxlength="60">
+            <div class="lbl" id="fSevLbl" style="left:284px;top:168px">Severity (officers)</div>
+            <button class="btn" id="fSev" style="left:284px;top:184px;width:170px"></button>
+            <div class="lbl" style="left:0;top:222px">What happened</div>
+            <input class="inp" id="fText" style="left:0;top:238px;width:658px" placeholder="Stick to the facts: what they did, and anything that backs it up" maxlength="200">
+            <div class="abs muted" style="left:0;top:274px;width:658px;font-size:11px;line-height:1.4">Reports from members show as Reported until an officer confirms them. Everyone in the guild with the addon sees reports, so keep them factual. Take a screenshot if you can.</div>
+            <button class="btn primary" id="fSubmit" style="left:0;bottom:0;width:120px">Submit report</button>
+            <button class="btn" id="fCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="fError" style="left:220px;bottom:6px"></div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="tab" id="tab-settings"><div id="sBody"></div></div>
+      </div>
+    </div>
+  </div></div></div>
+
+  <aside class="panel">
+    <section>
+      <h2>You are</h2>
+      <div class="seg"><button id="roleOfficer">An officer</button><button id="roleMember">A member</button></div>
+      <p>Officers post announcements and events, record loot, run recruitment, and confirm, clear and remove blacklist entries. Members sign up, post groups, ask for crafts, report players and edit their own profile.</p>
+    </section>
+    <section>
+      <h2>Guild happenings</h2>
+      <div class="grid">
+        <button class="wide" id="simAnnounce">An officer posts an announcement</button>
+        <button class="wide" id="simOnline">A guildie comes online</button>
+      </div>
+    </section>
+    <section>
+      <h2>Events</h2>
+      <div class="grid">
+        <button class="wide" id="simSignup">A guildie signs up for the next event</button>
+        <button class="wide" id="simRemind">Skip to 10 minutes before the next event</button>
+        <button class="wide" id="simStart">Skip to 20 minutes into the next event</button>
+      </div>
+      <p>Sign up to an event first to get the reminder. As an officer, skipping into an event puts you in the raid and asks whether to take attendance.</p>
+    </section>
+    <section>
+      <h2>Groups and loot</h2>
+      <div class="grid">
+        <button class="wide" id="simGroupPost">A guildie posts a group</button>
+        <button class="wide" id="simJoin">A guildie asks to join your group</button>
+        <button class="wide" id="simBoss">A boss drops loot in your raid</button>
+      </div>
+      <p>Post your own group first to get a join request. As an officer, drops are collected for you to record from the Loot tab.</p>
+    </section>
+    <section>
+      <h2>Crafting and recruitment</h2>
+      <div class="grid">
+        <button class="wide" id="simCraftAsk">A guildie asks for something you can make</button>
+        <button class="wide" id="simCraftMade">A guildie makes your request</button>
+        <button class="wide" id="simApply">Someone applies to the guild</button>
+        <button class="wide" id="simVote">Another officer votes on an applicant</button>
+      </div>
+      <p>You're an alchemist in this demo. Ask for something in Professions first to have it made. Recruitment is only for officers.</p>
+    </section>
+    <section>
+      <h2>Blacklist warnings</h2>
+      <select id="simPlayer"></select>
+      <div class="grid">
+        <button data-sim="group">Joins your group</button><button data-sim="whisper">Whispers you</button>
+        <button data-sim="invite">Invites you</button><button data-sim="trade">Opens a trade</button>
+        <button data-sim="duel">Duel request</button><button data-sim="say">Says something</button>
+        <button class="primary wide" id="spawnBtn">Players walk into view</button>
+      </div>
+      <p>Hover a player in the world for their tooltip. Click one to target them, then try <code>/tln add</code>.</p>
+    </section>
+    <section>
+      <h2>Demo data</h2>
+      <p>Your changes are saved in this browser. All names and reports are made up.</p>
+      <div class="grid"><button class="wide" id="resetBtn">Reset demo data</button></div>
+    </section>
+  </aside>
+</div>
+
+<script>
+// ============ Constants (mirror the Lua modules) ============
+const OFFENCES = [["ninja","Ninja looting"],["grief","Griefing"],["harass","Harassment"],["camp","PvP camping"],["scam","Scamming"],["spam","Spam / gold selling"],["other","Other"]];
+const OFF_LABEL = Object.fromEntries(OFFENCES);
+const SEVS = ["watch","avoid","kos"];
+const SEV_LABEL = { watch: "Watch", avoid: "Avoid", kos: "Kill on sight" };
+const SEV_RANK = { watch: 1, avoid: 2, kos: 3 };
+const SEV_ICON = { watch: "", avoid: '<span class="ri cross"></span>', kos: '<span class="ri skull"></span>' };
+const STATUS_LABEL = { review: "Reported", active: "Blacklisted", cleared: "Cleared" };
+const STATUS_ORDER = { review: 1, active: 2, cleared: 3 };
+const ROLES = ["", "tank", "healer", "dps"];
+const ROLE_LABEL = { "": "Not set", tank: "Tank", healer: "Healer", dps: "DPS" };
+const BL_SETTINGS = [["alerts","Show on-screen alerts"],["sound","Play an alert sound"],["nameplates","Alert when a listed player's nameplate appears"],
+  ["tooltip","Show blacklist details on player tooltips"],["chatTag","Tag listed players in chat"],["alertReported","Alert for reported (unconfirmed) players too"],
+  ["autoDecline","Auto-decline group invites from listed players"]];
+const GENERAL_SETTINGS = [["loginAnnouncements","Tell me about new announcements when I log in"], ["groupAlerts","Tell me when a guildie posts in the group finder"],
+  ["craftAlerts","Tell me when someone asks for something I can make"]];
+// Demo item details for tooltips: name -> [quality, slot, type]
+const ITEMS = {
+  "Onslaught Girdle": [4, "Waist", "Plate"], "Talisman of Ephemeral Power": [4, "Trinket", ""], "Robe of Volatile Power": [4, "Chest", "Cloth"],
+  "Earthshaker": [4, "Two-Hand", "Mace"], "Brutality Blade": [4, "One-Hand", "Sword"], "Choker of Enlightenment": [4, "Neck", ""],
+  "Ring of Binding": [4, "Finger", ""], "Vis'kag the Bloodletter": [4, "One-Hand", "Sword"], "Head of Onyxia": [4, "Quest item", ""],
+  "Zandalarian Hero Charm": [4, "Trinket", ""], "Bloodcaller": [4, "One-Hand", "Sword"], "Cruel Barb": [3, "One-Hand", "Sword"],
+  "Eye of Sulfuras": [5, "Reagent", ""],
+  // crafted
+  "Lionheart Helm": [4, "Head", "Plate"], "Arcanite Reaper": [4, "Two-Hand", "Axe"], "Robe of the Archmage": [4, "Chest", "Cloth"],
+  "Devilsaur Gauntlets": [3, "Hands", "Leather"], "Devilsaur Leggings": [3, "Legs", "Leather"], "Arcanite Dragonling": [3, "Trinket", ""],
+  "Mooncloth Bag": [3, "Bag", ""], "Runecloth Bag": [2, "Bag", ""], "Mageweave Bag": [1, "Bag", ""], "Flask of the Titans": [1, "Consumable", ""],
+  "Major Healing Potion": [1, "Consumable", ""], "Major Mana Potion": [1, "Consumable", ""], "Elixir of the Mongoose": [1, "Consumable", ""],
+  "Greater Fire Protection Potion": [1, "Consumable", ""], "Free Action Potion": [1, "Consumable", ""], "Thorium Grenade": [1, "Consumable", ""],
+};
+const QUALITY_LABEL = { 3: "Rare and better", 4: "Epic and better", 5: "Legendary only" };
+const ME = "Trafalgar", MEK = "trafalgar";
+const TAG = '<span class="c-tech">The Lord Nelson:</span> ';
+const ALERT_COOLDOWN = 20; // seconds in the demo; 300 in the addon
+const ZONE = "Stranglethorn Vale";
+const DAY = 86400, NOW = Math.floor(Date.now() / 1000);
+
+// ============ Demo data ============
+function seed() {
+  const rep = (by, ago, text, r) => ({ id: by + ":" + (NOW - ago * DAY), by, at: NOW - ago * DAY, text, r });
+  const bl = (name, cls, guild, reasons, severity, status, addedBy, reports) => ({ name, class: cls, guild,
+    reasons: Object.fromEntries(reasons.map(x => [x, true])), severity, status, addedBy,
+    added: reports[0].at, updated: reports[reports.length - 1].at, updatedBy: reports[reports.length - 1].by, reports });
+  const blacklist = {};
+  [ bl("Gankmaster", "Warrior", "Bloodfang Raiders", ["camp", "grief"], "kos", "active", "Hardyy", [
+      rep("Hardyy", 21, "Stranglethorn Vale - Killed me at the Grom'gol flight point six times in a row while I was levelling.", "camp"),
+      rep("Collingwud", 9, "Southshore - Camped the graveyard with two friends for about 40 minutes.", "camp,grief"),
+      rep("Emmaham", 2, "Tarren Mill - Waited at the quest giver and killed lowbies as they handed in.", "camp")]),
+    bl("Lootgoblin", "Rogue", "", ["ninja"], "avoid", "active", "Victorybell", [
+      rep("Victorybell", 14, "Deadmines - Rolled need on Cruel Barb as a mage and left the group as soon as it dropped.", "ninja")]),
+    bl("Sneakyneed", "Hunter", "Need Before Greed", ["ninja"], "watch", "review", "Collingwud", [
+      rep("Collingwud", 1, "Scarlet Monastery - Needed on two plate items. Said it was an accident, didn't offer to trade.", "ninja")]),
+    bl("Goldspamz", "Mage", "", ["spam", "scam"], "avoid", "active", "Emmaham", [
+      rep("Emmaham", 30, "Ironforge - Whisper spam selling gold every few minutes.", "spam"),
+      rep("Hardyy", 6, "Stormwind - Took payment for a dungeon carry and logged off.", "scam")]),
+    bl("Rudebob", "Priest", "Late Night Larks", ["harass"], "watch", "review", "Victorybell", [
+      rep("Victorybell", 0, "Barrens - Followed a guildie around sending abusive whispers after a duel.", "harass")]),
+    bl("Mistakenmo", "Paladin", "", ["ninja"], "watch", "cleared", "Hardyy", [
+      rep("Hardyy", 40, "Wailing Caverns - Needed on a cloth drop.", "ninja"),
+      rep("Hardyy", 39, "Cleared - it was a misclick and they traded the item back.", "other")]),
+  ].forEach(e => blacklist[e.name.toLowerCase()] = e);
+
+  const announcements = {};
+  [ { id: "a1", title: "Raid nights and guild rules", pinned: true, author: "Hardyy", posted: NOW - 30 * DAY,
+      body: "Raid nights are Thursday and Sunday, invites from 7:45pm, pulling at 8pm.\n\nGuild rules:\n- Be kind in guild chat.\n- Don't need on gear you can't use.\n- Report griefers with /tln add so the whole guild knows." },
+    { id: "a2", title: "Welcome to our new recruits", pinned: false, author: "Collingwud", posted: NOW - 3 * DAY,
+      body: "A big welcome to Pellew, Fremantle and Berryy who joined this week. Say hello in guild chat, and fill in your profile on the Roster tab so we know your role." },
+    { id: "a3", title: "Guild bank tidy-up this weekend", pinned: false, author: "Trafalgar", posted: NOW - 1 * DAY,
+      body: "We're sorting the guild bank on Saturday. If you've left anything in tab 3, take it out by Friday night." },
+  ].forEach(a => announcements[a.id] = { ...a, updated: a.posted, updatedBy: a.author });
+
+  // name, rank, rankIndex, level, class, online, lastSeen text, zone
+  const roster = [
+    ["Hardyy", "Guild Master", 0, 60, "Warrior", true, "Online", "Orgrimmar"],
+    ["Trafalgar", "Officer", 1, 60, "Paladin", true, "Online", ZONE],
+    ["Collingwud", "Officer", 1, 60, "Priest", true, "Online", "Blackrock Mountain"],
+    ["Emmaham", "Veteran", 2, 60, "Druid", false, "2h ago", ""],
+    ["Victorybell", "Veteran", 2, 58, "Hunter", true, "Online", "Tanaris"],
+    ["Duckworth", "Member", 3, 60, "Mage", false, "1d ago", ""],
+    ["Codrington", "Member", 3, 52, "Warlock", false, "3d ago", ""],
+    ["Pellew", "Member", 3, 41, "Rogue", true, "Online", "Desolace"],
+    ["Fremantle", "Member", 3, 37, "Shaman", false, "5h ago", ""],
+    ["Berryy", "Member", 3, 22, "Priest", false, "1d ago", ""],
+    ["Blackwood", "Member", 3, 60, "Warrior", false, "2w ago", ""],
+    ["Nelsonsalt", "Alt", 4, 34, "Mage", false, "4d ago", ""],
+    ["Hardyheals", "Alt", 4, 48, "Priest", false, "6d ago", ""],
+    ["Emmabank", "Alt", 4, 10, "Warlock", false, "1mo ago", ""],
+    ["Saumarez", "Member", 3, 60, "Warrior", false, "3h ago", ""],
+  ].map(([name, rank, rankIndex, level, cls, online, seen, zone]) => ({ key: name.toLowerCase(), name, rank, rankIndex, level, cls, online, seen, zone }));
+
+  const prof = (name, main, role, spec, availability, about, profs, ago) => ({ owner: name.toLowerCase(), name, main, role, spec, availability, about,
+    profs: profs.map(([n, s]) => ({ n, s })), updated: NOW - ago * DAY, updatedBy: name });
+  const profiles = {};
+  [ prof("Hardyy", "", "tank", "Protection", "Most evenings", "Guild Master. Ask me anything.", [["Mining", 300], ["Blacksmithing", 300]], 4),
+    prof("Trafalgar", "", "healer", "Holy", "Weeknights after 8pm", "Raid leader for Sunday runs.", [["Herbalism", 285], ["Alchemy", 300]], 2),
+    prof("Collingwud", "", "healer", "Discipline", "Thursdays and Sundays", "", [["Tailoring", 300], ["Enchanting", 290]], 7),
+    prof("Emmaham", "", "tank", "Feral", "Weekends", "Happy to tank dungeons for alts.", [["Leatherworking", 300], ["Skinning", 300]], 10),
+    prof("Victorybell", "", "dps", "Marksmanship", "Late nights", "", [["Engineering", 260], ["Mining", 270]], 1),
+    prof("Duckworth", "", "dps", "Frost", "Evenings", "", [["Tailoring", 220], ["Enchanting", 215]], 12),
+    prof("Pellew", "", "dps", "Combat", "Afternoons", "New to the guild, levelling a rogue.", [["Skinning", 180], ["Leatherworking", 165]], 0),
+    prof("Nelsonsalt", "Trafalgar", "dps", "Fire", "", "", [["Tailoring", 150]], 4),
+    prof("Hardyheals", "Hardyy", "healer", "Holy", "", "", [["Herbalism", 200], ["Alchemy", 190]], 9),
+    prof("Emmabank", "Emmaham", "", "", "", "Bank alt.", [], 30),
+  ].forEach(p => profiles[p.owner] = p);
+
+  const at = (days, hour, min = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, min, 0, 0); return Math.floor(d / 1000); };
+  const events = {}, signups = {};
+  const ev = (id, title, kind, start, duration, need, desc, author, attended) => events[id] = { title, kind, start, duration, need, desc, author,
+    cancelled: false, attended: attended || [], attendanceAt: attended ? start + 1800 : null, attendanceBy: attended ? "Hardyy" : "",
+    updated: NOW - DAY, updatedBy: author };
+  const su = (eventId, name, status, role, note = "") => signups[eventId + ":" + name.toLowerCase()] = { owner: name.toLowerCase(), name, event: eventId,
+    status, role, note, start: events[eventId].start, updated: NOW - 3600, updatedBy: name };
+  ev("e1", "Molten Core", "raid", at(1, 20), 180, { tank: 2, healer: 5, dps: 18 },
+    "Bring fire resistance gear and potions. Meet at the Blackrock Mountain stone at 7:45pm.", "Hardyy");
+  su("e1", "Hardyy", "accept", "tank"); su("e1", "Emmaham", "accept", "tank"); su("e1", "Collingwud", "accept", "healer");
+  su("e1", "Victorybell", "accept", "dps"); su("e1", "Pellew", "accept", "dps", "might be 10 mins late");
+  su("e1", "Duckworth", "tentative", "dps"); su("e1", "Codrington", "decline", "dps", "work trip");
+  ev("e2", "Deadmines for the new folk", "dungeon", at(3, 19), 120, { tank: 1, healer: 1, dps: 3 },
+    "A relaxed run for our newer members. Alts welcome.", "Collingwud");
+  su("e2", "Pellew", "accept", "dps"); su("e2", "Fremantle", "accept", "healer"); su("e2", "Berryy", "tentative", "dps");
+  ev("e3", "Tarren Mill world PvP", "pvp", at(6, 21), 120, { tank: 0, healer: 0, dps: 0 }, "Bring friends. We're taking back the hill.", "Victorybell");
+  ev("p1", "Onyxia", "raid", at(-5, 20), 90, { tank: 1, healer: 4, dps: 10 }, "", "Hardyy",
+    ["Hardyy", "Trafalgar", "Collingwud", "Emmaham", "Victorybell", "Duckworth"]);
+  ev("p2", "Molten Core", "raid", at(-12, 20), 180, { tank: 2, healer: 5, dps: 18 }, "", "Hardyy",
+    ["Hardyy", "Trafalgar", "Collingwud", "Victorybell", "Codrington", "Blackwood", "Nelsonsalt"]);
+  ev("p3", "Zul'Gurub", "raid", at(-19, 20), 180, { tank: 2, healer: 4, dps: 14 }, "", "Collingwud",
+    ["Hardyheals", "Trafalgar", "Emmaham", "Duckworth", "Pellew"]);
+
+  const loot = {};
+  const lo = (id, item, player, source, eventId, daysAgo, note, author) => loot[id] = { item, q: ITEMS[item][0], player, source, event: eventId,
+    at: eventId ? events[eventId].start + 3600 : NOW - daysAgo * DAY, note, author, updated: NOW - daysAgo * DAY, updatedBy: author };
+  lo("l1", "Head of Onyxia", "Hardyy", "Onyxia", "p1", 5, "for the guild quest", "Hardyy");
+  lo("l2", "Ring of Binding", "Hardyy", "Onyxia", "p1", 5, "", "Hardyy");
+  lo("l3", "Vis'kag the Bloodletter", "Victorybell", "Onyxia", "p1", 5, "", "Hardyy");
+  lo("l4", "Onslaught Girdle", "Blackwood", "Ragnaros", "p2", 12, "", "Hardyy");
+  lo("l5", "Robe of Volatile Power", "Collingwud", "Baron Geddon", "p2", 12, "", "Trafalgar");
+  lo("l6", "Talisman of Ephemeral Power", "Codrington", "Garr", "p2", 12, "", "Trafalgar");
+  lo("l7", "Earthshaker", "Nelsonsalt", "Magmadar", "p2", 12, "off-spec, nobody else wanted it", "Trafalgar");
+  lo("l8", "Zandalarian Hero Charm", "Emmaham", "Hakkar", "p3", 19, "", "Collingwud");
+  lo("l9", "Bloodcaller", "Duckworth", "Hakkar", "p3", 19, "", "Collingwud");
+  lo("l10", "Cruel Barb", "Pellew", "Edwin VanCleef", "", 8, "levelling", "Collingwud");
+
+  const groups = {};
+  const gp = (name, activity, kind, need, note, mins, size) => { const m = roster.find(x => x.name === name);
+    groups[name.toLowerCase()] = { owner: name.toLowerCase(), name, activity, kind, need, note, level: m.level, cls: m.cls, size,
+      expires: NOW + mins * 60, updated: NOW - 600, updatedBy: name }; };
+  gp("Victorybell", "Scarlet Monastery Cathedral", "dungeon", { tank: true, healer: true }, "Two of us, quick run", 40, 2);
+  gp("Pellew", "Desolace centaur quests", "quest", {}, "Happy to help anyone levelling", 25, 1);
+
+  // Recipe lists shared from profession windows. In game these are recipe IDs; the demo keeps names.
+  const recipes = {};
+  const rc = (name, prof, skill, max, ids, ago) => recipes[name.toLowerCase() + ":" + prof.toLowerCase()] =
+    { owner: name.toLowerCase(), name, prof, skill, max, ids, updated: NOW - ago * DAY, updatedBy: name };
+  rc("Hardyy", "Blacksmithing", 300, 300, ["Lionheart Helm", "Arcanite Reaper", "Dark Iron Plate", "Fiery Plate Gauntlets", "Thorium Belt",
+    "Dense Sharpening Stone", "Elemental Sharpening Stone", "Thorium Shield Spike"], 4);
+  rc("Trafalgar", "Alchemy", 300, 300, ["Major Healing Potion", "Major Mana Potion", "Flask of the Titans", "Elixir of the Mongoose",
+    "Greater Fire Protection Potion", "Transmute: Arcanite", "Elixir of Giants", "Free Action Potion"], 2);
+  rc("Collingwud", "Tailoring", 300, 300, ["Robe of the Archmage", "Mooncloth Robe", "Mooncloth Bag", "Runecloth Bag", "Bolt of Runecloth", "Felcloth Gloves"], 7);
+  rc("Collingwud", "Enchanting", 290, 300, ["Enchant Weapon - Crusader", "Enchant Chest - Major Health", "Enchant Boots - Minor Speed",
+    "Enchant Bracer - Superior Stamina", "Enchant Cloak - Greater Resistance", "Enchant 2H Weapon - Agility"], 7);
+  rc("Emmaham", "Leatherworking", 300, 300, ["Devilsaur Gauntlets", "Devilsaur Leggings", "Core Armor Kit", "Rugged Armor Kit", "Onyxia Scale Cloak"], 10);
+  rc("Victorybell", "Engineering", 260, 300, ["Thorium Grenade", "Arcanite Dragonling", "Goblin Sapper Charge", "Gnomish Battle Chicken"], 1);
+  rc("Duckworth", "Tailoring", 220, 225, ["Mageweave Bag", "Bolt of Mageweave", "Red Mageweave Bag", "Black Mageweave Robe"], 12);
+  rc("Hardyheals", "Alchemy", 190, 225, ["Greater Healing Potion", "Free Action Potion", "Elixir of Agility"], 9);
+
+  const requests = {};
+  const rq = (id, name, item, qty, mats, note, status, crafter, ago) => requests[id] = { owner: name.toLowerCase(), name, item, q: (ITEMS[item] || [1])[0],
+    qty, mats, note, status, crafter: crafter ? crafter.toLowerCase() : "", crafterName: crafter || "", created: NOW - ago * DAY,
+    updated: NOW - ago * DAY + 3600, updatedBy: crafter || name };
+  rq("r1", "Pellew", "Major Healing Potion", 5, true, "for Molten Core on Thursday", "open", "", 0.2);
+  rq("r2", "Victorybell", "Lionheart Helm", 1, true, "mats are in the guild bank", "claimed", "Hardyy", 2);
+  rq("r3", "Trafalgar", "Enchant Weapon - Crusader", 1, true, "on my mace, any evening", "open", "", 1);
+  rq("r4", "Berryy", "Mageweave Bag", 2, false, "happy to tip", "open", "", 3);
+  rq("r5", "Fremantle", "Runecloth Bag", 2, true, "", "done", "Collingwud", 6);
+
+  // Recruitment (officers only)
+  const recruits = {}, votes = {};
+  const ap = (name, level, cls, spec, source, status, ago, notes, author, trialAgo) => recruits[name.toLowerCase()] = { name, level, class: cls, spec, source,
+    status, trialStart: trialAgo != null ? NOW - trialAgo * DAY : null, notes, author, added: NOW - ago * DAY, updated: NOW - ago * DAY, updatedBy: author };
+  const vt = (recruit, officer, vote) => votes[recruit.toLowerCase() + ":" + officer.toLowerCase()] =
+    { owner: officer.toLowerCase(), name: officer, recruit: recruit.toLowerCase(), vote, updated: NOW - DAY, updatedBy: officer };
+  ap("Saumarez", 60, "Warrior", "Fury", "Trade chat", "trial", 9,
+    "Solid in Molten Core on Sunday and knew the fights. Quiet in guild chat but friendly when spoken to.", "Hardyy", 6);
+  ap("Hoste", 58, "Mage", "Frost", "Friend of Victorybell", "applied", 1, "Wants to raid on Sundays. Victorybell vouches for them.", "Collingwud");
+  ap("Troubridge", 60, "Priest", "Shadow", "Guild recruitment forum", "applied", 3, "Asked about our loot rules. Has raided with another guild before.", "Trafalgar");
+  ap("Jervis", 45, "Hunter", "Beast Mastery", "Met on a Deadmines run", "accepted", 20, "Great fun on the run. Invited after a week.", "Hardyy");
+  ap("Keppel", 60, "Rogue", "Combat", "Whispered Hardyy", "declined", 15, "Left two guild dungeon runs halfway through.", "Hardyy");
+  vt("Saumarez", "Hardyy", "yes"); vt("Saumarez", "Collingwud", "yes"); vt("Hoste", "Collingwud", "yes"); vt("Jervis", "Hardyy", "yes");
+
+  return { blacklist, announcements, profiles, roster, events, signups, loot, groups, recipes, requests, recruits, votes, pendingLoot: [], seen: { a1: true, a3: true },
+    settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
+      groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1 },
+    role: "officer", pos: null };
+}
+
+const UNITS = [
+  { name: "Gankmaster", cls: "Warrior", level: 60, guild: "Bloodfang Raiders", x: 820, y: 330, hostile: true },
+  { name: "Friendlybob", cls: "Druid", level: 34, guild: "Sunny Side Up", x: 640, y: 360, hostile: false },
+  { name: "Lootgoblin", cls: "Rogue", level: 41, guild: "", x: 980, y: 370, hostile: false },
+  { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
+];
+
+let db = JSON.parse(localStorage.getItem("tln-demo-v5") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v5", JSON.stringify(db));
+
+// ============ Helpers ============
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const key = n => (typeof n === "string" && n.trim()) ? n.trim().split("-")[0].toLowerCase() : null;
+const pretty = n => { n = String(n || "").replace(/\|/g, "").trim().split("-")[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
+const now = () => Math.floor(Date.now() / 1000);
+const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "unknown date";
+const nextIn = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
+const amOfficer = () => db.role === "officer";
+const live = obj => Object.entries(obj).filter(([, r]) => !r.deleted);
+
+function toggleEl(el, on) { el.classList.toggle("on", !!on); }
+function makeToggle(el, onChange) { el.onclick = () => { el.classList.toggle("on"); onChange && onChange(el.classList.contains("on")); }; }
+
+// ============ Chat & alerts ============
+const chatLines = $("chatLines");
+function chat(html, cls = "") {
+  const d = document.createElement("div"); d.className = "cl " + cls; d.innerHTML = html; chatLines.appendChild(d);
+  while (chatLines.children.length > 40) chatLines.firstChild.remove();
+}
+const print = html => chat(html, "c-system");
+let audio;
+function beep() {
+  if (!db.settings.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audio.currentTime;
+    [660, 880].forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; o.type = "triangle";
+      g.gain.setValueAtTime(0.0001, t + i * .18); g.gain.exponentialRampToValueAtTime(.15, t + i * .18 + .02); g.gain.exponentialRampToValueAtTime(.0001, t + i * .18 + .17);
+      o.connect(g).connect(audio.destination); o.start(t + i * .18); o.stop(t + i * .18 + .2); });
+  } catch {}
+}
+function raidWarning(html) {
+  if (!db.settings.alerts) return;
+  const box = $("raidWarning"), d = document.createElement("div"); d.innerHTML = html; box.appendChild(d);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => d.style.opacity = 0, 4000); setTimeout(() => d.remove(), 5200);
+}
+
+// ============ Blacklist logic (mirrors Modules/Blacklist.lua) ============
+const BL = {
+  find: n => { const k = key(n); const e = k && db.blacklist[k]; return e && !e.deleted ? e : null; },
+  flagged: e => !!e && !e.deleted && (e.status === "active" || (e.status === "review" && db.settings.alertReported)),
+  reasonsText: set => { const t = OFFENCES.filter(([k]) => set && set[k]).map(([, l]) => l); return t.length ? t.join(", ") : "No offence given"; },
+  parse: csv => Object.fromEntries(String(csv || "").split(",").filter(k => OFF_LABEL[k]).map(k => [k, true])),
+  csv: set => OFFENCES.filter(([k]) => set[k]).map(([k]) => k).join(","),
+  describe(e) { let s = SEV_LABEL[e.severity]; if (e.status === "review") s += ", reported but not yet confirmed"; return s + ". " + BL.reasonsText(e.reasons) + "."; },
+  counts() { let t = 0, r = 0; live(db.blacklist).forEach(([, e]) => { t++; if (e.status === "review") r++; }); return [t, r]; },
+};
+const lastAlert = {};
+function alertPlayer(name, what, force) {
+  const e = BL.find(name);
+  if (!BL.flagged(e)) return;
+  const tk = key(name) + "|" + what, t = Date.now() / 1000;
+  if (!force && lastAlert[tk] && t - lastAlert[tk] < ALERT_COOLDOWN) return;
+  lastAlert[tk] = t;
+  print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(e.name) + "</span> " + esc(what) + ". " + esc(BL.describe(e)));
+  raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(e.name) + " " + esc(what));
+  beep();
+}
+function touch(rec) { rec.updated = Math.max(now(), (rec.updated || 0) + 1); rec.updatedBy = ME; save(); refresh(); }
+function officerOnly() { if (amOfficer()) return true; print(TAG + "Only officers can do that."); return false; }
+function blSubmit(d) {
+  const k = key(d.name);
+  if (!k) return [null, "Enter a character name."];
+  if (k === MEK) return [null, "You can't report yourself."];
+  if (!Object.keys(d.reasons).length) return [null, "Tick at least one offence."];
+  let text = d.text.replace(/\|/g, "").trim().slice(0, 200);
+  if (!text) return [null, "Say briefly what happened."];
+  const t = now();
+  let e = db.blacklist[k];
+  if (!e) e = db.blacklist[k] = { name: pretty(d.name), class: "", guild: "", reasons: {}, severity: "watch", status: "review", addedBy: ME, added: t, reports: [] };
+  if (e.deleted || e.status === "cleared") { delete e.deleted; e.status = "review"; }
+  if (amOfficer()) { e.status = "active"; e.severity = d.severity; }
+  if (d.class.trim()) e.class = d.class.trim();
+  if (d.guild.trim()) e.guild = d.guild.trim();
+  Object.keys(d.reasons).forEach(r => e.reasons[r] = true);
+  if (d.where.trim()) text = d.where.trim() + " - " + text;
+  e.reports.push({ id: ME + ":" + t + Math.random(), by: ME, at: t, text, r: BL.csv(d.reasons) });
+  touch(e);
+  return [e, k];
+}
+
+// ============ Announcements logic ============
+const AN = {
+  list: () => live(db.announcements).map(([id, r]) => ({ id, ...r })).sort((a, b) => (b.pinned - a.pinned) || (b.posted - a.posted)),
+  unread: r => !db.seen[r.id],
+  unreadCount: () => AN.list().filter(AN.unread).length,
+  save(id, title, body, pinned) {
+    if (!amOfficer()) return [null, "Only officers can post announcements."];
+    title = title.replace(/\|/g, "").trim().slice(0, 80);
+    if (!title) return [null, "Give the announcement a title."];
+    id = id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
+    const ex = db.announcements[id];
+    const r = db.announcements[id] = { ...(ex || {}), title, body: body.replace(/\|/g, "").trim().slice(0, 1000), pinned: !!pinned,
+      posted: ex ? ex.posted : now(), author: ex ? ex.author : ME };
+    db.seen[id] = true; touch(r);
+    return [{ id, ...r }];
+  },
+};
+
+// ============ Profiles logic ============
+const PR = {
+  get: n => { const k = key(n); const p = k && db.profiles[k]; return p && !p.deleted ? p : null; },
+  mainKey(n) { const p = PR.get(n); return (p && p.main && key(p.main)) || key(n); },
+  altsOf(n) { const k = key(n); return Object.values(db.profiles).filter(p => p.main && key(p.main) === k && p.owner !== k).map(p => p.name).sort(); },
+  profsText: p => p && p.profs && p.profs.length ? p.profs.map(x => x.s ? `${x.n} ${x.s}` : x.n).join(", ") : "",
+};
+
+// ============ Events logic (mirrors Modules/Events.lua) ============
+const KINDS = ["raid", "dungeon", "pvp", "social"], KIND_LABEL = { raid: "Raid", dungeon: "Dungeon", pvp: "PvP", social: "Social" };
+const SU_LABEL = { accept: "Coming", tentative: "Maybe", decline: "Can't come" };
+const EV_ROLES = ["tank", "healer", "dps"], ROLE_PLURAL = { tank: "Tanks", healer: "Healers", dps: "DPS" }, ROLE_ONE = { tank: "Tank", healer: "Healer", dps: "DPS" };
+const DURATIONS = [60, 90, 120, 180, 240], DUR_LABEL = { 60: "1 hour", 90: "1.5 hours", 120: "2 hours", 180: "3 hours", 240: "4 hours" };
+const pad = n => String(n).padStart(2, "0");
+const DS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], DL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ML = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const hm = t => { const d = new Date(t * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtWhen = t => { const d = new Date(t * 1000); return `${DS[d.getDay()]} ${pad(d.getDate())} ${MS[d.getMonth()]}, ${hm(t)}`; };
+const fmtDay = t => { const d = new Date(t * 1000); return `${DS[d.getDay()]} ${pad(d.getDate())} ${MS[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtLong = t => { const d = new Date(t * 1000); return `${DL[d.getDay()]} ${pad(d.getDate())} ${ML[d.getMonth()]}, ${hm(t)}`; };
+
+const EV = {
+  get: id => { const e = db.events[id]; return e && !e.deleted ? { id, ...e } : null; },
+  ends: e => e.start + e.duration * 60,
+  list: () => live(db.events).map(([id, e]) => ({ id, ...e })),
+  upcoming: () => EV.list().filter(e => EV.ends(e) >= now()).sort((a, b) => a.start - b.start),
+  past: () => EV.list().filter(e => EV.ends(e) < now()).sort((a, b) => b.start - a.start),
+  isNow: e => !e.cancelled && e.start <= now() && EV.ends(e) >= now(),
+  signups: id => live(db.signups).map(([, s]) => s).filter(s => s.event === id),
+  mine: id => { const s = db.signups[id + ":" + MEK]; return s && !s.deleted ? s : null; },
+  summary(id) {
+    const s = { accept: [], tentative: [], decline: [] };
+    EV.signups(id).forEach(x => s[x.status].push(x));
+    Object.values(s).forEach(l => l.sort((a, b) => a.owner < b.owner ? -1 : 1));
+    return s;
+  },
+  summaryText(id) {
+    const s = EV.summary(id);
+    if (!s.accept.length && !s.tentative.length && !s.decline.length) return "No replies yet";
+    return `${s.accept.length} coming` + (s.tentative.length ? `, ${s.tentative.length} maybe` : "");
+  },
+  unanswered: () => EV.upcoming().filter(e => !e.cancelled && e.start <= now() + 7 * DAY && !EV.mine(e.id)).length,
+  attendanceFor(name, days = 60) {
+    const mk = PR.mainKey(name), keys = new Set([mk, key(name), ...PR.altsOf(mk).map(key)]);
+    let a = 0, t = 0;
+    EV.list().forEach(e => {
+      if (e.cancelled || !e.attendanceAt || e.start < now() - days * DAY || e.start > now()) return;
+      t++; if (e.attended.some(n => keys.has(key(n)))) a++;
+    });
+    return [a, t];
+  },
+  attendanceText(name) { const [a, t] = EV.attendanceFor(name); return t ? Math.round(a / t * 100) + "%" : ""; },
+};
+let group = []; // other members in my group
+function evSignUp(id, status, role) {
+  const e = EV.get(id);
+  if (!e) return;
+  if (e.cancelled) { print(TAG + "That event has been cancelled."); return; }
+  const cur = EV.mine(id), p = PR.get(ME);
+  role = role || (cur && cur.role) || (p && p.role) || "dps";
+  const s = db.signups[id + ":" + MEK] = { owner: MEK, name: ME, event: id, start: e.start, status, role, note: cur ? cur.note : "" };
+  touch(s);
+}
+function evTakeAttendance(id) {
+  const e = db.events[id];
+  if (!e || !officerOnly()) return;
+  if (!group.length) { print(TAG + "Join the group for this event first, then take attendance."); return; }
+  const names = [...e.attended, ME, ...group], seen = new Set();
+  e.attended = names.filter(n => !seen.has(key(n)) && seen.add(key(n)));
+  e.attendanceAt = now(); e.attendanceBy = ME; touch(e);
+  print(TAG + `Attendance taken for ${esc(e.title)}: ${e.attended.length} people.`);
+}
+function evInvite(id) {
+  if (!officerOnly()) return;
+  const inGrp = new Set([MEK, ...group.map(key)]);
+  const names = EV.signups(id).filter(s => s.status === "accept" && !inGrp.has(s.owner)).map(s => s.name);
+  if (!names.length) { print(TAG + "Everyone who's coming is already in your group."); return; }
+  names.forEach(n => chat(`You have invited ${esc(n)} to join your group.`, "c-system"));
+  print(TAG + `Invited ${names.length} people.`);
+  setTimeout(() => { group.push(...names); inGroup = true; names.forEach(n => chat(`${esc(n)} has joined the raid group.`, "c-system")); }, 1500);
+}
+function evCheck() {
+  db.reminded = db.reminded || {};
+  EV.upcoming().forEach(e => {
+    if (e.cancelled) return;
+    const mine = EV.mine(e.id), until = e.start - now();
+    if (mine && mine.status !== "decline" && until > 0 && until <= 15 * 60 && !db.reminded[e.id]) {
+      db.reminded[e.id] = true; save();
+      const mins = Math.max(1, Math.round(until / 60));
+      print(TAG + `<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes. You're down as ${SU_LABEL[mine.status].toLowerCase()} (${ROLE_PLURAL[mine.role]}).`);
+      raidWarning(`<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes`); beep();
+    }
+    const pk = "prompt:" + e.id;
+    if (amOfficer() && group.length && !e.attendanceAt && !db.reminded[pk] && now() >= e.start + 15 * 60 && now() <= EV.ends(e)) {
+      db.reminded[pk] = true; save();
+      confirmPopup(`Take attendance for ${esc(e.title)} now?`, () => evTakeAttendance(e.id));
+    }
+  });
+}
+setInterval(evCheck, 30000);
+
+// ============ Loot logic (mirrors Modules/Loot.lua) ============
+const itemQ = name => (ITEMS[name] || [1])[0];
+const itemHtml = r => `<span class="q${r.q || 1}">[${esc(r.item)}]</span>`;
+const fmtShort = t => { const d = new Date(t * 1000); return `${pad(d.getDate())} ${MS[d.getMonth()]}`; };
+const LOOT = {
+  get: id => { const r = db.loot[id]; return r && !r.deleted ? { id, ...r } : null; },
+  list(search) {
+    const s = (search || "").trim().toLowerCase();
+    return live(db.loot).map(([id, r]) => ({ id, ...r }))
+      .filter(r => !s || [r.item, r.player, r.source, r.note].some(x => (x || "").toLowerCase().includes(s)))
+      .sort((a, b) => b.at - a.at);
+  },
+  forPlayer(name, days = 90) {
+    const mk = PR.mainKey(name), keys = new Set([mk, key(name), ...PR.altsOf(mk).map(key)]);
+    return LOOT.list().filter(r => r.at >= now() - days * DAY && keys.has(key(r.player)));
+  },
+  pending: () => (db.pendingLoot || []).filter(p => p.at >= now() - 7 * DAY),
+  pendingCount: () => amOfficer() ? LOOT.pending().length : 0,
+  save(id, f) {
+    if (!amOfficer()) return [null, "Only officers can record loot."];
+    const typed = (f.item || "").replace(/\|/g, "").trim().replace(/^\[|\]$/g, "");
+    const item = Object.keys(ITEMS).find(n => n.toLowerCase() === typed.toLowerCase()) || typed.slice(0, 80);
+    if (!item) return [null, "Add the item: shift-click it into the box, or type its name."];
+    const player = pretty(f.player);
+    if (!key(player)) return [null, "Say who got it."];
+    id = id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
+    const ex = db.loot[id];
+    const r = db.loot[id] = { ...(ex || { author: ME }), item, q: ITEMS[item] ? ITEMS[item][0] : (ex && ex.item === item ? ex.q : 1), player,
+      source: (f.source || "").trim().slice(0, 60), event: f.event || "", at: f.at || (ex && ex.at) || now(), note: (f.note || "").trim().slice(0, 100) };
+    touch(r);
+    return [{ id, ...r }];
+  },
+  dismiss(pid) { db.pendingLoot = (db.pendingLoot || []).filter(x => x.pid !== pid); save(); updateRail(); },
+};
+function lootAddPending(item, player, source) {
+  db.pendingLoot = db.pendingLoot || [];
+  const cur = EV.list().find(e => EV.isNow(e));
+  const p = { pid: now() + "-" + Math.random().toString(16).slice(2, 6), item, q: itemQ(item), player, source, event: cur ? cur.id : "", at: now() };
+  db.pendingLoot.unshift(p); save();
+  print(TAG + `${esc(player)} got ${itemHtml(p)}. It's waiting in <span class="c-tech">Loot</span> for you to record.`);
+  refresh();
+}
+function itemTip(r) {
+  const it = ITEMS[r.item];
+  $("tooltip").innerHTML = `<div class="n q${r.q || 1}">${esc(r.item)}</div>` + (it
+    ? `<div>Binds when picked up</div><div>${esc(it[1])}${it[2] ? "&nbsp;&nbsp;&nbsp;" + esc(it[2]) : ""}</div>`
+    : '<div class="muted">Typed by name, so the game has no details to show.</div>');
+  $("tooltip").style.display = "block";
+}
+const hideTip = () => { $("tooltip").style.display = "none"; };
+
+// ============ Group finder logic (mirrors Modules/GroupFinder.lua) ============
+const GF_KINDS = ["dungeon", "raid", "pvp", "quest", "other"];
+const GF_KIND_LABEL = { dungeon: "Dungeon", raid: "Raid", pvp: "PvP", quest: "Questing", other: "Other" };
+const GF_LENGTHS = [30, 60, 120], GF_LENGTH_LABEL = { 30: "30 minutes", 60: "1 hour", 120: "2 hours" };
+const GF = {
+  isOpen: r => !!r && !r.deleted && r.expires > now(),
+  get: id => { const r = db.groups[id]; return r && !r.deleted ? { id, ...r } : null; },
+  list: () => live(db.groups).map(([id, r]) => ({ id, ...r })).filter(GF.isOpen).sort((a, b) => b.updated - a.updated),
+  mine: () => { const r = GF.get(MEK); return GF.isOpen(r) ? r : null; },
+  others: () => GF.list().filter(r => r.owner !== MEK).length,
+  needsText: r => { const t = EV_ROLES.filter(x => r.need && r.need[x]).map(x => ROLE_ONE[x]); return t.length ? t.join(", ") : "Anyone"; },
+  timeLeft(r) {
+    const m = Math.max(0, Math.ceil((r.expires - now()) / 60));
+    if (m >= 60) { const h = Math.floor(m / 60), mm = m % 60; return `${h}h${mm ? " " + mm + "m" : ""} left`; }
+    return m + " min left";
+  },
+  post(f) {
+    const activity = (f.activity || "").replace(/\|/g, "").trim().slice(0, 50);
+    if (!activity) return [null, "Say what you're doing, for example Deadmines."];
+    const me = db.roster.find(m => m.key === MEK);
+    const r = db.groups[MEK] = { owner: MEK, name: ME, activity, kind: f.kind || "dungeon", need: f.need || {}, note: (f.note || "").replace(/\|/g, "").trim().slice(0, 100),
+      level: me ? me.level : 60, cls: me ? me.cls : "", size: inGroup ? group.length + 1 : 1, expires: now() + (f.minutes || 60) * 60, updated: 0 };
+    touch(r);
+    return [{ id: MEK, ...r }];
+  },
+  close(id = MEK) { const r = db.groups[id]; if (!r) return false; if (id !== MEK && !officerOnly()) return false; r.deleted = true; touch(r); return true; },
+};
+const asked = {};
+function gfAsk(id) {
+  const r = GF.get(id);
+  if (!GF.isOpen(r)) { print(TAG + "That group isn't listed any more."); return; }
+  if (asked[id] && now() - asked[id] < 60) { print(TAG + `You've already asked ${esc(r.name)}. Give them a moment.`); return; }
+  asked[id] = now();
+  print(TAG + `Asked ${esc(r.name)} to invite you to ${esc(r.activity)}.`);
+  setTimeout(() => showInvite(r.name), 2500);
+}
+// Time left only changes once a minute.
+setInterval(() => { if (GF.list().length || tabState.current === "groups") refresh(); }, 60000);
+
+// ============ Professions logic (mirrors Modules/Professions.lua) ============
+const REQ_STATUS = { open: "Open", claimed: "Being made", done: "Done" }, REQ_ORDER = { open: 1, claimed: 2, done: 3 };
+const PROF = {
+  lists: () => live(db.recipes).map(([id, r]) => ({ id, ...r })),
+  getList: id => { const r = db.recipes[id]; return r && !r.deleted ? { id, ...r } : null; },
+  crafters: () => PROF.lists().sort((a, b) => a.prof.localeCompare(b.prof) || (b.skill - a.skill) || a.name.localeCompare(b.name)),
+  search(text) {
+    const s = (text || "").trim().toLowerCase();
+    if (s.length < 2) return [];
+    const found = {};
+    PROF.lists().forEach(r => r.ids.forEach(n => {
+      if (!n.toLowerCase().includes(s)) return;
+      const f = found[n] = found[n] || { name: n, prof: r.prof, crafters: [] };
+      if (!f.crafters.includes(r.name)) f.crafters.push(r.name);
+    }));
+    return Object.values(found).map(f => (f.crafters.sort(), f)).sort((a, b) => a.name.localeCompare(b.name));
+  },
+  whoCanMake(item) {
+    const n = (item || "").toLowerCase();
+    return [...new Set(PROF.lists().filter(r => r.ids.some(x => x.toLowerCase() === n)).map(r => r.name))].sort();
+  },
+  iCanMake: req => PROF.whoCanMake(req.item).some(n => key(n) === MEK),
+  req: id => { const r = db.requests[id]; return r && !r.deleted ? { id, ...r } : null; },
+  requests: show => live(db.requests).map(([id, r]) => ({ id, ...r }))
+    .filter(r => show === "mine" ? (r.owner === MEK || r.crafter === MEK) : show === "open" ? r.status !== "done" : true)
+    .sort((a, b) => (REQ_ORDER[a.status] - REQ_ORDER[b.status]) || (b.created - a.created)),
+  forMeCount: () => PROF.requests("open").filter(r => r.status === "open" && r.owner !== MEK && PROF.iCanMake(r)).length,
+  request(id, f) {
+    const typed = (f.item || "").replace(/\|/g, "").trim().replace(/^\[|\]$/g, "");
+    const known = [...Object.keys(ITEMS), ...PROF.lists().flatMap(r => r.ids)];
+    const item = known.find(n => n.toLowerCase() === typed.toLowerCase()) || typed.slice(0, 80);
+    if (!item) return [null, "Say what you need: shift-click the item into the box, or type its name."];
+    const ex = id && db.requests[id];
+    if (ex && ex.owner !== MEK) return [null, "You can only change your own requests."];
+    if (ex && ex.status === "done") return [null, "That request is already done."];
+    id = id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
+    const r = db.requests[id] = { ...(ex || { owner: MEK, name: ME, status: "open", crafter: "", crafterName: "", created: now() }),
+      item, q: itemQ(item), qty: Math.max(1, Math.min(200, parseInt(f.qty) || 1)), note: (f.note || "").replace(/\|/g, "").trim().slice(0, 120), mats: !!f.mats };
+    touch(r);
+    return [{ id, ...r }];
+  },
+  claim(id) {
+    const r = db.requests[id];
+    if (!r || r.deleted) return [null, "That request has gone."];
+    if (r.status !== "open") return [null, "Someone's already making that."];
+    if (r.owner === MEK) return [null, "That's your own request."];
+    r.status = "claimed"; r.crafter = MEK; r.crafterName = ME; touch(r); return [r];
+  },
+  giveBack(id) { const r = db.requests[id]; if (!r || r.status !== "claimed") return [null]; r.status = "open"; r.crafter = ""; r.crafterName = ""; touch(r); return [r]; },
+  markDone(id) { const r = db.requests[id]; if (!r || r.status !== "claimed") return [null]; r.status = "done"; touch(r); return [r]; },
+  remove(id) { const r = db.requests[id]; if (!r) return; if (r.owner !== MEK && !officerOnly()) return; r.deleted = true; touch(r); },
+};
+const reqText = r => itemHtml(r) + (r.qty > 1 ? ` x${r.qty}` : "");
+
+// ============ Recruitment logic (mirrors Modules/Recruitment.lua) ============
+const RC_STATUSES = ["applied", "trial", "accepted", "declined"];
+const RC_STATUS = { applied: "Applied", trial: "On trial", accepted: "Accepted", declined: "Declined" }, RC_ORDER = { trial: 1, applied: 2, accepted: 3, declined: 4 };
+const RC = {
+  get: n => { const k = key(n); const r = k && db.recruits[k]; return r && !r.deleted ? { id: k, ...r } : null; },
+  finished: r => r.status === "accepted" || r.status === "declined",
+  list: show => !amOfficer() ? [] : live(db.recruits).map(([id, r]) => ({ id, ...r })).filter(r => show === "all" || !RC.finished(r))
+    .sort((a, b) => (RC_ORDER[a.status] - RC_ORDER[b.status]) || (b.added - a.added)),
+  appliedCount: () => RC.list("active").filter(r => r.status === "applied").length,
+  votes(n) {
+    const k = key(n), out = { yes: [], no: [] };
+    live(db.votes).forEach(([, v]) => { if (v.recruit === k && out[v.vote]) out[v.vote].push(v.name); });
+    out.yes.sort(); out.no.sort(); return out;
+  },
+  myVote: n => { const v = db.votes[key(n) + ":" + MEK]; return v && !v.deleted && v.vote ? v.vote : null; },
+  trialDays: r => r.status === "trial" && r.trialStart ? Math.floor((now() - r.trialStart) / DAY) + 1 : null,
+  statusText: r => { const d = RC.trialDays(r); return d ? "Trial, day " + d : RC_STATUS[r.status]; },
+  save(f) {
+    if (!amOfficer()) return [null, "Only officers can use recruitment."];
+    const k = key(f.name);
+    if (!k) return [null, "Enter the applicant's character name."];
+    const ex = db.recruits[k] && !db.recruits[k].deleted ? db.recruits[k] : null;
+    const status = RC_STATUS[f.status] ? f.status : "applied";
+    const r = db.recruits[k] = { ...(ex || { author: ME, added: now() }), name: pretty(f.name), level: Math.max(0, Math.min(200, parseInt(f.level) || 0)),
+      class: f.class.trim(), spec: f.spec.trim(), source: f.source.trim(), notes: f.notes.trim().slice(0, 800), status };
+    if (status === "trial" && !r.trialStart) r.trialStart = now();
+    delete r.deleted; touch(r);
+    return [{ id: k, ...r }];
+  },
+  setStatus(k, status) { const r = db.recruits[k]; if (!r || !officerOnly()) return; r.status = status; if (status === "trial") r.trialStart = now(); touch(r); },
+  vote(k, vote) { if (!RC.get(k) || !officerOnly()) return; const v = db.votes[k + ":" + MEK] = { owner: MEK, name: ME, recruit: k, vote }; touch(v); },
+  remove(k) { const r = db.recruits[k]; if (!r || !officerOnly()) return; r.deleted = true; touch(r); },
+};
+
+// ============ Window, tabs and rail (mirrors UI/Window.lua) ============
+const tln = $("tln");
+const TABS = [
+  { key: "home", label: "Home", badge: () => AN.unreadCount() },
+  { key: "events", label: "Events", badge: () => EV.unanswered() },
+  { key: "groups", label: "Group finder", badge: () => GF.others() },
+  { key: "roster", label: "Roster" },
+  { key: "professions", label: "Professions", badge: () => PROF.forMeCount() },
+  { key: "loot", label: "Loot", badge: () => LOOT.pendingCount() },
+  { key: "recruitment", label: "Recruitment", visible: amOfficer, badge: () => RC.appliedCount() },
+  { key: "blacklist", label: "Blacklist", badge: () => amOfficer() ? BL.counts()[1] : 0 },
+  { key: "settings", label: "Settings", bottom: true },
+];
+const tabState = { current: "home", views: { home: "main", events: "list", groups: "list", roster: "main", professions: "main", loot: "list", recruitment: "list", blacklist: "list" } };
+function buildRail() {
+  const rail = $("rail");
+  let y = 0;
+  TABS.forEach(t => {
+    const b = document.createElement("div");
+    b.className = "tabbtn";
+    if (t.bottom) b.style.bottom = "0"; else { b.style.top = y + "px"; y += 30; }
+    b.onclick = () => showTab(t.key);
+    t.el = b; rail.appendChild(b);
+  });
+  const sync = document.createElement("button");
+  sync.className = "btn"; sync.style.cssText = "left:0;bottom:30px;width:120px"; sync.textContent = "Sync now";
+  sync.onclick = () => { print(TAG + "Asking online guild members for the latest updates..."); setTimeout(() => print(TAG + "Synced 0 update(s) from the guild. (Demo: nobody else is really online.)"), 2500); };
+  rail.appendChild(sync);
+}
+function updateRail() {
+  let y = 0;
+  TABS.forEach(t => {
+    const shown = !t.visible || t.visible();
+    t.el.style.display = shown ? "" : "none";
+    if (shown && !t.bottom) { t.el.style.top = y + "px"; y += 30; }
+    const n = t.badge ? t.badge() : 0;
+    t.el.innerHTML = esc(t.label) + (n > 0 ? `<span class="badge">${n}</span>` : "");
+    toggleEl(t.el, tabState.current === t.key);
+  });
+  $("tlnRole").textContent = "The Lord Nelson  ·  " + (amOfficer() ? "Officer" : "Member");
+}
+function showTab(k, view, arg) {
+  const def = TABS.find(t => t.key === k);
+  if (def && def.visible && !def.visible()) k = "home";
+  tabState.current = k;
+  document.querySelectorAll("#content .tab").forEach(el => toggleEl(el, el.id === "tab-" + k));
+  if (k === "home") { if (view === "detail") anDetail(arg); else homeView(tabState.views.home === "form" ? "main" : tabState.views.home); }
+  if (k === "events") { if (view === "detail") evDetail(arg); else eventsView(tabState.views.events === "form" ? "list" : tabState.views.events); }
+  if (k === "groups") { if (view === "detail") gfDetail(arg); else groupsView(tabState.views.groups === "form" ? "list" : tabState.views.groups); }
+  if (k === "loot") { if (view === "detail") lootDetail(arg); else lootView(tabState.views.loot === "form" ? "list" : tabState.views.loot); }
+  if (k === "professions") {
+    const v = tabState.views.professions;
+    if (view === "request") prRequest(arg); else if (view === "requests") profView("requests");
+    else if (v === "request") prRequest(tabState.prCurrent); else if (v === "member") prMember(tabState.prMember);
+    else profView(v === "form" ? "main" : v);
+  }
+  if (k === "recruitment") {
+    if (view === "detail") rcDetail(arg); else if (view === "form") rcForm(null, arg);
+    else if (tabState.views.recruitment === "detail") rcDetail(tabState.rcCurrent);
+    else rcView("list");
+  }
+  if (k === "roster") { if (view === "detail") rosterDetail(arg); else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
+  if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
+  if (k === "settings") renderSettings();
+  updateRail();
+  tln.classList.add("open");
+}
+function setView(tab, view) {
+  tabState.views[tab] = view;
+  document.querySelectorAll(`#tab-${tab} .view`).forEach(el => toggleEl(el, el.id === `${tab === "blacklist" ? "bl" : tab}-${view}`));
+}
+function refresh() {
+  if (!tln.classList.contains("open")) { updateRail(); return; }
+  const t = tabState.current, v = tabState.views[t];
+  if (t === "home" && v === "main") homeView("main");
+  if (t === "home" && v === "detail") anDetail(tabState.anCurrent);
+  if (t === "events" && v === "list") eventsView("list");
+  if (t === "events" && v === "detail") evDetail(tabState.evCurrent);
+  if (t === "groups" && v === "list") groupsView("list");
+  if (t === "groups" && v === "detail") gfDetail(tabState.gCurrent);
+  if (t === "loot" && (v === "list" || v === "pending")) lootView(v);
+  if (t === "loot" && v === "detail") lootDetail(tabState.lCurrent);
+  if (t === "professions" && (v === "main" || v === "requests")) profView(v);
+  if (t === "professions" && v === "request") prRequest(tabState.prCurrent);
+  if (t === "recruitment" && v === "list") rcView("list");
+  if (t === "recruitment" && v === "detail") rcDetail(tabState.rcCurrent);
+  if (t === "roster" && v === "main") rosterView("main");
+  if (t === "roster" && v === "detail") rosterDetail(tabState.rCurrent);
+  if (t === "blacklist" && v === "list") blView("list");
+  if (t === "blacklist" && v === "detail") blDetail(tabState.blCurrent);
+  updateRail(); fillSimPlayers();
+}
+function toggleWindow() { if (tln.classList.contains("open")) tln.classList.remove("open"); else showTab(tabState.current); }
+
+// ============ Paged list (mirrors W.PagedList) ============
+function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave }) {
+  const list = { offset: 0, items: [], fill: null };
+  columns.forEach(([title, x]) => { const h = document.createElement("div"); h.className = "colh"; h.style.left = x + "px"; h.textContent = title; el.appendChild(h); });
+  const line = document.createElement("div"); line.className = "hline"; line.style.top = "14px"; el.appendChild(line);
+  const rowEls = [];
+  for (let i = 0; i < rows; i++) {
+    const r = document.createElement("div");
+    r.className = "row " + (i % 2 ? "even" : "odd"); r.style.top = (20 + i * 26) + "px";
+    r.innerHTML = columns.map(([, x, w, muted]) => `<span class="${muted ? "muted" : ""}" style="left:${x}px;width:${w}px"></span>`).join("");
+    r.onclick = () => r._item && onClick(r._item);
+    if (onEnter) { r.onmouseenter = () => r._item && onEnter(r, r._item); r.onmouseleave = () => onLeave && onLeave(r, r._item); }
+    el.appendChild(r); rowEls.push(r);
+  }
+  list.footer = document.createElement("div"); list.footer.className = "footer"; el.appendChild(list.footer);
+  list.empty = document.createElement("div"); list.empty.className = "empty"; el.appendChild(list.empty);
+  list.draw = () => {
+    list.offset = Math.max(0, Math.min(list.offset, list.items.length - rows));
+    rowEls.forEach((r, i) => {
+      const it = list.items[list.offset + i];
+      r._item = it; r.style.display = it ? "" : "none";
+      if (it) { const cells = [...r.children]; cells.forEach((c, n) => c.style.color = columns[n][3] ? "var(--muted)" : "#fff"); list.fill(cells, it); }
+    });
+    list.empty.style.display = list.items.length ? "none" : "";
+  };
+  list.setItems = (items, fill) => { list.items = items; list.fill = fill; list.draw(); };
+  list.pageText = () => list.items.length <= rows ? "" : `  ·  showing ${list.offset + 1}-${Math.min(list.offset + rows, list.items.length)} of ${list.items.length}, scroll for more`;
+  el.addEventListener("wheel", ev => { ev.preventDefault(); list.offset += Math.sign(ev.deltaY) * 3; list.draw(); onScroll && onScroll(); }, { passive: false });
+  return list;
+}
+
+// ============ HOME ============
+const homeList = pagedList($("homeList"), { rows: 11, columns: [["Title", 8, 380], ["Posted by", 400, 120, true], ["Date", 530, 110, true]],
+  onClick: r => anDetail(r.id), onScroll: () => homeView("main") });
+homeList.empty.textContent = "No announcements yet.";
+const homeEvents = pagedList($("homeEvents"), { rows: 3, columns: [["When", 8, 150], ["Event", 164, 250], ["Replies", 420, 120, true], ["You", 546, 104]],
+  onClick: e => showTab("events", "detail", e.id) });
+homeEvents.empty.textContent = "No events planned yet."; homeEvents.empty.style.top = "40px";
+$("homeAllEvents").onclick = () => showTab("events");
+function homeView(v) {
+  setView("home", v);
+  if (v !== "main") return;
+  $("homeWelcome").textContent = "Welcome back, " + ME;
+  const online = db.roster.filter(m => m.online).length, [t, r] = BL.counts();
+  const groups = GF.list().length;
+  const crafts = PROF.forMeCount();
+  $("homeSummary").textContent = `${online} of ${db.roster.length} guild members online` + (groups ? `  ·  ${groups} ${groups === 1 ? "group" : "groups"} looking for people` : "")
+    + (crafts ? `  ·  ${crafts} craft ${crafts === 1 ? "request" : "requests"} you can make` : "") + `  ·  ${t} on the blacklist, ${r} awaiting review`;
+  $("homePost").style.display = amOfficer() ? "" : "none";
+  homeEvents.setItems(EV.upcoming().slice(0, 3), (c, e) => {
+    c[0].textContent = fmtWhen(e.start); c[1].textContent = e.title;
+    c[2].textContent = e.cancelled ? "Cancelled" : EV.summaryText(e.id);
+    const mine = EV.mine(e.id);
+    c[3].innerHTML = e.cancelled ? "" : mine ? SU_LABEL[mine.status] : '<span class="tech">Reply</span>';
+  });
+  const list = AN.list();
+  homeList.setItems(list, (c, a) => {
+    let tag = a.pinned ? '<span class="tech">Pinned</span>&nbsp; ' : "";
+    if (AN.unread(a)) tag += '<span class="tech">New</span>&nbsp; ';
+    c[0].innerHTML = tag + esc(a.title); c[1].textContent = a.author; c[2].textContent = fmtDate(a.posted);
+  });
+  const unread = AN.unreadCount();
+  homeList.footer.textContent = `${list.length} announcement(s)` + (unread ? `  ·  ${unread} unread` : "") + homeList.pageText();
+}
+function anDetail(id) {
+  const a = db.announcements[id];
+  if (!a || a.deleted) { homeView("main"); return; }
+  tabState.anCurrent = id; db.seen[id] = true; save();
+  $("anTitle").textContent = a.title;
+  $("anMeta").textContent = `Posted by ${a.author} on ${fmtDate(a.posted)}` + (a.pinned ? "  ·  Pinned" : "") + (a.updated > a.posted + 60 ? `  ·  Edited ${fmtDate(a.updated)}` : "");
+  $("anBody").textContent = a.body || "No details.";
+  $("anOfficer").style.display = amOfficer() ? "" : "none";
+  $("anPin").textContent = a.pinned ? "Unpin" : "Pin";
+  setView("home", "detail"); updateRail();
+}
+function anForm(id) {
+  const a = id && db.announcements[id];
+  tabState.anEditing = a ? id : null;
+  $("afHeading").textContent = a ? "Edit announcement" : "Post an announcement";
+  $("afSave").textContent = a ? "Save changes" : "Post";
+  $("afTitle").value = a ? a.title : ""; $("afBody").value = a ? a.body : "";
+  toggleEl($("afPinned"), a && a.pinned); $("afError").textContent = "";
+  setView("home", "form");
+  if (!a) $("afTitle").focus();
+}
+$("homePost").onclick = () => anForm();
+$("anBack").onclick = () => homeView("main");
+$("anEdit").onclick = () => anForm(tabState.anCurrent);
+$("anPin").onclick = () => { const a = db.announcements[tabState.anCurrent]; AN.save(tabState.anCurrent, a.title, a.body, !a.pinned); };
+$("anRemove").onclick = () => confirmPopup(`Remove the announcement "${esc(db.announcements[tabState.anCurrent].title)}" for everyone?`,
+  () => { const a = db.announcements[tabState.anCurrent]; a.deleted = true; touch(a); homeView("main"); });
+makeToggle($("afPinned"));
+$("afCancel").onclick = () => homeView("main");
+$("afSave").onclick = () => {
+  const [r, err] = AN.save(tabState.anEditing, $("afTitle").value, $("afBody").value, $("afPinned").classList.contains("on"));
+  if (!r) { $("afError").textContent = err; return; }
+  anDetail(r.id);
+};
+
+// ============ EVENTS tab (mirrors UI/Tabs/Events.lua) ============
+let eShow = "upcoming";
+const eventsList = pagedList($("eventsList"), { rows: 15,
+  columns: [["When", 8, 128], ["Event", 142, 200], ["Type", 348, 66, true], ["Replies", 420, 120, true], ["You", 546, 104]],
+  onClick: e => evDetail(e.id), onScroll: () => eventsView("list") });
+function eventsView(v) {
+  setView("events", v);
+  if (v !== "list") return;
+  const past = eShow === "past", list = past ? EV.past() : EV.upcoming();
+  $("eShow").textContent = past ? "Showing: past" : "Showing: upcoming";
+  $("eCreate").style.display = amOfficer() ? "" : "none";
+  eventsList.setItems(list, (c, e) => {
+    c[0].textContent = fmtWhen(e.start); c[1].textContent = e.title; c[2].textContent = KIND_LABEL[e.kind];
+    if (e.cancelled) { c[3].textContent = "Cancelled"; c[4].textContent = ""; }
+    else if (past) {
+      c[3].textContent = e.attendanceAt ? `${e.attended.length} attended` : "No attendance taken";
+      c[4].textContent = e.attendanceAt ? (e.attended.some(n => key(n) === MEK) ? "Attended" : "Missed") : "";
+    } else {
+      c[3].textContent = (EV.isNow(e) ? "Now  ·  " : "") + EV.summaryText(e.id);
+      const mine = EV.mine(e.id);
+      c[4].innerHTML = mine ? SU_LABEL[mine.status] : '<span class="tech">Reply</span>';
+    }
+  });
+  eventsList.empty.textContent = past ? "No past events in the last few months." : amOfficer() ? "No upcoming events. Create one with the button above." : "No upcoming events yet.";
+  eventsList.footer.textContent = `${list.length} event(s)` + eventsList.pageText();
+}
+let evRole = "dps";
+function evDetail(id) {
+  const e = EV.get(id);
+  if (!e) { eventsView("list"); return; }
+  tabState.evCurrent = id;
+  $("evTitle").textContent = e.title;
+  $("evState").textContent = e.cancelled ? "Cancelled" : EV.isNow(e) ? "Happening now" : KIND_LABEL[e.kind];
+  $("evMeta").textContent = `${fmtLong(e.start)} to ${hm(EV.ends(e))}  ·  ${KIND_LABEL[e.kind]}  ·  Posted by ${e.author}`;
+  $("evDesc").innerHTML = e.desc ? esc(e.desc) : '<span class="muted">No description.</span>';
+  const s = EV.summary(id);
+  const names = l => l.length ? l.map(x => esc(x.name) + (x.note ? ` <span class="muted">(${esc(x.note)})</span>` : "")).join(", ") : '<span class="muted">Nobody yet</span>';
+  let html = EV_ROLES.map(r => {
+    const l = s.accept.filter(x => x.role === r), need = e.need[r] || 0;
+    return `<div style="margin-bottom:6px"><span class="tech">${ROLE_PLURAL[r]}&nbsp; ${need ? `${l.length} of ${need}` : l.length}</span>&nbsp;&nbsp; ${names(l)}</div>`;
+  }).join("");
+  html += `<div style="margin:14px 0 6px"><span class="tech">Maybe (${s.tentative.length})</span>&nbsp;&nbsp; ${names(s.tentative)}</div>`;
+  html += `<div><span class="tech">Can't come (${s.decline.length})</span>&nbsp;&nbsp; ${names(s.decline)}</div>`;
+  if (e.attendanceAt) html += `<div style="margin-top:14px"><span class="tech">Attended (${e.attended.length})</span>&nbsp; <span class="muted">taken by ${esc(e.attendanceBy)} at ${hm(e.attendanceAt)}</span><br>${e.attended.map(esc).join(", ")}</div>`;
+  $("evLineup").innerHTML = html;
+  const mine = EV.mine(id), p = PR.get(ME);
+  evRole = (mine && mine.role) || (p && p.role) || "dps";
+  $("evRole").textContent = "As: " + ROLE_ONE[evRole];
+  $("evMine").textContent = mine ? "You: " + SU_LABEL[mine.status] : "You haven't replied";
+  $("evReply").style.display = !e.cancelled && EV.ends(e) >= now() ? "" : "none";
+  $("evOfficer").style.display = amOfficer() ? "" : "none";
+  $("evCancel").textContent = e.cancelled ? "Reinstate" : "Cancel event";
+  setView("events", "detail"); updateRail();
+}
+let ef = {};
+function evForm(id) {
+  const e = id && EV.get(id);
+  ef = { id: e ? id : null, kind: e ? e.kind : "raid", duration: e ? e.duration : 180 };
+  if (e) ef.start = e.start; else { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 0, 0, 0); ef.start = Math.floor(d / 1000); }
+  $("efHeading").textContent = e ? "Edit event" : "Create an event";
+  $("efSave").textContent = e ? "Save changes" : "Create event";
+  $("efTitle").value = e ? e.title : ""; $("efDesc").value = e ? e.desc : "";
+  ["tank", "healer", "dps"].forEach(r => $("ef" + r.charAt(0).toUpperCase() + r.slice(1)).value = e && e.need[r] ? e.need[r] : "");
+  $("efError").textContent = "";
+  efShow(); setView("events", "form");
+  if (!e) $("efTitle").focus();
+}
+function efShow() { $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efTime").textContent = hm(ef.start); }
+$("eShow").onclick = () => { eShow = eShow === "past" ? "upcoming" : "past"; eventsList.offset = 0; eventsView("list"); };
+$("eCreate").onclick = () => evForm();
+$("evBack").onclick = () => eventsView("list");
+$("evReply").onclick = ev => { const s = ev.target.dataset.reply; if (s) evSignUp(tabState.evCurrent, s, evRole); };
+$("evRole").onclick = () => { evRole = nextIn(EV_ROLES, evRole); $("evRole").textContent = "As: " + ROLE_ONE[evRole]; const m = EV.mine(tabState.evCurrent); if (m) evSignUp(tabState.evCurrent, m.status, evRole); };
+$("evEdit").onclick = () => evForm(tabState.evCurrent);
+$("evInvite").onclick = () => evInvite(tabState.evCurrent);
+$("evAttend").onclick = () => evTakeAttendance(tabState.evCurrent);
+$("evCancel").onclick = () => {
+  const e = db.events[tabState.evCurrent];
+  if (e.cancelled) { e.cancelled = false; touch(e); }
+  else confirmPopup(`Cancel ${esc(e.title)}? Everyone will see it as cancelled.`, () => { e.cancelled = true; touch(e); });
+};
+$("evRemove").onclick = () => { const e = db.events[tabState.evCurrent];
+  confirmPopup(`Remove ${esc(e.title)} and its sign-ups for everyone?`, () => { e.deleted = true; touch(e); eventsView("list"); }); };
+$("efKind").onclick = () => { ef.kind = nextIn(KINDS, ef.kind); efShow(); };
+$("efDur").onclick = () => { ef.duration = nextIn(DURATIONS, ef.duration); efShow(); };
+$("efDayPrev").onclick = () => { ef.start -= DAY; efShow(); };
+$("efDayNext").onclick = () => { ef.start += DAY; efShow(); };
+$("efTimePrev").onclick = () => { ef.start -= 900; efShow(); };
+$("efTimeNext").onclick = () => { ef.start += 900; efShow(); };
+$("efCancel").onclick = () => eventsView("list");
+$("efSave").onclick = () => {
+  if (!amOfficer()) { $("efError").textContent = "Only officers can create events."; return; }
+  const title = $("efTitle").value.trim();
+  if (!title) { $("efError").textContent = "Give the event a title."; return; }
+  if (ef.start < now() - DAY) { $("efError").textContent = "Pick a start time that hasn't passed."; return; }
+  const n = id => Math.max(0, Math.min(40, parseInt($(id).value) || 0));
+  const id = ef.id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
+  const e = db.events[id] = { ...(db.events[id] || { attended: [], attendanceAt: null, attendanceBy: "", author: ME, cancelled: false }),
+    title, kind: ef.kind, start: ef.start, duration: ef.duration, desc: $("efDesc").value.trim(),
+    need: { tank: n("efTank"), healer: n("efHealer"), dps: n("efDps") } };
+  touch(e); evDetail(id);
+};
+
+// ============ GROUP FINDER tab (mirrors UI/Tabs/Groups.lua) ============
+const groupsList = pagedList($("groupsList"), { rows: 15,
+  columns: [["Who", 8, 110], ["Level and class", 122, 104, true], ["Doing", 230, 186], ["Needs", 420, 120], ["Time left", 546, 104, true]],
+  onClick: r => gfDetail(r.id), onScroll: () => groupsView("list") });
+function groupsView(v) {
+  setView("groups", v);
+  if (v !== "list") return;
+  const list = GF.list();
+  $("gPost").textContent = GF.mine() ? "Edit my post" : "Post a group";
+  groupsList.setItems(list, (c, r) => {
+    c[0].innerHTML = r.owner === MEK ? `<span class="tech">${esc(r.name)} (you)</span>` : esc(r.name);
+    c[1].textContent = `${r.level} ${r.cls}`; c[2].textContent = r.activity; c[3].textContent = GF.needsText(r); c[4].textContent = GF.timeLeft(r);
+  });
+  groupsList.empty.innerHTML = "Nobody's looking for a group right now.<br>Post one and guildies can ask to join.";
+  groupsList.footer.textContent = `${list.length} open group(s)` + groupsList.pageText();
+}
+function gfDetail(id) {
+  const r = GF.get(id);
+  if (!GF.isOpen(r)) { groupsView("list"); return; }
+  tabState.gCurrent = id;
+  const mine = r.owner === MEK, m = db.roster.find(x => x.key === r.owner);
+  $("gTitle").textContent = r.activity; $("gKind").textContent = GF_KIND_LABEL[r.kind];
+  $("gMeta").textContent = `Posted by ${r.name}, level ${r.level} ${r.cls}  ·  ${GF.timeLeft(r)}` + (r.size > 1 ? `  ·  group of ${r.size}` : "");
+  const line = (l, v) => `<div style="margin-bottom:8px"><span class="tech">${l}</span>&nbsp;&nbsp; ${v}</div>`;
+  let html = line("Needs", GF.needsText(r));
+  if (r.note) html += line("Note", esc(r.note));
+  if (m) html += line("Guild rank", esc(m.rank) + (m.online ? "" : ' <span class="muted">(offline now)</span>'));
+  if (!mine) html += `<div class="muted" style="margin-top:16px">Ask to join sends ${esc(r.name)} a popup with your name and role, so they can invite you.</div>`;
+  $("gBody").innerHTML = html;
+  $("gAsk").style.display = $("gWhisper").style.display = mine ? "none" : "";
+  $("gEdit").style.display = mine ? "" : "none";
+  $("gClose").style.left = mine ? "204px" : "292px";
+  $("gClose").style.display = mine || amOfficer() ? "" : "none";
+  setView("groups", "detail");
+}
+let gf = {};
+function gfForm() {
+  const r = GF.mine();
+  gf = { kind: r ? r.kind : "dungeon", minutes: 60 };
+  $("gfHeading").textContent = r ? "Edit my group post" : "Post a group";
+  $("gfSave").textContent = r ? "Save and relist" : "Post group";
+  $("gfActivity").value = r ? r.activity : ""; $("gfNote").value = r ? r.note : "";
+  EV_ROLES.forEach(x => toggleEl($("gfNeed-" + x), r && r.need[x]));
+  $("gfError").textContent = "";
+  gfShow(); setView("groups", "form");
+  if (!r) $("gfActivity").focus();
+}
+function gfShow() { $("gfKind").textContent = GF_KIND_LABEL[gf.kind]; $("gfMinutes").textContent = GF_LENGTH_LABEL[gf.minutes]; }
+EV_ROLES.forEach(x => makeToggle($("gfNeed-" + x)));
+$("gPost").onclick = gfForm;
+$("gEdit").onclick = gfForm;
+$("gBack").onclick = () => groupsView("list");
+$("gAsk").onclick = () => gfAsk(tabState.gCurrent);
+$("gWhisper").onclick = () => { const r = GF.get(tabState.gCurrent); if (r) { $("chatInput").value = `/w ${r.name} `; $("chatInput").focus(); } };
+$("gClose").onclick = () => {
+  const r = GF.get(tabState.gCurrent);
+  if (!r) return;
+  if (r.owner === MEK) { GF.close(); groupsView("list"); }
+  else confirmPopup(`Close ${esc(r.name)}'s group post?`, () => { GF.close(r.id); groupsView("list"); });
+};
+$("gfKind").onclick = () => { gf.kind = nextIn(GF_KINDS, gf.kind); gfShow(); };
+$("gfMinutes").onclick = () => { gf.minutes = nextIn(GF_LENGTHS, gf.minutes); gfShow(); };
+$("gfCancel").onclick = () => groupsView("list");
+$("gfSave").onclick = () => {
+  const need = Object.fromEntries(EV_ROLES.map(x => [x, $("gfNeed-" + x).classList.contains("on")]));
+  const [r, err] = GF.post({ activity: $("gfActivity").value, kind: gf.kind, need, note: $("gfNote").value, minutes: gf.minutes });
+  if (!r) { $("gfError").textContent = err; return; }
+  gfDetail(r.id);
+};
+
+// ============ LOOT tab (mirrors UI/Tabs/Loot.lua) ============
+const lootList = pagedList($("lootList"), { rows: 15,
+  columns: [["When", 8, 74, true], ["Item", 86, 214], ["Who got it", 304, 104], ["From", 412, 140, true], ["Note", 556, 96, true]],
+  onClick: r => lootDetail(r.id), onScroll: () => lootView("list"), onEnter: (row, r) => itemTip(r), onLeave: hideTip });
+const pendingList = pagedList($("pendingList"), { rows: 14,
+  columns: [["When", 8, 94, true], ["Item", 106, 230], ["Who got it", 340, 116], ["From", 460, 190, true]],
+  onClick: p => lootForm(null, p.pid), onScroll: () => lootView("pending"), onEnter: (row, p) => itemTip(p), onLeave: hideTip });
+function lootView(v) {
+  if (v === "pending" && !amOfficer()) v = "list";
+  setView("loot", v);
+  hideTip();
+  if (v === "pending") {
+    const list = LOOT.pending();
+    pendingList.setItems(list, (c, p) => { c[0].textContent = `${DS[new Date(p.at * 1000).getDay()]} ${hm(p.at)}`; c[1].innerHTML = itemHtml(p); c[2].textContent = p.player; c[3].textContent = p.source; });
+    pendingList.empty.textContent = db.settings.lootCapture ? `Nothing waiting. ${QUALITY_LABEL[db.settings.lootQuality]} drops show up here while you're in a group.` : "Collecting drops is turned off in Settings.";
+    pendingList.footer.textContent = `${list.length} waiting` + pendingList.pageText();
+    return;
+  }
+  if (v !== "list") return;
+  const officer = amOfficer(), s = $("lSearch").value, list = LOOT.list(s);
+  $("lRecord").style.display = $("lPending").style.display = officer ? "" : "none";
+  $("lPending").textContent = `Waiting (${LOOT.pendingCount()})`;
+  lootList.setItems(list, (c, r) => { c[0].textContent = fmtShort(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = r.source; c[4].textContent = r.note; });
+  lootList.empty.textContent = s ? "Nothing matches that search." : officer ? "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid." : "No loot recorded yet. Officers record who gets what.";
+  lootList.footer.textContent = `${list.length} item(s)` + lootList.pageText();
+}
+function lootDetail(id) {
+  const r = LOOT.get(id);
+  if (!r) { lootView("list"); return; }
+  tabState.lCurrent = id;
+  $("ldItem").innerHTML = itemHtml(r);
+  const ev = r.event && EV.get(r.event);
+  $("ldMeta").textContent = [`Went to ${r.player} on ${fmtDay(r.at)}`, r.source && "from " + r.source, ev && ev.title, "recorded by " + (r.author || r.updatedBy)].filter(Boolean).join("  ·  ");
+  $("ldNote").innerHTML = r.note ? esc(r.note) : '<span class="muted">No note.</span>';
+  const list = LOOT.forPlayer(r.player);
+  $("ldHistory").innerHTML = `<div style="margin-bottom:4px"><span class="tech">${esc(r.player)}'s loot in the last 90 days (${list.length})</span>&nbsp; <span class="muted">alts included</span></div>` +
+    list.slice(0, 20).map(x => `<div><span class="muted">${fmtShort(x.at)}</span>&nbsp;&nbsp; ${itemHtml(x)}${x.player !== r.player ? ` <span class="muted">on ${esc(x.player)}</span>` : ""}${x.source ? ` <span class="muted">&nbsp;·&nbsp; ${esc(x.source)}</span>` : ""}</div>`).join("");
+  $("ldEdit").style.display = $("ldRemove").style.display = amOfficer() ? "" : "none";
+  hideTip(); setView("loot", "detail");
+}
+let lf = {};
+function lootEventChoices(keep) {
+  const t = now(), out = [["", "None"]];
+  EV.upcoming().filter(e => e.start <= t + DAY && !e.cancelled).forEach(e => out.push([e.id, `${e.title} (${fmtShort(e.start)})`]));
+  EV.past().filter(e => e.start >= t - 14 * DAY && !e.cancelled).forEach(e => out.push([e.id, `${e.title} (${fmtShort(e.start)})`]));
+  if (keep && !out.some(([id]) => id === keep)) { const e = EV.get(keep); out.push([keep, e ? e.title : "An older event"]); }
+  return out;
+}
+function lootForm(id, pid) {
+  const r = id && LOOT.get(id), p = pid && LOOT.pending().find(x => x.pid === pid), src = r || p;
+  const cur = EV.list().find(e => EV.isNow(e));
+  lf = { id: r ? id : null, pid: p ? pid : null, at: src ? src.at : now(), events: lootEventChoices(src && src.event) };
+  lf.event = src ? (src.event || "") : (cur ? cur.id : "");
+  $("lfHeading").textContent = r ? "Edit loot" : p ? "Record this drop" : "Record loot";
+  $("lfSave").textContent = r ? "Save changes" : "Record";
+  $("lfItem").value = src ? src.item : ""; lfColour();
+  $("lfPlayer").value = src ? src.player : ""; $("lfSource").value = src ? src.source : ""; $("lfNote").value = r ? r.note : "";
+  $("lfDismiss").style.display = p ? "" : "none"; $("lfError").textContent = "";
+  lfShow(); hideTip(); setView("loot", "form");
+  if (!src) $("lfItem").focus();
+}
+function lfShow() { $("lfEvent").textContent = (lf.events.find(([id]) => id === lf.event) || ["", "None"])[1]; $("lfDay").textContent = fmtDay(lf.at); }
+function lfColour() { const n = $("lfItem").value.trim().toLowerCase(), k = Object.keys(ITEMS).find(x => x.toLowerCase() === n);
+  $("lfItem").style.color = k ? ({ 3: "#0070dd", 4: "#a335ee", 5: "#ff8000" })[ITEMS[k][0]] : "#fff"; }
+$("lfItem").oninput = lfColour;
+$("lSearch").oninput = () => { lootList.offset = 0; lootView("list"); };
+$("lRecord").onclick = () => lootForm();
+$("lPending").onclick = () => lootView("pending");
+$("lpBack").onclick = () => lootView("list");
+$("lpClear").onclick = () => confirmPopup("Dismiss every drop waiting to be recorded?", () => { db.pendingLoot = []; save(); refresh(); });
+$("ldBack").onclick = () => lootView("list");
+$("ldEdit").onclick = () => lootForm(tabState.lCurrent);
+$("ldRemove").onclick = () => { const r = db.loot[tabState.lCurrent];
+  confirmPopup(`Remove ${esc(r.item)} (${esc(r.player)}) from the loot history for everyone?`, () => { r.deleted = true; touch(r); lootView("list"); }); };
+$("ldItem").onmouseenter = () => { const r = LOOT.get(tabState.lCurrent); if (r) itemTip(r); };
+$("ldItem").onmouseleave = hideTip;
+$("lfEvent").onclick = () => { lf.event = nextIn(lf.events.map(([id]) => id), lf.event); lfShow(); };
+$("lfDayPrev").onclick = () => { lf.at -= DAY; lfShow(); };
+$("lfDayNext").onclick = () => { lf.at += DAY; lfShow(); };
+$("lfCancel").onclick = () => lootView(lf.pid ? "pending" : "list");
+$("lfDismiss").onclick = () => { LOOT.dismiss(lf.pid); lootView("pending"); };
+$("lfSave").onclick = () => {
+  const [r, err] = LOOT.save(lf.id, { item: $("lfItem").value, player: $("lfPlayer").value, source: $("lfSource").value, event: lf.event, at: lf.at, note: $("lfNote").value });
+  if (!r) { $("lfError").textContent = err; return; }
+  if (lf.pid) { LOOT.dismiss(lf.pid); lootView(LOOT.pending().length ? "pending" : "list"); }
+  else lootDetail(r.id);
+};
+
+// ============ PROFESSIONS tab (mirrors UI/Tabs/Professions.lua) ============
+const PR_SHOW = ["open", "mine", "all"], PR_SHOW_LABEL = { open: "Showing: open", mine: "Showing: mine", all: "Showing: all" };
+let prShow = "open";
+const prCrafters = pagedList($("prCrafters"), { rows: 15,
+  columns: [["Profession", 8, 140], ["Who", 152, 130], ["Skill", 286, 80, true], ["Recipes", 370, 80, true], ["Shared", 454, 196, true]],
+  onClick: r => prMember(r.id), onScroll: () => profView("main") });
+const prResults = pagedList($("prResults"), { rows: 15,
+  columns: [["Recipe", 8, 250], ["Profession", 262, 120, true], ["Who can make it", 386, 264]],
+  onClick: f => prForm(null, f.name), onScroll: () => profView("main") });
+const prRequests = pagedList($("prRequests"), { rows: 15,
+  columns: [["Item", 8, 210], ["Asked by", 222, 100], ["How many", 326, 64, true], ["Status", 394, 160], ["Note", 558, 92, true]],
+  onClick: r => prRequest(r.id), onScroll: () => profView("requests"), onEnter: (row, r) => itemTip(r), onLeave: hideTip });
+const reqStatusHtml = r => r.status === "claimed" ? "Being made by " + esc(r.crafterName)
+  : r.status === "done" ? "Done" + (r.crafterName ? " by " + esc(r.crafterName) : "") : '<span class="tech">Open</span>';
+function profView(v) {
+  setView("professions", v); hideTip();
+  if (v === "main") {
+    const n = PROF.forMeCount(), q = $("prSearch").value, searching = q.trim().length >= 2;
+    $("prRequestsBtn").innerHTML = "Requests" + (n ? `&nbsp; <span class="tech">${n}</span>` : "");
+    $("prCrafters").style.display = searching ? "none" : ""; $("prResults").style.display = searching ? "" : "none";
+    if (searching) {
+      const found = PROF.search(q);
+      prResults.setItems(found, (c, f) => { c[0].textContent = f.name; c[1].textContent = f.prof; c[2].textContent = f.crafters.join(", "); });
+      prResults.empty.innerHTML = "No guildie has shared a recipe matching that.<br>Recipes are shared when members open their profession windows.";
+      prResults.footer.textContent = `${found.length} recipe(s). Click one to ask for it.` + prResults.pageText();
+    } else {
+      const list = PROF.crafters();
+      prCrafters.setItems(list, (c, x) => {
+        c[0].textContent = x.prof; c[1].innerHTML = x.owner === MEK ? `<span class="tech">${esc(x.name)}</span>` : esc(x.name);
+        c[2].textContent = x.max ? `${x.skill} / ${x.max}` : x.skill; c[3].textContent = x.ids.length; c[4].textContent = fmtDate(x.updated);
+      });
+      prCrafters.empty.innerHTML = "No recipes shared yet.<br>They appear when members open their profession windows with the addon.";
+      prCrafters.footer.textContent = `${list.length} crafter(s). Type in the search box to find who can make something.` + prCrafters.pageText();
+    }
+  }
+  if (v === "requests") {
+    $("prShow").textContent = PR_SHOW_LABEL[prShow];
+    const list = PROF.requests(prShow);
+    prRequests.setItems(list, (c, r) => {
+      const canMake = r.status === "open" && r.owner !== MEK && PROF.iCanMake(r);
+      c[0].innerHTML = reqText(r); c[1].innerHTML = r.owner === MEK ? '<span class="tech">You</span>' : esc(r.name);
+      c[2].textContent = r.qty; c[3].innerHTML = reqStatusHtml(r) + (canMake ? "&nbsp; ·&nbsp; you can make it" : ""); c[4].textContent = r.note;
+    });
+    prRequests.empty.textContent = prShow === "mine" ? "You haven't asked for anything or claimed anything." : "No crafting requests. Use Ask for something to post one.";
+    prRequests.footer.textContent = `${list.length} request(s)` + prRequests.pageText();
+  }
+}
+function prMember(id) {
+  const r = PROF.getList(id);
+  if (!r) { profView("main"); return; }
+  tabState.prMember = id;
+  $("pmTitle").innerHTML = `${esc(r.name)}&nbsp; <span class="tech">${esc(r.prof)}</span>`;
+  $("pmMeta").textContent = `Skill ${r.skill}${r.max ? " / " + r.max : ""}  ·  ${r.ids.length} recipes  ·  shared ${fmtDate(r.updated)}`;
+  $("pmList").textContent = [...r.ids].sort().join("\n");
+  $("pmWhisper").style.display = r.owner === MEK ? "none" : "";
+  setView("professions", "member");
+}
+function prRequest(id) {
+  const r = PROF.req(id);
+  if (!r) { profView("requests"); return; }
+  tabState.prCurrent = id;
+  const mine = r.owner === MEK, making = r.crafter === MEK;
+  $("rqItem").innerHTML = reqText(r);
+  $("rqMeta").textContent = [`Asked for by ${mine ? "you" : r.name} on ${fmtDate(r.created)}`, r.qty > 1 && `${r.qty} wanted`,
+    r.mats ? "materials provided" : "materials not provided"].filter(Boolean).join("  ·  ");
+  const who = PROF.whoCanMake(r.item);
+  $("rqBody").innerHTML = `<div><span class="tech">Status</span>&nbsp;&nbsp; ${reqStatusHtml(r)}</div>` +
+    (r.note ? `<div><span class="tech">Note</span>&nbsp;&nbsp; ${esc(r.note)}</div>` : "") +
+    `<div><span class="tech">Who can make it</span>&nbsp;&nbsp; ${who.length ? who.map(esc).join(", ") : '<span class="muted">Nobody has shared this recipe yet.</span>'}</div>`;
+  const show = [["back", "Back", 70], r.status === "open" && !mine && ["claim", "I'll make it", 100, true],
+    r.status === "claimed" && (making || mine) && ["done", "Mark as done", 110], r.status === "claimed" && making && ["giveBack", "Give it back", 100],
+    !mine && ["whisper", "Whisper", 80], mine && r.status !== "done" && ["edit", "Edit", 70], (mine || amOfficer()) && ["remove", "Remove", 80]].filter(Boolean);
+  $("rqButtons").innerHTML = show.map(([a, l, w, p]) => `<button class="btn${p ? " primary" : ""}" data-a="${a}" style="width:${w}px">${l}</button>`).join("");
+  let x = 0; [...$("rqButtons").children].forEach((b, i) => { b.style.left = x + "px"; b.style.bottom = "0"; x += parseInt(b.style.width) + (i === 0 ? 16 : 8); });
+  hideTip(); setView("professions", "request");
+}
+$("rqButtons").onclick = ev => {
+  const a = ev.target.dataset.a, id = tabState.prCurrent, r = PROF.req(id);
+  if (!a) return;
+  if (a === "back") return profView("requests");
+  if (!r) return;
+  let res = [true];
+  if (a === "claim") res = PROF.claim(id);
+  if (a === "done") res = PROF.markDone(id);
+  if (a === "giveBack") res = PROF.giveBack(id);
+  if (a === "whisper") { $("chatInput").value = `/w ${r.name} `; $("chatInput").focus(); }
+  if (a === "edit") prForm(id);
+  if (a === "remove") confirmPopup(`Remove the request for ${esc(r.item)}?`, () => { PROF.remove(id); profView("requests"); });
+  if (!res[0] && res[1]) print(TAG + esc(res[1]));
+};
+$("rqItem").onmouseenter = () => { const r = PROF.req(tabState.prCurrent); if (r) itemTip(r); };
+$("rqItem").onmouseleave = hideTip;
+let prEditing = null;
+function prForm(id, item) {
+  const r = id && PROF.req(id);
+  prEditing = r ? id : null;
+  $("rfHeading").textContent = r ? "Edit my request" : "Ask for something to be made";
+  $("rfSave").textContent = r ? "Save changes" : "Post request";
+  $("rfItem").value = r ? r.item : item || ""; $("rfQty").value = r ? r.qty : ""; $("rfNote").value = r ? r.note : "";
+  toggleEl($("rfMats"), r && r.mats); $("rfError").textContent = "";
+  setView("professions", "form");
+  if (!r && !item) $("rfItem").focus();
+}
+makeToggle($("rfMats"));
+$("prSearch").oninput = () => { prCrafters.offset = prResults.offset = 0; profView("main"); };
+$("prAsk").onclick = $("prAsk2").onclick = () => prForm();
+$("prRequestsBtn").onclick = () => profView("requests");
+$("prDir").onclick = () => profView("main");
+$("prShow").onclick = () => { prShow = nextIn(PR_SHOW, prShow); prRequests.offset = 0; profView("requests"); };
+$("pmBack").onclick = () => profView("main");
+$("pmWhisper").onclick = () => { const r = PROF.getList(tabState.prMember); if (r) { $("chatInput").value = `/w ${r.name} `; $("chatInput").focus(); } };
+$("rfCancel").onclick = () => profView(prEditing ? "requests" : "main");
+$("rfSave").onclick = () => {
+  const [r, err] = PROF.request(prEditing, { item: $("rfItem").value, qty: $("rfQty").value, note: $("rfNote").value, mats: $("rfMats").classList.contains("on") });
+  if (!r) { $("rfError").textContent = err; return; }
+  prRequest(r.id);
+};
+
+// ============ RECRUITMENT tab (mirrors UI/Tabs/Recruitment.lua) ============
+let rcShow = "active";
+const rcList = pagedList($("rcList"), { rows: 15,
+  columns: [["Name", 8, 116], ["Level, class and spec", 128, 150, true], ["Status", 282, 100], ["Votes", 386, 80], ["Where from", 470, 180, true]],
+  onClick: r => rcDetail(r.id), onScroll: () => rcView("list") });
+const rcClassText = r => { const s = [r.level > 0 ? r.level : "", r.class].filter(Boolean).join(" "); return r.spec ? (s ? s + ", " : "") + r.spec : s; };
+const rcVotesText = n => { const v = RC.votes(n); return v.yes.length + v.no.length ? `${v.yes.length} yes, ${v.no.length} no` : ""; };
+function rcView(v) {
+  if (!amOfficer()) { showTab("home"); return; }
+  setView("recruitment", v);
+  if (v !== "list") return;
+  $("rcShow").textContent = rcShow === "all" ? "Showing: all" : "Showing: active";
+  const list = RC.list(rcShow);
+  rcList.setItems(list, (c, r) => {
+    c[0].textContent = r.name; c[1].textContent = rcClassText(r);
+    c[2].innerHTML = r.status === "applied" ? '<span class="tech">Applied</span>' : esc(RC.statusText(r));
+    c[3].textContent = rcVotesText(r.name); c[4].textContent = r.source;
+  });
+  rcList.empty.textContent = rcShow === "all" ? "Nobody has applied yet." : "No applicants waiting. Add one with the button above.";
+  rcList.footer.textContent = `${list.length} applicant(s)` + rcList.pageText();
+}
+function rcDetail(k) {
+  const r = amOfficer() && RC.get(k);
+  if (!r) { rcView("list"); return; }
+  tabState.rcCurrent = r.id;
+  $("rcName").textContent = r.name; $("rcStatus").textContent = RC.statusText(r);
+  const cls = rcClassText(r);
+  $("rcMeta").textContent = [cls && (r.level > 0 ? "Level " : "") + cls, r.source && "from " + r.source, `added by ${r.author || "?"} on ${fmtDate(r.added)}`].filter(Boolean).join("  ·  ");
+  const v = RC.votes(r.name), mine = RC.myVote(r.name), m = db.roster.find(x => x.key === r.id);
+  const L = [];
+  if (r.status === "trial" && r.trialStart) L.push(`<span class="tech">Trial</span>   started ${fmtDate(r.trialStart)}, day ${RC.trialDays(r)}`);
+  L.push(`<span class="tech">Yes (${v.yes.length})</span>   ${v.yes.length ? v.yes.map(esc).join(", ") : '<span class="muted">none yet</span>'}`);
+  L.push(`<span class="tech">No (${v.no.length})</span>   ${v.no.length ? v.no.map(esc).join(", ") : '<span class="muted">none yet</span>'}`);
+  L.push(`<span class="muted">${mine ? "You voted " + mine + "." : "You haven't voted."}</span>`);
+  if (m) L.push(`<span class="tech">In the guild</span>   ${esc(m.rank)}${m.online ? ", online now" : ", last seen " + esc(m.seen)}`);
+  L.push("", '<span class="tech">Notes</span>', r.notes ? esc(r.notes) : '<span class="muted">No notes yet. Use Edit to add some.</span>');
+  $("rcBody").innerHTML = L.join("\n");
+  const btns = [["edit", "Edit", 70], r.status === "applied" && ["trial", "Start trial", 100, true],
+    (r.status === "applied" || r.status === "trial") && ["accepted", "Accept", 80], (r.status === "applied" || r.status === "trial") && ["declined", "Decline", 80],
+    RC.finished(r) && ["applied", "Reopen", 80], ["remove", "Remove", 80]].filter(Boolean);
+  $("rcButtons").innerHTML = btns.map(([a, l, w, p]) => `<button class="btn${p ? " primary" : ""}" data-a="${a}" style="width:${w}px">${l}</button>`).join("");
+  let x = 0; [...$("rcButtons").children].forEach(b => { b.style.left = x + "px"; b.style.bottom = "0"; x += parseInt(b.style.width) + 8; });
+  setView("recruitment", "detail");
+}
+$("rcButtons").onclick = ev => {
+  const a = ev.target.dataset.a, k = tabState.rcCurrent, r = RC.get(k);
+  if (!a || !r) return;
+  if (a === "edit") rcForm(k);
+  else if (a === "remove") confirmPopup(`Remove ${esc(r.name)} from recruitment for all officers?`, () => { RC.remove(k); rcView("list"); });
+  else RC.setStatus(k, a);
+};
+let rcfStatus = "applied", rcEditing = null;
+function rcForm(k, name) {
+  const r = k && RC.get(k);
+  rcEditing = r ? r.id : null;
+  $("rcfHeading").textContent = r ? "Edit " + r.name : "Add an applicant";
+  $("rcfSave").textContent = r ? "Save changes" : "Add applicant";
+  $("rcfName").value = r ? r.name : name ? pretty(name) : ""; $("rcfName").disabled = !!r;
+  $("rcfLevel").value = r && r.level ? r.level : ""; $("rcfClass").value = r ? r.class : ""; $("rcfSpec").value = r ? r.spec : "";
+  $("rcfSource").value = r ? r.source : ""; $("rcfNotes").value = r ? r.notes : "";
+  rcfStatus = r ? r.status : "applied"; $("rcfStatus").textContent = RC_STATUS[rcfStatus]; $("rcfError").textContent = "";
+  setView("recruitment", "form");
+  if (!r && !name) $("rcfName").focus();
+}
+$("rcShow").onclick = () => { rcShow = rcShow === "all" ? "active" : "all"; rcList.offset = 0; rcView("list"); };
+$("rcAdd").onclick = () => rcForm();
+$("rcBack").onclick = () => rcView("list");
+$("rcYes").onclick = () => RC.vote(tabState.rcCurrent, "yes");
+$("rcNo").onclick = () => RC.vote(tabState.rcCurrent, "no");
+$("rcWhisper").onclick = () => { const r = RC.get(tabState.rcCurrent); if (r) { $("chatInput").value = `/w ${r.name} `; $("chatInput").focus(); } };
+$("rcInvite").onclick = () => { const r = RC.get(tabState.rcCurrent);
+  if (r) confirmPopup(`Send ${esc(r.name)} a guild invite?`, () => { print(TAG + `Sent a guild invite to ${esc(r.name)}.`); chat(`You have invited ${esc(r.name)} to join your guild.`, "c-system"); }); };
+$("rcfStatus").onclick = () => { rcfStatus = nextIn(RC_STATUSES, rcfStatus); $("rcfStatus").textContent = RC_STATUS[rcfStatus]; };
+$("rcfCancel").onclick = () => rcView("list");
+$("rcfSave").onclick = () => {
+  const [r, err] = RC.save({ name: $("rcfName").value, level: $("rcfLevel").value, class: $("rcfClass").value, spec: $("rcfSpec").value,
+    source: $("rcfSource").value, status: rcfStatus, notes: $("rcfNotes").value });
+  if (!r) { $("rcfError").textContent = err; return; }
+  rcDetail(r.id);
+};
+
+// ============ ROSTER ============
+const ROLE_FILTERS = ["all", "tank", "healer", "dps"], ROLE_FILTER_LABEL = { all: "All roles", tank: "Tanks", healer: "Healers", dps: "DPS" };
+let rRole = "all";
+const rosterList = pagedList($("rosterList"), { rows: 15,
+  columns: [["Name", 8, 122], ["Rank", 134, 90, true], ["Level and class", 228, 104, true], ["Role", 336, 58], ["Professions", 398, 122, true], ["Attends", 524, 50], ["Last seen", 578, 76, true]],
+  onClick: it => rosterDetail(it.m.key), onScroll: () => rosterView("main") });
+function rosterView(v) {
+  setView("roster", v);
+  if (v !== "main") return;
+  $("rRole").textContent = ROLE_FILTER_LABEL[rRole];
+  const q = $("rSearch").value.toLowerCase(), onlineOnly = $("rOnline").classList.contains("on");
+  const byKey = Object.fromEntries(db.roster.map(m => [m.key, m]));
+  const groups = {}, order = [];
+  db.roster.forEach(m => {
+    const mk = PR.mainKey(m.name);
+    if (mk !== m.key && byKey[mk] && PR.mainKey(byKey[mk].name) === mk) (groups[mk] = groups[mk] || { alts: [] }).alts.push(m);
+    else { (groups[m.key] = groups[m.key] || { alts: [] }).main = m; order.push(m.key); }
+  });
+  const gOnline = g => g.main.online || g.alts.some(a => a.online);
+  order.sort((a, b) => (gOnline(groups[b]) - gOnline(groups[a])) || (a < b ? -1 : 1));
+  const keep = m => {
+    const p = PR.get(m.name);
+    if (onlineOnly && !m.online) return false;
+    if (rRole !== "all" && !(p && p.role === rRole)) return false;
+    if (!q) return true;
+    const has = s => s && s.toLowerCase().includes(q);
+    return has(m.name) || has(m.cls) || has(m.rank) || has(m.zone) || (p && (has(p.spec) || has(p.main) || has(PR.profsText(p))));
+  };
+  const items = [];
+  order.forEach(k => {
+    const g = groups[k], alts = g.alts.sort((a, b) => a.key < b.key ? -1 : 1).filter(keep);
+    if (keep(g.main) || alts.length) { items.push({ m: g.main }); alts.forEach(a => items.push({ m: a, alt: true })); }
+  });
+  rosterList.setItems(items, (c, it) => {
+    const m = it.m, p = PR.get(m.name);
+    c[0].innerHTML = it.alt ? `&nbsp;&nbsp;&nbsp;<span class="muted">${esc(m.name)}</span>` : esc(m.name);
+    c[1].textContent = m.rank; c[2].textContent = `${m.level} ${m.cls}`;
+    c[3].textContent = p && p.role ? ROLE_LABEL[p.role] : ""; c[4].textContent = PR.profsText(p);
+    c[5].textContent = it.alt ? "" : EV.attendanceText(m.name);
+    c[6].textContent = m.seen; if (m.online) c[6].style.color = "var(--tech)";
+  });
+  rosterList.empty.textContent = "Nobody matches.";
+  rosterList.footer.textContent = `${db.roster.length} members  ·  ${db.roster.filter(m => m.online).length} online` + rosterList.pageText();
+}
+function rosterDetail(k) {
+  const m = db.roster.find(x => x.key === k), p = PR.get(k);
+  if (!m && !p) { rosterView("main"); return; }
+  tabState.rCurrent = k;
+  $("pName").textContent = m ? m.name : p.name;
+  $("pMeta").textContent = m ? [m.rank, `Level ${m.level} ${m.cls}`, m.online ? "Online" + (m.zone ? " in " + m.zone : "") : "Last seen " + m.seen].join("  ·  ") : "Not in the guild roster";
+  const field = (l, v) => v ? `<div style="margin-bottom:12px"><span class="tech">${l}</span>&nbsp; ${esc(v)}</div>` : "";
+  let html = "";
+  if (p) {
+    html += field("Role", p.role ? ROLE_LABEL[p.role] : "") + field("Spec", p.spec);
+    if (p.main) html += field("Alt of", p.main);
+    const alts = PR.altsOf(p.main || p.name);
+    if (!p.main && alts.length) html += field("Alts", alts.join(", "));
+    html += field("Available", p.availability) + field("Professions", PR.profsText(p)) + field("About", p.about);
+  }
+  const [att, tot] = EV.attendanceFor(m ? m.name : p.name);
+  if (tot) html += field("Attendance", `${att} of ${tot} events in the last 60 days (${Math.round(att / tot * 100)}%), alts included`);
+  const loot = LOOT.forPlayer(m ? m.name : p.name);
+  if (loot.length) html += `<div style="margin-bottom:12px"><span class="tech">Loot</span>&nbsp; ${loot.length} item(s) in the last 90 days, alts included: ${loot.slice(0, 4).map(itemHtml).join(", ")}${loot.length > 4 ? ", ..." : ""}</div>`;
+  const rec = amOfficer() && RC.get(k);
+  if (rec) html += field("Recruitment", RC.statusText(rec) + " (officers only, see the Recruitment tab)");
+  if (p) html += `<div class="muted">Profile updated ${fmtDate(p.updated)}</div>`;
+  else html += '<div class="muted">No profile yet. Profiles appear once a member logs in with the addon.</div>';
+  $("pBody").innerHTML = html;
+  const isMe = k === MEK;
+  $("pWhisper").style.display = $("pInvite").style.display = isMe ? "none" : "";
+  $("pEdit").style.display = isMe ? "" : "none";
+  setView("roster", "detail");
+}
+let pfRole = "";
+function rosterForm() {
+  const p = PR.get(ME) || {};
+  $("pfMain").value = p.main || ""; pfRole = p.role || ""; $("pfRole").textContent = ROLE_LABEL[pfRole];
+  $("pfSpec").value = p.spec || ""; $("pfAvail").value = p.availability || ""; $("pfAbout").value = p.about || "";
+  $("pfProfs").textContent = PR.profsText(p) || "None found yet"; $("pfError").textContent = "";
+  setView("roster", "form");
+}
+$("rSearch").oninput = () => { rosterList.offset = 0; rosterView("main"); };
+$("rRole").onclick = () => { rRole = nextIn(ROLE_FILTERS, rRole); rosterList.offset = 0; rosterView("main"); };
+makeToggle($("rOnline"), () => { rosterList.offset = 0; rosterView("main"); });
+$("rMine").onclick = $("pEdit").onclick = rosterForm;
+$("pBack").onclick = () => rosterView("main");
+$("pWhisper").onclick = () => { const n = $("pName").textContent; $("chatInput").value = `/w ${n} `; $("chatInput").focus(); };
+$("pInvite").onclick = () => chat(`You have invited ${esc($("pName").textContent)} to join your group.`, "c-system");
+$("pfRole").onclick = () => { pfRole = nextIn(ROLES, pfRole); $("pfRole").textContent = ROLE_LABEL[pfRole]; };
+$("pfCancel").onclick = () => rosterView("main");
+$("pfSave").onclick = () => {
+  let main = pretty($("pfMain").value);
+  if (main && !db.roster.some(m => m.key === key(main))) { $("pfError").textContent = main + " isn't in the guild roster."; return; }
+  if (key(main) === MEK) main = "";
+  const p = db.profiles[MEK] = { ...(db.profiles[MEK] || { owner: MEK, name: ME, profs: [] }), main, role: pfRole,
+    spec: $("pfSpec").value.trim(), availability: $("pfAvail").value.trim(), about: $("pfAbout").value.trim() };
+  touch(p); rosterDetail(MEK);
+};
+
+// ============ BLACKLIST tab ============
+const BL_FILTERS = ["current", "active", "review", "cleared", "all"];
+const BL_FILTER_LABEL = { current: "Showing: current", active: "Showing: blacklisted", review: "Showing: reported", cleared: "Showing: cleared", all: "Showing: everyone" };
+let blFilter = "current", formSev = "watch";
+const blList = pagedList($("blList"), { rows: 15,
+  columns: [["Name", 8, 130], ["Offences", 146, 226, true], ["Severity", 380, 110], ["Status", 498, 86], ["Reports", 590, 60, true]],
+  onClick: it => blDetail(it.k), onScroll: () => blView("list") });
+blList.empty.textContent = "Nobody matches. Report a player with the button above, or target them and type /tln add.";
+function blMatches(e, q) {
+  if (!q) return true;
+  const has = s => s && s.toLowerCase().includes(q);
+  return has(e.name) || has(e.guild) || has(e.class) || Object.keys(e.reasons).some(k => has(OFF_LABEL[k])) || e.reports.some(r => has(r.text) || has(r.by));
+}
+function blView(v) {
+  setView("blacklist", v);
+  if (v !== "list") return;
+  $("bFilter").textContent = BL_FILTER_LABEL[blFilter];
+  const q = $("bSearch").value.toLowerCase();
+  const items = live(db.blacklist).filter(([, e]) => (blFilter === "all" || (blFilter === "current" && e.status !== "cleared") || e.status === blFilter) && blMatches(e, q))
+    .map(([k, e]) => ({ k, e }))
+    .sort((a, b) => (STATUS_ORDER[a.e.status] - STATUS_ORDER[b.e.status]) || (SEV_RANK[b.e.severity] - SEV_RANK[a.e.severity]) || (a.k < b.k ? -1 : 1));
+  blList.setItems(items, (c, { e }) => {
+    c[0].textContent = e.name; c[1].textContent = BL.reasonsText(e.reasons); c[2].innerHTML = SEV_ICON[e.severity] + SEV_LABEL[e.severity];
+    c[3].textContent = STATUS_LABEL[e.status]; c[3].style.color = e.status === "review" ? "var(--tech)" : e.status === "cleared" ? "var(--muted)" : "#fff";
+    c[4].textContent = e.reports.length;
+  });
+  const [t, r] = BL.counts();
+  blList.footer.textContent = `${t} on the list  ·  ${r} awaiting officer review` + blList.pageText();
+}
+function blDetail(k) {
+  const e = db.blacklist[k];
+  if (!e || e.deleted) { blView("list"); return; }
+  tabState.blCurrent = k;
+  $("dName").textContent = e.name; $("dStatus").textContent = STATUS_LABEL[e.status];
+  $("dMeta").textContent = [e.class, e.guild ? `<${e.guild}>` : "No guild recorded", `First reported by ${e.addedBy} on ${fmtDate(e.added)}`].filter(Boolean).join("  ·  ");
+  $("dOff").innerHTML = '<span class="tech">Offences:</span> ' + esc(BL.reasonsText(e.reasons));
+  $("dSev").innerHTML = '<span class="tech">Severity:</span> ' + SEV_ICON[e.severity] + SEV_LABEL[e.severity] + '&nbsp;&nbsp; <span class="tech">Last change:</span> ' + esc(e.updatedBy) + ", " + fmtDate(e.updated);
+  $("dReports").innerHTML = [...e.reports].reverse().map(r => `<div style="margin-bottom:14px"><span class="tech">${fmtDate(r.at)}</span>  ·  ${esc(r.by)}  ·  ${esc(BL.reasonsText(BL.parse(r.r)))}<br>${esc(r.text)}</div>`).join("") || "No reports yet.";
+  const officer = amOfficer();
+  $("dOfficer").style.display = officer ? "" : "none"; $("dMemberNote").style.display = officer ? "none" : "";
+  const btns = [`<button class="btn" data-a="sev" style="width:170px">Severity: ${SEV_LABEL[e.severity]}</button>`];
+  if (e.status !== "active") btns.push('<button class="btn" data-a="confirm" style="width:130px">Confirm blacklist</button>');
+  if (e.status !== "cleared") btns.push('<button class="btn" data-a="clear" style="width:70px">Clear</button>');
+  btns.push('<button class="btn" data-a="remove" style="width:80px">Remove</button>');
+  $("dOfficer").innerHTML = btns.join("");
+  let x = 0; [...$("dOfficer").children].forEach(b => { b.style.left = x + "px"; b.style.bottom = "0"; x += parseInt(b.style.width) + 8; });
+  setView("blacklist", "detail");
+}
+$("dOfficer").onclick = ev => {
+  const a = ev.target.dataset.a, k = tabState.blCurrent, e = db.blacklist[k];
+  if (!a || !e || !officerOnly()) return;
+  if (a === "sev") { e.severity = nextIn(SEVS, e.severity); touch(e); }
+  if (a === "confirm") { e.status = "active"; touch(e); }
+  if (a === "clear") { e.status = "cleared"; touch(e); }
+  if (a === "remove") confirmPopup(`Remove ${esc(e.name)} from The Lord Nelson blacklist for everyone?`, () => { e.deleted = true; touch(e); print(TAG + esc(e.name) + " has been removed from the blacklist."); blView("list"); });
+};
+const reasonToggles = {};
+OFFENCES.forEach(([k, label], i) => {
+  const t = document.createElement("div"); t.className = "tog";
+  t.style.left = ((i % 4) * 165) + "px"; t.style.top = (108 + Math.floor(i / 4) * 26) + "px";
+  t.innerHTML = '<div class="box"><i></i></div>' + esc(label); makeToggle(t);
+  reasonToggles[k] = t; $("fReasons").appendChild(t);
+});
+const targetInfo = () => { const u = tabState.target && UNITS.find(u => u.name === tabState.target); return u ? [u.name, u.cls, u.guild] : [null]; };
+function blForm(name) {
+  let cls, guild;
+  if (!name) [name, cls, guild] = targetInfo();
+  const ex = name && BL.find(name);
+  $("fName").value = name ? pretty(name) : ""; $("fClass").value = cls || (ex && ex.class) || ""; $("fGuild").value = guild || (ex && ex.guild) || "";
+  $("fWhere").value = ZONE; $("fText").value = ""; $("fError").textContent = "";
+  Object.values(reasonToggles).forEach(t => t.classList.remove("on"));
+  $("fTitle").textContent = ex ? "Add a report on " + ex.name : "Report a player";
+  formSev = ex ? ex.severity : "watch"; $("fSev").textContent = SEV_LABEL[formSev];
+  $("fSev").style.display = $("fSevLbl").style.display = amOfficer() ? "" : "none";
+  setView("blacklist", "form");
+  if (!$("fName").value) $("fName").focus();
+}
+$("bSearch").oninput = () => { blList.offset = 0; blView("list"); };
+$("bFilter").onclick = () => { blFilter = nextIn(BL_FILTERS, blFilter); blList.offset = 0; blView("list"); };
+$("bAdd").onclick = () => blForm();
+$("dBack").onclick = () => blView("list");
+$("dAdd").onclick = () => blForm(db.blacklist[tabState.blCurrent].name);
+$("dWarn").onclick = () => {
+  const e = db.blacklist[tabState.blCurrent];
+  if (!inGroup) { print(TAG + "You're not in a group."); return; }
+  chat(`[Party] [${ME}]: Heads up: ${esc(e.name)} is on The Lord Nelson blacklist (${SEV_LABEL[e.severity]} - ${esc(BL.reasonsText(e.reasons))}).`, "c-party");
+};
+$("fTarget").onclick = () => { const [n, c, g] = targetInfo(); if (!n) { $("fError").textContent = "Target a player first."; return; }
+  $("fName").value = n; $("fClass").value = c; $("fGuild").value = g; $("fError").textContent = ""; };
+$("fSev").onclick = () => { formSev = nextIn(SEVS, formSev); $("fSev").textContent = SEV_LABEL[formSev]; };
+$("fCancel").onclick = () => blView("list");
+$("fSubmit").onclick = () => {
+  const reasons = {}; for (const [k, t] of Object.entries(reasonToggles)) if (t.classList.contains("on")) reasons[k] = true;
+  const [e, k] = blSubmit({ name: $("fName").value, class: $("fClass").value, guild: $("fGuild").value, reasons, where: $("fWhere").value, text: $("fText").value, severity: formSev });
+  if (!e) { $("fError").textContent = k; return; }
+  print(TAG + "Report on " + esc(e.name) + " saved and shared with the guild.");
+  blDetail(k);
+};
+
+// ============ SETTINGS ============
+function renderSettings() {
+  let y = 0, html = "";
+  const section = t => { html += `<div class="abs tech" style="left:0;top:${y}px;font-size:13px">${t}</div>`; y += 24; };
+  const toggles = list => list.forEach(([k, l]) => { html += `<div class="tog${db.settings[k] ? " on" : ""}" data-k="${k}" style="left:0;top:${y}px"><div class="box"><i></i></div>${esc(l)}</div>`; y += 26; });
+  section("General"); toggles(GENERAL_SETTINGS); y += 10;
+  section("Blacklist warnings"); toggles(BL_SETTINGS); y += 10;
+  if (amOfficer()) {
+    section("Loot (officers)"); toggles([["lootCapture", "Collect good drops while I'm in a group, so I can record them"]]);
+    html += `<button class="btn" id="sQuality" style="left:24px;top:${y}px;width:200px">Collect: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 36;
+  }
+  html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.3.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
+  $("sBody").innerHTML = html;
+  $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
+  if ($("sQuality")) $("sQuality").onclick = () => { db.settings.lootQuality = nextIn([3, 4, 5], db.settings.lootQuality); save(); renderSettings(); };
+}
+
+// ============ Popups ============
+function confirmPopup(html, onYes) {
+  const p = $("popup");
+  p.innerHTML = `${html}<br><button class="wow-btn" id="pYes">Yes</button><button class="wow-btn" id="pNo">No</button>`;
+  p.style.display = "block";
+  $("pYes").onclick = () => { p.style.display = "none"; onYes(); };
+  $("pNo").onclick = () => p.style.display = "none";
+}
+
+// ============ Window chrome ============
+$("tlnClose").onclick = () => tln.classList.remove("open");
+$("compartment").onclick = toggleWindow;
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) tln.classList.remove("open"); });
+function placeWindow() { const p = db.pos || { x: 230, y: 70 }; tln.style.left = p.x + "px"; tln.style.top = p.y + "px"; }
+$("tlnDrag").addEventListener("mousedown", ev => {
+  const sx = ev.clientX, sy = ev.clientY, ox = tln.offsetLeft, oy = tln.offsetTop;
+  const move = m => { tln.style.left = Math.max(0, Math.min(1280 - 820, ox + (m.clientX - sx) / scale)) + "px"; tln.style.top = Math.max(0, Math.min(720 - 560, oy + (m.clientY - sy) / scale)) + "px"; };
+  const up = () => { db.pos = { x: tln.offsetLeft, y: tln.offsetTop }; save(); removeEventListener("mousemove", move); removeEventListener("mouseup", up); };
+  addEventListener("mousemove", move); addEventListener("mouseup", up);
+});
+
+// ============ World ============
+UNITS.forEach(u => {
+  const d = document.createElement("div");
+  d.className = "unit " + (u.hostile ? "" : "friendly"); d.style.left = u.x + "px"; d.style.top = u.y + "px";
+  d.innerHTML = `<div class="plate">${esc(u.name)}</div><div class="bar"></div><div class="body"></div>`;
+  d.onmouseenter = () => showTooltip(u); d.onmouseleave = () => $("tooltip").style.display = "none";
+  d.onclick = () => { document.querySelectorAll(".unit").forEach(x => x.classList.remove("targeted")); d.classList.add("targeted");
+    tabState.target = u.name; $("targetFrame").style.display = "block"; $("targetFrame").querySelector(".tname").textContent = u.name; alertPlayer(u.name, "is your target"); };
+  u.el = d; $("units").appendChild(d);
+});
+function showTooltip(u) {
+  let html = `<div class="n" style="color:${u.hostile ? "#ff4040" : "#fff"}">${esc(u.name)}</div>` + (u.guild ? `<div style="color:#40ff40">&lt;${esc(u.guild)}&gt;</div>` : "") + `<div>Level ${u.level} ${esc(u.cls)} (Player)</div>`;
+  const e = BL.find(u.name);
+  if (db.settings.tooltip && e && e.status !== "cleared")
+    html += `<div class="gap"></div><div class="c-tech">${SEV_ICON[e.severity]}${e.status === "review" ? "Reported to The Lord Nelson" : "The Lord Nelson blacklist"}: ${SEV_LABEL[e.severity]}</div><div>${esc(BL.reasonsText(e.reasons))}</div>`;
+  $("tooltip").innerHTML = html; $("tooltip").style.display = "block";
+}
+let spawned = false, inGroup = false;
+$("spawnBtn").onclick = () => {
+  spawned = !spawned; UNITS.forEach(u => u.el.classList.toggle("show", spawned));
+  $("spawnBtn").textContent = spawned ? "Players walk out of view" : "Players walk into view";
+  if (spawned && db.settings.nameplates) UNITS.forEach((u, i) => setTimeout(() => alertPlayer(u.name, "is nearby"), 300 + i * 250));
+  if (!spawned) { tabState.target = null; $("targetFrame").style.display = "none"; $("tooltip").style.display = "none"; }
+};
+
+// ============ Simulations ============
+const chatTag = n => { const e = BL.find(n); return db.settings.chatTag && e && e.status !== "cleared" ? SEV_ICON[e.severity] + '<span class="c-tech">[Blacklist]</span> ' : ""; };
+function fillSimPlayers() {
+  const sel = $("simPlayer"), cur = sel.value;
+  sel.innerHTML = live(db.blacklist).map(([, e]) => e.name).sort().map(n => `<option>${esc(n)}</option>`).join("") + "<option>Friendlybob (not listed)</option>";
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+document.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => {
+  const name = $("simPlayer").value.replace(" (not listed)", ""), kind = b.dataset.sim;
+  if (kind === "group") { inGroup = true; chat(`${esc(name)} joins the party.`, "c-system"); alertPlayer(name, "is in your group", true); }
+  if (kind === "whisper") { chat(`${chatTag(name)}[${esc(name)}] whispers: hey, want to buy some gold? cheap`, "c-whisper"); alertPlayer(name, "is whispering you"); }
+  if (kind === "trade") { chat(`${esc(name)} wants to trade with you.`, "c-system"); alertPlayer(name, "wants to trade with you", true); }
+  if (kind === "duel") { chat(`${esc(name)} has challenged you to a duel.`, "c-system"); alertPlayer(name, "challenged you to a duel", true); }
+  if (kind === "say") chat(`${chatTag(name)}[${esc(name)}] says: anyone want to group for the Deadmines?`);
+  if (kind === "invite") {
+    const e = BL.find(name);
+    if (BL.flagged(e) && db.settings.autoDecline) { print(TAG + "Declined a group invite from " + esc(e.name) + ". " + esc(BL.describe(e))); return; }
+    showInvite(name);
+    alertPlayer(name, "invited you to a group", true);
+  }
+});
+function showInvite(name) {
+  const p = $("popup");
+  p.innerHTML = `${esc(name)} invites you to a group.<br><button class="wow-btn" id="iYes">Accept</button><button class="wow-btn" id="iNo">Decline</button>`;
+  p.style.display = "block";
+  $("iYes").onclick = () => { p.style.display = "none"; inGroup = true; if (!group.some(g => key(g) === key(name))) group.push(name); chat(`You join ${esc(name)}'s party.`, "c-system"); };
+  $("iNo").onclick = () => p.style.display = "none";
+}
+const SIM_GROUPS = [
+  ["Duckworth", "Stratholme, live side", "dungeon", { tank: true, healer: true }, "Have the key"],
+  ["Codrington", "Arathi Basin", "pvp", {}, "Premade, any class"],
+  ["Fremantle", "Stranglethorn quests", "quest", {}, "Doing the page collection"],
+  ["Emmaham", "Zul'Farrak", "dungeon", { dps: true }, "Tank and healer ready"],
+  ["Victorybell", "Uldaman", "dungeon", { healer: true }, "Need a healer, then we go"],
+];
+$("simGroupPost").onclick = () => {
+  const [name, activity, kind, need, note] = SIM_GROUPS[Math.floor(Math.random() * SIM_GROUPS.length)];
+  const m = db.roster.find(x => x.name === name), k = key(name), was = GF.isOpen(db.groups[k]);
+  db.groups[k] = { owner: k, name, activity, kind, need, note, level: m.level, cls: m.cls, size: 1 + Math.floor(Math.random() * 3),
+    expires: now() + 3600, updated: now(), updatedBy: name };
+  save();
+  const needs = GF.needsText(db.groups[k]);
+  if (!was && db.settings.groupAlerts) print(TAG + `<span style="color:#fff">${esc(name)}</span> is looking for people: <span class="c-tech">${esc(activity)}</span>${needs !== "Anyone" ? ` (needs ${needs.toLowerCase()})` : ""}. Type <span class="c-tech">/tln groups</span> to see it.`);
+  else if (!was) print("(Demo) " + esc(name) + " posted a group. You weren't told because that's turned off in Settings.");
+  refresh();
+};
+$("simJoin").onclick = () => {
+  const mine = GF.mine();
+  if (!mine) { print("(Demo) Post a group first: open the Group finder tab and use Post a group, or type /tln lfg Deadmines."); return; }
+  const cands = db.roster.filter(m => m.online && m.key !== MEK && !group.some(g => key(g) === m.key));
+  const m = cands[Math.floor(Math.random() * cands.length)] || db.roster.find(x => x.key !== MEK);
+  const p = PR.get(m.name), role = p && p.role ? ROLE_ONE[p.role].toLowerCase() : "";
+  const about = ` (level ${m.level} ${m.cls}${role ? ", " + role : ""})`;
+  print(TAG + `${esc(m.name)}${about} would like to join your group for ${esc(mine.activity)}.`); beep();
+  confirmPopup(`${esc(m.name)}${about} would like to join your group for ${esc(mine.activity)}. Invite them?`, () => {
+    chat(`You have invited ${esc(m.name)} to join your group.`, "c-system");
+    setTimeout(() => { group.push(m.name); inGroup = true; chat(`${esc(m.name)} joins the party.`, "c-system"); }, 1500);
+  });
+};
+const SIM_DROPS = [["Lucifron", "Choker of Enlightenment"], ["Magmadar", "Earthshaker"], ["Garr", "Brutality Blade"],
+  ["Baron Geddon", "Talisman of Ephemeral Power"], ["Ragnaros", "Onslaught Girdle"], ["Golemagg the Incinerator", "Robe of Volatile Power"],
+  ["Ragnaros", "Eye of Sulfuras"]];
+$("simBoss").onclick = () => {
+  if (!group.length) {
+    group = db.roster.filter(m => m.online && m.key !== MEK).map(m => m.name); inGroup = true;
+    print(`(Demo) You join a Molten Core raid with ${group.length} guildies.`);
+  }
+  const [boss, item] = SIM_DROPS[Math.floor(Math.random() * SIM_DROPS.length)];
+  const who = Math.random() < 0.2 ? ME : group[Math.floor(Math.random() * group.length)];
+  chat(`${esc(boss)} has been defeated.`, "c-system");
+  chat(who === ME ? `You receive loot: ${itemHtml({ item, q: itemQ(item) })}.` : `${esc(who)} receives loot: ${itemHtml({ item, q: itemQ(item) })}.`, "c-loot");
+  if (!amOfficer()) { print("(Demo) Drops are only collected for officers. Switch to officer to see them in Loot."); return; }
+  if (!db.settings.lootCapture) { print("(Demo) Collecting drops is turned off in Settings."); return; }
+  if (itemQ(item) >= db.settings.lootQuality) lootAddPending(item, who, boss);
+};
+$("simCraftAsk").onclick = () => {
+  const mineList = PROF.lists().filter(r => r.owner === MEK).flatMap(r => r.ids);
+  const askers = db.roster.filter(m => m.key !== MEK);
+  const item = mineList[Math.floor(Math.random() * mineList.length)], m = askers[Math.floor(Math.random() * askers.length)];
+  const qty = Math.random() < 0.5 ? 1 : 2 + Math.floor(Math.random() * 8);
+  const id = "sim-" + now() + Math.floor(Math.random() * 999);
+  db.requests[id] = { owner: m.key, name: m.name, item, q: itemQ(item), qty, mats: Math.random() < 0.7, note: "", status: "open", crafter: "", crafterName: "",
+    created: now(), updated: now(), updatedBy: m.name };
+  save();
+  if (db.settings.craftAlerts) print(TAG + `${esc(m.name)} is asking for ${reqText(db.requests[id])}. You can make it. Open <span class="c-tech">Professions</span> to claim it.`);
+  else print(`(Demo) ${esc(m.name)} asked for ${esc(item)}. You weren't told because that's turned off in Settings.`);
+  refresh();
+};
+$("simCraftMade").onclick = () => {
+  const r = PROF.requests("open").find(x => x.owner === MEK && x.status === "open");
+  if (!r) { print("(Demo) Ask for something first: open Professions and use Ask for something."); return; }
+  const who = PROF.whoCanMake(r.item).filter(n => key(n) !== MEK);
+  const name = who[0] || "Collingwud";
+  const rec = db.requests[r.id];
+  rec.status = "claimed"; rec.crafter = key(name); rec.crafterName = name; rec.updated = now(); rec.updatedBy = name; save();
+  print(TAG + `${esc(name)} is making your ${reqText(rec)}.`); refresh();
+  setTimeout(() => {
+    if (rec.deleted || rec.status !== "claimed") return;
+    rec.status = "done"; rec.updated = now(); save();
+    print(TAG + `${esc(name)} has made your ${reqText(rec)}. Check your mail or ask them to trade.`);
+    raidWarning(`<span class="c-tech">${esc(name)}</span> has made your ${esc(rec.item)}`); beep(); refresh();
+  }, 3000);
+};
+const SIM_RECRUITS = [
+  ["Pasley", 60, "Druid", "Restoration", "Guild recruitment forum", "Looking for a relaxed raiding guild. Available Thursdays and Sundays."],
+  ["Fairfax", 54, "Paladin", "Retribution", "Friend of Pellew", "Levelling with Pellew. Wants to join the Deadmines runs."],
+  ["Berkeley", 60, "Warlock", "Affliction", "Trade chat", "Has their own Molten Core attunement. Asked about raid times."],
+  ["Hallowell", 60, "Shaman", "Enhancement", "Met in Tarren Mill PvP", "Helped us take the hill back. Keen on world PvP."],
+];
+$("simApply").onclick = () => {
+  const next = SIM_RECRUITS.find(([n]) => !RC.get(n));
+  if (!next) { print("(Demo) Every demo applicant has already applied. Reset demo data for more."); return; }
+  const [name, level, cls, spec, source, notes] = next;
+  db.recruits[name.toLowerCase()] = { name, level, class: cls, spec, source, status: "applied", trialStart: null, notes, author: "Collingwud",
+    added: now(), updated: now(), updatedBy: "Collingwud" };
+  save();
+  if (amOfficer()) print(`(Demo) Collingwud added ${esc(name)} (level ${level} ${esc(cls)}) to <span class="c-tech">Recruitment</span>.`);
+  else print("(Demo) An officer added an applicant. Members never receive recruitment, so switch to officer to see it.");
+  refresh();
+};
+$("simVote").onclick = () => {
+  const list = live(db.recruits).filter(([, r]) => !RC.finished(r));
+  if (!list.length) { print("(Demo) Nobody is waiting on a decision. Try Someone applies to the guild first."); return; }
+  const [k, r] = list[Math.floor(Math.random() * list.length)];
+  const officer = Math.random() < 0.5 ? "Hardyy" : "Collingwud", vote = Math.random() < 0.75 ? "yes" : "no";
+  db.votes[k + ":" + officer.toLowerCase()] = { owner: officer.toLowerCase(), name: officer, recruit: k, vote, updated: now(), updatedBy: officer };
+  save();
+  print(amOfficer() ? `(Demo) ${officer} voted ${vote} on ${esc(r.name)}.` : "(Demo) An officer voted on an applicant. Switch to officer to see it.");
+  refresh();
+};
+const SIM_ANNOUNCEMENTS = [
+  ["Molten Core this Thursday", "We're clearing Molten Core on Thursday. Bring fire resistance gear if you have it, and sign up with your role."],
+  ["Guild meeting on Sunday", "Short guild meeting at 7:30pm on Sunday before the raid. We'll go over loot and the new addon."],
+  ["Fishing contest results", "Congratulations to Pellew for the biggest catch this week!"],
+];
+$("simAnnounce").onclick = () => {
+  const [title, body] = SIM_ANNOUNCEMENTS[Math.floor(Math.random() * SIM_ANNOUNCEMENTS.length)];
+  const id = "sim-" + now() + Math.floor(Math.random() * 999);
+  db.announcements[id] = { title, body, pinned: false, author: "Collingwud", posted: now(), updated: now(), updatedBy: "Collingwud" };
+  save();
+  if (db.settings.loginAnnouncements) print(TAG + `New announcement: <span style="color:#fff">${esc(title)}</span>. Type <span class="c-tech">/tln</span> to read it.`);
+  refresh();
+};
+$("simOnline").onclick = () => {
+  const off = db.roster.filter(m => !m.online && m.key !== MEK);
+  if (!off.length) { print("Everyone's already online."); return; }
+  const m = off[Math.floor(Math.random() * off.length)];
+  m.online = true; m.seen = "Online"; save();
+  chat(`[${esc(m.name)}] has come online.`, "c-guild"); refresh();
+};
+const nextEvent = () => EV.upcoming().find(e => !e.cancelled);
+$("simSignup").onclick = () => {
+  const e = nextEvent();
+  if (!e) { print("There are no upcoming events. Create one first."); return; }
+  const free = db.roster.filter(m => m.key !== MEK && !db.signups[e.id + ":" + m.key]);
+  if (!free.length) { print("Everyone in the roster has already replied to " + esc(e.title) + "."); return; }
+  const m = free[Math.floor(Math.random() * free.length)], p = PR.get(m.key);
+  const status = Math.random() < 0.7 ? "accept" : Math.random() < 0.6 ? "tentative" : "decline";
+  db.signups[e.id + ":" + m.key] = { owner: m.key, name: m.name, event: e.id, start: e.start, status, role: (p && p.role) || "dps", note: "", updated: now(), updatedBy: m.name };
+  save(); refresh();
+  print(`(Demo) ${esc(m.name)} replied to ${esc(e.title)}: ${SU_LABEL[status]}.`);
+};
+$("simRemind").onclick = () => {
+  const e = nextEvent();
+  if (!e) { print("There are no upcoming events. Create one first."); return; }
+  e.start = now() + 600; delete (db.reminded || {})[e.id]; save(); refresh();
+  const mine = EV.mine(e.id);
+  if (!mine || mine.status === "decline") print(`(Demo) Moved ${esc(e.title)} to 10 minutes from now. Reminders only go to people who replied Coming or Maybe, so reply first to see one.`);
+  evCheck();
+};
+$("simStart").onclick = () => {
+  const e = nextEvent();
+  if (!e) { print("There are no upcoming events. Create one first."); return; }
+  e.start = now() - 1200; if (db.reminded) delete db.reminded["prompt:" + e.id];
+  group = EV.signups(e.id).filter(s => s.status === "accept" && s.owner !== MEK).map(s => s.name);
+  inGroup = group.length > 0; save(); refresh();
+  print(`(Demo) ${esc(e.title)} started 20 minutes ago. You're in a group with ${group.length} people who said they're coming.`);
+  if (!amOfficer()) print("(Demo) Switch to Officer view to see the attendance prompt.");
+  evCheck();
+};
+
+// ============ Slash commands ============
+function printEntry(e) {
+  print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(e.name) + "</span> - " + STATUS_LABEL[e.status] + ", " + esc(BL.describe(e)));
+  const last = e.reports[e.reports.length - 1];
+  if (last) print(`&nbsp;&nbsp;&nbsp;${e.reports.length} report(s). Latest by ${esc(last.by)} on ${fmtDate(last.at)}: ${esc(last.text)}`);
+}
+$("chatInput").addEventListener("keydown", ev => {
+  if (ev.key !== "Enter") return;
+  const input = ev.target.value.trim(); ev.target.value = ""; ev.target.blur();
+  if (!input) return;
+  if (!input.startsWith("/")) { chat(`[${ME}] says: ${esc(input)}`); return; }
+  const w = input.match(/^\/w\s+(\S+)\s+(.*)$/i);
+  if (w) { chat(`To [${esc(w[1])}]: ${esc(w[2])}`, "c-whisper"); return; }
+  const m = input.match(/^\/(\S+)\s*(\S*)/);
+  if (!m || m[1].toLowerCase() !== "tln") { print("Type '/help' for a listing of a few commands."); return; }
+  const cmd = m[2].toLowerCase(), arg = input.replace(/^\/tln\s*\S*\s*/i, "").trim();
+  if (cmd === "") toggleWindow();
+  else if (cmd === "add" || cmd === "report") showTab("blacklist", "form", arg || null);
+  else if (cmd === "check") {
+    const n = arg || tabState.target;
+    if (!n) return print(TAG + "Usage: /tln check &lt;name&gt;");
+    const e = BL.find(n); e ? printEntry(e) : print(TAG + esc(pretty(n)) + " isn't on the blacklist.");
+  } else if (cmd === "list") {
+    const l = live(db.blacklist).map(([, e]) => e).filter(e => e.status !== "cleared"); l.forEach(printEntry);
+    if (!l.length) print(TAG + "Nobody is on the blacklist.");
+  } else if (cmd === "groups") {
+    const l = GF.list();
+    if (!l.length) print(TAG + "Nobody's looking for a group right now. Post one with /tln lfg &lt;what you're doing&gt;.");
+    l.forEach(r => print(TAG + `<span style="color:#fff">${esc(r.name)}</span>: ${esc(r.activity)}  ·  needs ${GF.needsText(r).toLowerCase()}${r.note ? "  ·  " + esc(r.note) : ""}  ·  ${GF.timeLeft(r)}`));
+  } else if (cmd === "lfg") {
+    if (!arg) { const r = GF.mine(); print(TAG + (r ? `Your post: ${esc(r.activity)}, ${GF.timeLeft(r)}. Type /tln lfg off to close it.` : "Usage: /tln lfg Deadmines, need a healer")); }
+    else if (arg.toLowerCase() === "off") print(TAG + (GF.mine() && GF.close() ? "Your group post is closed." : "You don't have a group posted."));
+    else { const [r, err] = GF.post({ activity: arg, kind: "other", minutes: 60 }); print(TAG + (r ? `Posted: ${esc(r.activity)}. Guildies can ask to join for the next hour.` : err)); }
+  } else if (cmd === "loot") {
+    if (!arg) showTab("loot");
+    else {
+      const l = LOOT.forPlayer(arg);
+      if (!l.length) print(TAG + `${esc(pretty(arg))} hasn't had any recorded loot in the last 90 days.`);
+      else {
+        print(TAG + `${esc(pretty(arg))}: ${l.length} item(s) in the last 90 days, alts included`);
+        l.slice(0, 8).forEach(r => print(`&nbsp;&nbsp;${fmtDate(r.at)}&nbsp; ${itemHtml(r)}&nbsp; ${esc(r.player)}${r.source ? "  ·  " + esc(r.source) : ""}`));
+      }
+    }
+  } else if (cmd === "craft" || cmd === "recipe") {
+    if (arg.length < 2) { print(TAG + "Usage: /tln craft &lt;part of a recipe name&gt;"); return; }
+    const found = PROF.search(arg);
+    if (!found.length) print(TAG + `Nobody in the guild has shared a recipe matching "${esc(arg)}". Members share recipes by opening their profession window.`);
+    found.slice(0, 10).forEach(f => print(TAG + `<span class="c-tech">${esc(f.name)}</span> (${esc(f.prof)}): ${f.crafters.map(esc).join(", ")}`));
+    if (found.length > 10) print(TAG + `...and ${found.length - 10} more. Search in the Professions tab to see them all.`);
+  } else if (cmd === "recruit") {
+    if (!amOfficer()) print(TAG + "Recruitment is for officers.");
+    else if (arg && RC.get(arg)) showTab("recruitment", "detail", key(arg));
+    else if (arg) showTab("recruitment", "form", arg);
+    else showTab("recruitment");
+  } else if (cmd === "events") {
+    const l = EV.upcoming().slice(0, 5);
+    if (!l.length) print(TAG + "No upcoming events.");
+    l.forEach(e => { const mine = EV.mine(e.id);
+      print(TAG + `<span style="color:#fff">${esc(e.title)}</span> - ${fmtWhen(e.start)}${e.cancelled ? " (cancelled)" : ", " + EV.summaryText(e.id) + (mine ? ". You: " + SU_LABEL[mine.status] : ". You haven't replied")}`); });
+  } else if (cmd === "sync") $("rail").querySelector("button").click();
+  else if (cmd === "officerrank") {
+    const n = Number(arg);
+    if (arg !== "" && Number.isInteger(n) && n >= 0 && n <= 9) { db.settings.officerRank = n; save(); print(TAG + `Guild ranks 0 to ${n} now count as officers.`); }
+    else print(TAG + `Officer rank is ${db.settings.officerRank}. Usage: /tln officerrank &lt;0-9&gt;`);
+  } else {
+    print(TAG + "commands");
+    [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
+     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"],
+     ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look someone up on the blacklist"],
+     ["/tln list", "list everyone currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
+     ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
+     ["/tln loot [name]", "open the loot history, or list what someone has had recently"],
+     ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
+  }
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Enter" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { ev.preventDefault(); $("chatInput").focus(); } });
+
+// ============ Control panel ============
+function setRole(role) {
+  db.role = role; save();
+  toggleEl($("roleOfficer"), role === "officer"); toggleEl($("roleMember"), role === "member");
+  if (tln.classList.contains("open")) showTab(tabState.current); // showTab moves members off Recruitment
+  updateRail();
+}
+$("roleOfficer").onclick = () => setRole("officer");
+$("roleMember").onclick = () => setRole("member");
+$("resetBtn").onclick = () => { db = seed(); save(); placeWindow(); fillSimPlayers(); setRole(db.role); showTab("home"); print(TAG + "Demo data reset."); };
+
+// ============ Scale to fit ============
+let scale = 1;
+function fit() { scale = Math.min(1, document.querySelector(".stage-wrap").clientWidth / 1280); $("screen").style.transform = `scale(${scale})`; $("sizer").style.height = (720 * scale) + "px"; }
+addEventListener("resize", fit);
+
+// ============ Start ============
+fit(); buildRail(); placeWindow(); fillSimPlayers(); setRole(db.role);
+print(TAG + 'Loaded. Type <span class="c-tech">/tln</span> to open the guild window.');
+const unreadAtLogin = AN.unreadCount();
+if (unreadAtLogin && db.settings.loginAnnouncements) print(TAG + `${unreadAtLogin} unread announcement(s). Type <span class="c-tech">/tln</span> to read them.`);
+// demo/index.html#roster opens straight on a tab
+const startTab = location.hash.slice(1);
+showTab(TABS.some(t => t.key === startTab) ? startTab : "home");
+</script>
+</body>
+</html>

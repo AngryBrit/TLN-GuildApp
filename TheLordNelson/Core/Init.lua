@@ -1,0 +1,282 @@
+-- The Lord Nelson – guild addon
+-- Init: namespace, settings, secret-value safety, names, guild roster and events.
+
+local ADDON, ns = ...
+
+local TLN = {}
+ns.TLN = TLN
+TheLordNelson = TLN
+
+TLN.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "2.3.0"
+TLN.GUILD = "The Lord Nelson"
+TLN.TAG = "|cff32a0b1The Lord Nelson:|r "
+TLN.TECH = "|cff32a0b1"
+
+TLN.DEFAULTS = {
+  -- blacklist
+  alerts = true, sound = true, nameplates = true, tooltip = true, chatTag = true,
+  alertReported = true, autoDecline = false,
+  -- general
+  loginAnnouncements = true, groupAlerts = true, craftAlerts = true,
+  -- loot (officers)
+  lootCapture = true, lootQuality = 4, -- 3 rare, 4 epic, 5 legendary
+  officerRank = 1, -- guild rank index 0 = Guild Master; ranks <= this count as officers
+}
+
+function TLN.Print(msg)
+  print(TLN.TAG .. msg)
+end
+
+---------------------------------------------------------------------------
+-- Modules
+---------------------------------------------------------------------------
+
+TLN.modules = {}
+
+function TLN.RegisterModule(name, mod)
+  mod.name = name
+  TLN.modules[#TLN.modules + 1] = mod
+  TLN[name] = mod
+  return mod
+end
+
+---------------------------------------------------------------------------
+-- Secret-value safety (the Midnight client hides some unit and chat data
+-- from addons in combat and instances; touching it raises errors)
+---------------------------------------------------------------------------
+
+local function IsSecret(v)
+  return issecretvalue ~= nil and issecretvalue(v) == true
+end
+TLN.IsSecret = IsSecret
+
+-- Calls fn safely and returns its results, or nil if it errored or the first result is secret.
+local function Safe(fn, ...)
+  if not fn then return nil end
+  local ok, a, b, c, d = pcall(fn, ...)
+  if not ok or IsSecret(a) then return nil end
+  return a, b, c, d
+end
+TLN.Safe = Safe
+
+function TLN.SafeUnitName(unit)
+  if not unit or IsSecret(unit) then return nil end
+  if not Safe(UnitExists, unit) then return nil end
+  if not Safe(UnitIsPlayer, unit) then return nil end
+  if Safe(UnitIsUnit, unit, "player") then return nil end
+  local name = Safe(UnitName, unit)
+  if type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT then return nil end
+  return name
+end
+
+---------------------------------------------------------------------------
+-- Names and text
+---------------------------------------------------------------------------
+
+-- Lower-cases ASCII and the common accented capitals (À–Þ) in UTF-8.
+local function Lower(s)
+  s = strlower(s)
+  return (s:gsub("\195([\128-\158])", function(c)
+    local b = c:byte()
+    if b == 151 then return nil end -- ×
+    return "\195" .. string.char(b + 32)
+  end))
+end
+TLN.Lower = Lower
+
+-- Lookup key for a character: name only (WoW Forever doesn't expose realms), lower case.
+function TLN.Key(name)
+  if type(name) ~= "string" or IsSecret(name) then return nil end
+  name = name:match("^%s*(.-)%s*$")
+  name = name:match("^([^%-]+)") or name
+  if name == "" then return nil end
+  return Lower(name)
+end
+
+-- Display form: realm stripped, first letter capitalised, no escape codes.
+function TLN.Pretty(name)
+  name = tostring(name or ""):gsub("|", "")
+  name = name:match("^%s*(.-)%s*$")
+  name = name:match("^([^%-]+)") or name
+  return (name:gsub("^%l", string.upper))
+end
+
+-- Single-line text with escape codes removed, trimmed and clipped.
+function TLN.Clean(s, max)
+  s = tostring(s or ""):gsub("|", ""):gsub("[\r\n\t]", " ")
+  s = s:match("^%s*(.-)%s*$")
+  return s:sub(1, max or 200)
+end
+
+-- Multi-line text: keeps line breaks, removes escape codes.
+function TLN.CleanBlock(s, max)
+  s = tostring(s or ""):gsub("|", ""):gsub("\r", ""):gsub("\t", " ")
+  s = s:match("^%s*(.-)%s*$")
+  return s:sub(1, max or 1000)
+end
+
+function TLN.Me()
+  return UnitName("player")
+end
+
+function TLN.MyKey()
+  return TLN.Key(TLN.Me())
+end
+
+function TLN.Invite(name)
+  local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+  if invite and name then pcall(invite, name) end
+end
+
+function TLN.FormatDate(t)
+  if not t or t == 0 then return "unknown date" end
+  return date("%d %b %Y", t)
+end
+
+function TLN.FormatDateTime(t)
+  if not t or t == 0 then return "unknown date" end
+  return date("%a %d %b, %H:%M", t)
+end
+
+---------------------------------------------------------------------------
+-- Guild roster and officer checks
+---------------------------------------------------------------------------
+
+local roster, rosterList = {}, {}
+TLN.rosterList = rosterList
+
+local function LastOnlineText(i, online)
+  if online then return "Online", 0 end
+  local y, m, d, h = Safe(GetGuildRosterLastOnline, i)
+  if not y then return "", 0 end
+  local hours = ((y or 0) * 365 + (m or 0) * 30 + (d or 0)) * 24 + (h or 0)
+  if (y or 0) > 0 then return y .. "y ago", hours end
+  if (m or 0) > 0 then return m .. "mo ago", hours end
+  if (d or 0) > 0 then return d .. "d ago", hours end
+  return (h and h > 0) and (h .. "h ago") or "Just now", hours
+end
+
+function TLN.UpdateRoster()
+  wipe(roster)
+  wipe(rosterList)
+  if not IsInGuild() then return end
+  for i = 1, GetNumGuildMembers() do
+    local name, rankName, rankIndex, level, classDisplay, zone, _, _, online, _, classFile = GetGuildRosterInfo(i)
+    local k = name and TLN.Key(name)
+    if k then
+      roster[k] = rankIndex
+      local seen, hours = LastOnlineText(i, online)
+      rosterList[#rosterList + 1] = {
+        key = k, name = TLN.Pretty(name), full = name, rank = rankName or "", rankIndex = rankIndex,
+        level = level or 0, class = classDisplay or "", classFile = classFile, zone = zone or "",
+        online = online and true or false, seen = seen, hours = hours,
+      }
+    end
+  end
+end
+
+function TLN.RosterLoaded()
+  return next(roster) ~= nil
+end
+
+-- Roster entry for a name (or nil if they're not in the guild).
+function TLN.RosterEntry(name)
+  local k = TLN.Key(name)
+  if not k then return nil end
+  for _, m in ipairs(rosterList) do
+    if m.key == k then return m end
+  end
+end
+
+function TLN.IsGuildMember(name)
+  local k = TLN.Key(name)
+  return k ~= nil and roster[k] ~= nil
+end
+
+function TLN.OnlineCount()
+  local n = 0
+  for _, m in ipairs(rosterList) do if m.online then n = n + 1 end end
+  return n
+end
+
+function TLN.IsOfficer(name)
+  local k = TLN.Key(name)
+  if not k then return false end
+  if k == TLN.MyKey() then
+    local _, _, rankIndex = GetGuildInfo("player")
+    return rankIndex ~= nil and rankIndex <= TLN_DB.settings.officerRank
+  end
+  local r = roster[k]
+  return r ~= nil and r <= TLN_DB.settings.officerRank
+end
+
+function TLN.IAmOfficer()
+  return TLN.IsOfficer(TLN.Me())
+end
+
+---------------------------------------------------------------------------
+-- Refresh the UI after data changes (debounced)
+---------------------------------------------------------------------------
+
+local refreshPending = false
+function TLN.Changed()
+  if refreshPending then return end
+  refreshPending = true
+  C_Timer.After(0.1, function()
+    refreshPending = false
+    if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
+  end)
+end
+
+---------------------------------------------------------------------------
+-- Events: modules subscribe with TLN.On(event, fn)
+---------------------------------------------------------------------------
+
+local frame = CreateFrame("Frame")
+local handlers = {}
+
+function TLN.On(event, fn)
+  if not handlers[event] then
+    handlers[event] = {}
+    frame:RegisterEvent(event)
+  end
+  local list = handlers[event]
+  list[#list + 1] = fn
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+  for _, fn in ipairs(handlers[event] or {}) do
+    local ok, err = pcall(fn, ...)
+    if not ok and geterrorhandler then geterrorhandler()(err) end
+  end
+end)
+
+TLN.On("ADDON_LOADED", function(name)
+  if name ~= ADDON then return end
+  TLN_DB = TLN_DB or {}
+  TLN_DB.data = TLN_DB.data or {}
+  TLN_DB.settings = TLN_DB.settings or {}
+  TLN_DB.seen = TLN_DB.seen or {}
+  TLN_DB.sync = TLN_DB.sync or { lastSync = 0 }
+  for k, v in pairs(TLN.DEFAULTS) do
+    if TLN_DB.settings[k] == nil then TLN_DB.settings[k] = v end
+  end
+  ns.Store.Init()
+  for _, mod in ipairs(TLN.modules) do
+    if mod.OnLoad then mod.OnLoad() end
+  end
+end)
+
+TLN.On("PLAYER_LOGIN", function()
+  ns.Sync.Init()
+  if IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
+  for _, mod in ipairs(TLN.modules) do
+    if mod.OnLogin then mod.OnLogin() end
+  end
+  TLN.Print("Loaded. Type " .. TLN.TECH .. "/tln|r to open the guild window.")
+end)
+
+TLN.On("GUILD_ROSTER_UPDATE", function()
+  TLN.UpdateRoster()
+  TLN.Changed()
+end)

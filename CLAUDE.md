@@ -1,0 +1,94 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+An **in-game** World of Warcraft addon for the WoW Forever guild The Lord Nelson. Not a website: it
+runs inside the game client. It has announcements, events with sign-ups and attendance, a group
+finder, loot history, a roster with profiles, a professions directory with crafting requests,
+officer-only recruitment, and a shared blacklist. Every player's copy syncs with the others over
+hidden addon messages; there's no server.
+
+WoW Forever runs the **Retail Midnight client, interface 16001**.
+
+Read [README.md](README.md) for the player's view, and [docs/how-it-works.md](docs/how-it-works.md)
+for the store, write rules and sync protocol.
+
+## Commands
+
+```powershell
+.\dev.ps1                       # open the browser demo (demo\index.html)
+.\dev.ps1 -Tab loot             # open the demo on one tab
+.\dev.ps1 -Test                 # npm test: Lua syntax, TOC, version check, logic tests in a Lua VM
+.\dev.ps1 -Build                # package dist\TheLordNelson-<ver>.zip
+.\dev.ps1 -Install -AddOnsPath '<game>\Interface\AddOns'   # copy into the game, then /reload
+
+.\release.ps1 -Version 2.4.0 -DryRun   # rehearse a release; writes and publishes nothing
+.\release.ps1 -Version 2.4.0           # cut it for real
+```
+
+## Layout
+
+- `TheLordNelson/Core/` - Init (namespace, settings, secret-value guards, names, roster), Serialize
+  (codec), Store (collections, write rules, merge, expiry), Sync (messages, catch-up), Slash.
+- `TheLordNelson/Modules/` - one file per feature; each registers its collections with
+  `Store.Register` and its commands with `TLN.AddCommand`.
+- `TheLordNelson/UI/` - Widgets, Window, and `Tabs/*.lua`, each registered with `UI.RegisterTab`.
+- `demo/index.html` - a self-contained JavaScript copy of the window for previewing. It mirrors the
+  Lua by hand; it doesn't run it.
+- `tests/` - `run.cjs` (runner), `stubs.lua` (WoW API fakes), `test_*.lua`.
+
+## Things that will bite you
+
+- **The TOC is the load list.** A Lua file not listed in `TheLordNelson.toc` never loads, silently.
+  The tests check every file is listed. Order matters: Core, then Modules, then UI.
+- **Secret values (Midnight).** In combat and instances, unit names, chat text and sometimes message
+  senders are secret; using them raises errors. Use `TLN.SafeUnitName`, `TLN.Safe` (pcall, up to 4
+  returns, nil if the first is secret) and `TLN.IsSecret`. Never compare or concatenate a value that
+  might be secret before checking.
+- **Never trust received data.** Every collection needs `sanitize` (types, length clamps) and a
+  write rule. Permission is checked by the receiver against its own roster. Live records must come
+  from their `updatedBy`; whispered catch-up records are relays and are checked against the claimed
+  author.
+- **Officer-only collections** (`channel = "OFFICER"`) are never sent to, kept by or answered for
+  non-officers. Keep it that way for anything new and sensitive.
+- **The protocol is the public contract.** Prefix `TLN2`, message kinds, wire codes and record
+  fields. Players update at different times, so renaming or repurposing any of them is a major
+  version. Adding a collection or optional field is minor.
+- **`Store.Delete` works on a copy** so a refused delete doesn't hide the record locally. Keep that.
+- **`onChange(id, rec, isNew, previous)`** gets the previous record; notifications compare the two.
+- **Names are keys without realms**: `TLN.Key(name)` lowercases and strips the realm. WoW Forever
+  doesn't expose realms reliably.
+- **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
+  stored as one comma-separated string to stay under the limit.
+- **Tests: call `RunTimers()` before `ClearSent()`.** Otherwise messages queued on a timer arrive
+  after the clear and break the next assertion.
+- **The UI can't be tested outside the game.** Check it in the demo, then in game. Use the demo's
+  `#tab` start and a headless browser screenshot for a quick layout check.
+- **Keep the demo in step.** When a module or tab changes, change the matching JavaScript in
+  `demo/index.html`. Bump its `localStorage` key (`tln-demo-vN`) when the seed data's shape changes.
+- **Version lives in four places**: `VERSION`, the TOC `## Version:`, the fallback in
+  `Core/Init.lua`, and the demo's Settings text. `release.ps1` stamps all of them and the tests fail
+  if they differ. Don't edit one by hand.
+
+## Conventions
+
+- **Versioning.** [VERSION](VERSION) is the source of truth. Record changes under `[Unreleased]` in
+  [CHANGELOG.md](CHANGELOG.md), and let `release.ps1` promote the heading.
+- **Wording players see**: plain English, UK spelling, sentence case, contractions, no jargon.
+  Prefer "You're not in a group" to error codes.
+- **Colours**: dark blue `#1D252C` and tech blue `#32A0B1`, with white text. Use the constants in
+  `UI/Widgets.lua`. Game colours (item quality, class) are fine where the game uses them. No logo in
+  the window.
+- **No real player data** in the repo: the demo and tests use made-up names.
+- **Permissions model**: officers create events, announcements, loot and recruitment records;
+  members sign up, post groups, ask for crafts, report players and edit their own profile.
+
+## Testing
+
+1. `.\dev.ps1 -Test` (all checks must pass).
+2. Open the demo on the affected tabs and check layout and flows. A quick headless check:
+   `msedge --headless --screenshot=out.png "file:///.../demo/index.html#professions"`.
+3. In game: `/reload`, then try it as a member and as an officer, and from a second character for
+   anything that syncs.

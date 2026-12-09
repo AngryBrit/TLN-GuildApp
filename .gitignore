@@ -1,0 +1,18 @@
+# Test dependencies (npm ci installs them)
+node_modules/
+
+# Build output (build.ps1 writes here)
+dist/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Editors
+.vs/
+.vscode/
+*.user
+
+# Windows and macOS
+Thumbs.db
+desktop.ini
+.DS_Store

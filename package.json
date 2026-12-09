@@ -1,0 +1,17 @@
+{
+  "name": "the-lord-nelson-addon",
+  "private": true,
+  "description": "Tests and tooling for The Lord Nelson WoW guild addon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AngryBrit/TLN-GuildApp.git"
+  },
+  "scripts": {
+    "test": "node tests/run.cjs"
+  },
+  "devDependencies": {
+    "fengari": "0.1.4",
+    "luaparse": "0.3.1"
+  }
+}

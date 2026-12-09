@@ -1,0 +1,202 @@
+-- Minimal stand-ins for the WoW API so the addon's logic (Core + Modules) can run outside the game.
+-- UI files aren't loaded in tests.
+
+CHECKS = 0
+function check(cond, msg)
+  if not cond then error("FAILED: " .. msg, 2) end
+  CHECKS = CHECKS + 1
+end
+
+-- Time ------------------------------------------------------------------
+NOW = 1765000000
+function SetNow(t) NOW = t end
+function GetServerTime() return NOW end
+function GetTime() return NOW end
+function date(f, t) return os.date(f, t) end
+
+-- Lua 5.1 globals the game provides --------------------------------------
+strlower = string.lower
+unpack = unpack or table.unpack
+tinsert = table.insert
+function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+UNKNOWNOBJECT = "Unknown"
+SlashCmdList = {}
+UISpecialFrames = {}
+function geterrorhandler() return function(e) error(e, 0) end end
+
+PRINTS = {}
+function print(...)
+  local parts = {}
+  for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
+  PRINTS[#PRINTS + 1] = table.concat(parts, " ")
+end
+function Printed(pattern)
+  for _, p in ipairs(PRINTS) do if p:find(pattern) then return true end end
+  return false
+end
+
+-- Timers ---------------------------------------------------------------------
+local timers = {}
+C_Timer = {
+  After = function(_, fn) timers[#timers + 1] = fn end,
+  NewTimer = function(_, fn)
+    local t = { cancelled = false }
+    function t:Cancel() self.cancelled = true end
+    timers[#timers + 1] = function() if not t.cancelled then fn() end end
+    return t
+  end,
+  NewTicker = function() return { Cancel = function() end } end, -- tests call the ticked function directly
+}
+function RunTimers()
+  local n = 0
+  while #timers > 0 and n < 100000 do
+    table.remove(timers, 1)()
+    n = n + 1
+  end
+end
+
+-- Frames and events -------------------------------------------------------------
+local eventFrames = {}
+function CreateFrame()
+  local f = { events = {} }
+  function f:RegisterEvent(e) self.events[e] = true end
+  function f:UnregisterEvent(e) self.events[e] = nil end
+  function f:SetScript(name, fn) if name == "OnEvent" then self.onEvent = fn end end
+  eventFrames[#eventFrames + 1] = f
+  return f
+end
+function FireEvent(event, ...)
+  for _, f in ipairs(eventFrames) do
+    if f.events[event] and f.onEvent then f.onEvent(f, event, ...) end
+  end
+end
+
+-- Player and guild ------------------------------------------------------------------
+ME, MY_RANK = "Officerguy", 1
+ROSTER = {
+  { "Officerguy-", 1, true }, { "Memberlass-", 4, true }, { "Otherofficer-", 0, false }, { "Altylass-", 4, false },
+}
+function SetMe(name, rank) ME, MY_RANK = name, rank end
+
+function UnitName(u) if u == "player" then return ME end end
+function UnitClass(u) if u == "player" then return "Warrior", "WARRIOR" end end
+function UnitLevel(u) if u == "player" then return 60 end end
+function IsInGuild() return true end
+function GetGuildInfo(u) if u == "player" then return "The Lord Nelson", "Rank", MY_RANK end end
+function GetNumGuildMembers() return #ROSTER end
+function GetGuildRosterInfo(i)
+  local r = ROSTER[i]
+  return r[1], "Rank " .. r[2], r[2], 60, "Warrior", "Stormwind", "", "", r[3], 0, "WARRIOR"
+end
+function GetGuildRosterLastOnline() return 0, 0, 2, 0 end
+C_GuildInfo = { GuildRoster = function() end }
+
+-- Group: set GROUP = { "Name", … } (other members) and IN_RAID to simulate a group.
+GROUP, IN_RAID = {}, false
+function IsInGroup() return #GROUP > 0 end
+function IsInRaid() return IN_RAID and #GROUP > 0 end
+function GetNumSubgroupMembers() return #GROUP end
+function GetNumGroupMembers() return #GROUP > 0 and #GROUP + 1 or 0 end
+function GetRaidRosterInfo(i) -- raid1 is the player in this stub
+  if i == 1 then return ME end
+  return GROUP[i - 1]
+end
+function UnitExists(u) return u == "player" or (u:match("^party(%d)$") and GROUP[tonumber(u:match("%d"))]) ~= nil end
+function UnitIsPlayer() return true end
+function UnitIsUnit(a, b) return a == b end
+local baseUnitName = UnitName
+function UnitName(u)
+  local i = u:match("^party(%d)$")
+  if i then return GROUP[tonumber(i)] end
+  return baseUnitName(u)
+end
+INVITED = {}
+C_PartyInfo = {
+  InviteUnit = function(name) INVITED[#INVITED + 1] = name end,
+  ConvertToRaid = function() IN_RAID = true end,
+}
+time = os.time
+
+-- Instances: set ZONE to pretend to be inside one.
+ZONE = nil
+function IsInInstance() return ZONE ~= nil end
+function GetRealZoneText() return ZONE or "Stormwind City" end
+
+PROFS = { "Mining", "Blacksmithing" }
+function GetProfessions() return 1, 2, nil, nil, nil end
+function GetProfessionInfo(i) return PROFS[i], nil, 150, 300 end
+
+-- Professions: set TRADE = { name, skill, max, known = { [id] = true }, all = { ids } } to open a window.
+SPELLS = {}
+C_Spell = { GetSpellName = function(id) return SPELLS[id] end }
+TRADE, TRADE_LINKED = nil, false
+C_TradeSkillUI = {
+  IsTradeSkillReady = function() return TRADE ~= nil end,
+  IsTradeSkillLinked = function() return TRADE_LINKED end,
+  GetBaseProfessionInfo = function()
+    return TRADE and { professionName = TRADE.name, skillLevel = TRADE.skill, maxSkillLevel = TRADE.max } or nil
+  end,
+  GetAllRecipeIDs = function() return TRADE and TRADE.all or {} end,
+  GetRecipeInfo = function(id) return { learned = TRADE.known[id] == true, name = SPELLS[id] } end,
+}
+GUILD_INVITES = {}
+C_GuildInfo.Invite = function(name) GUILD_INVITES[#GUILD_INVITES + 1] = name end
+
+-- Addon messages -------------------------------------------------------------------------
+SENT = {}
+C_ChatInfo = {
+  RegisterAddonMessagePrefix = function() end,
+  SendAddonMessage = function(prefix, msg, channel, target)
+    SENT[#SENT + 1] = { prefix = prefix, msg = msg, channel = channel, target = target }
+    return 0
+  end,
+}
+Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 } }
+
+-- Loading -------------------------------------------------------------------------------------
+function LoadAddon()
+  local ns = {}
+  for _, path in ipairs(ADDON_FILES) do
+    local chunk = assert(loadfile(path))
+    chunk("TheLordNelson", ns)
+  end
+  return ns
+end
+
+-- Loads saved data, logs in and loads the guild roster.
+function Boot(db)
+  TLN_DB = db
+  FireEvent("ADDON_LOADED", "TheLordNelson")
+  FireEvent("PLAYER_LOGIN")
+  FireEvent("GUILD_ROSTER_UPDATE")
+end
+
+-- Delivers a record from another player, the way the addon would receive it.
+function Receive(ns, col, id, rec, channel, sender)
+  local def = ns.Store.Def(col)
+  for _, msg in ipairs(ns.Sync.Chunks(ns.Sync.Encode(def, id, rec))) do
+    ns.Sync.OnAddonMessage("TLN2", msg, channel, sender)
+  end
+end
+
+-- Decodes every record message sent so far: list of { code, id, rec, channel, target }.
+function SentRecords(ns)
+  local bufs, out = {}, {}
+  for _, s in ipairs(SENT) do
+    local id, i, n, chunk = s.msg:match("^D(%x+):(%d+):(%d+):(.*)$")
+    if id then
+      local b = bufs[id] or { parts = {}, n = tonumber(n), got = 0 }
+      bufs[id] = b
+      b.parts[tonumber(i)] = chunk
+      b.got = b.got + 1
+      if b.got == b.n then
+        local m = ns.Codec.Deserialize(table.concat(b.parts))
+        out[#out + 1] = { code = m.c, id = m.i, rec = m.r, channel = s.channel, target = s.target }
+      end
+    end
+  end
+  return out
+end
+
+function ClearSent() for i = #SENT, 1, -1 do SENT[i] = nil end end
+function ClearPrints() for i = #PRINTS, 1, -1 do PRINTS[i] = nil end end
