@@ -117,10 +117,30 @@ C_PartyInfo = {
 }
 time = os.time
 
--- Instances: set ZONE to pretend to be inside one.
-ZONE = nil
+-- Instances: set ZONE to pretend to be inside one (a raid, unless INSTANCE_TYPE says otherwise).
+ZONE, INSTANCE_TYPE, DIFFICULTY = nil, "raid", "Normal"
 function IsInInstance() return ZONE ~= nil end
 function GetRealZoneText() return ZONE or "Stormwind City" end
+function GetInstanceInfo()
+  if not ZONE then return "Stormwind City", "none", 0, "", 0 end
+  return ZONE, INSTANCE_TYPE, 14, DIFFICULTY, 20
+end
+
+-- Target and loot window: set TARGET = { guid, name } and LOOT_WINDOW = { { link, sourceGuid }, … }.
+TARGET, LOOT_WINDOW = nil, {}
+function UnitGUID(u) if u == "target" and TARGET then return TARGET.guid end end
+local unitNameWithParty = UnitName
+function UnitName(u)
+  if u == "target" then return TARGET and TARGET.name end
+  return unitNameWithParty(u)
+end
+function GetNumLootItems() return #LOOT_WINDOW end
+function GetLootSlotLink(i) return LOOT_WINDOW[i] and LOOT_WINDOW[i][1] end
+function GetLootSourceInfo(i) if LOOT_WINDOW[i] then return LOOT_WINDOW[i][2], 1 end end
+
+-- Secret values: put a value in SECRETS to make issecretvalue report it as secret.
+SECRETS = {}
+function issecretvalue(v) return SECRETS[v] == true end
 
 PROFS = { "Mining", "Blacksmithing" }
 function GetProfessions() return 1, 2, nil, nil, nil end

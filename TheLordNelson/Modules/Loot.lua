@@ -12,7 +12,8 @@ local COL = "loot"
 local DAY = 86400
 local KEEP_DAYS = 365
 local PENDING_DAYS = 7
-local BOSS_MINUTES = 15
+local BOSS_MINUTES = 5 -- boss loot arrives within seconds of the kill; much later than this, it's trash
+local LOOTED_SECONDS = 120
 Loot.HISTORY_DAYS = 90
 Loot.MAX_PENDING = 50
 
@@ -68,6 +69,7 @@ local function Sanitize(r)
   return {
     id = r.id, link = link or "", item = item, itemId = itemId or 0, quality = math.max(0, math.min(8, q)),
     player = player, source = TLN.Clean(r.source, 60), event = TLN.Clean(r.event, 80),
+    instance = TLN.Clean(r.instance, 60), difficulty = TLN.Clean(r.difficulty, 30),
     at = tonumber(r.at) or tonumber(r.updated) or 0, note = TLN.Clean(r.note, 100), author = TLN.Clean(r.author, 48),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
@@ -88,6 +90,21 @@ function Loot.ItemText(r)
   return "[" .. (r.item or "?") .. "]"
 end
 
+-- Where it came from, for showing. Short: "Ragnaros · Molten Core".
+-- Long: "Ragnaros in Molten Core (Heroic)". Empty if nothing is known.
+function Loot.PlaceText(r, long)
+  local source, instance, difficulty = r.source or "", r.instance or "", r.difficulty or ""
+  if instance == source then instance = "" end
+  if not long then
+    if source ~= "" and instance ~= "" then return source .. "  ·  " .. instance end
+    return source ~= "" and source or instance
+  end
+  local text = source
+  if instance ~= "" then text = text ~= "" and (text .. " in " .. instance) or instance end
+  if difficulty ~= "" and text ~= "" then text = text .. " (" .. difficulty .. ")" end
+  return text
+end
+
 local function Newest(a, b)
   if a.at ~= b.at then return a.at > b.at end
   return a.id > b.id
@@ -99,7 +116,8 @@ function Loot.List(search)
   local list = Store.List(COL, function(r)
     if s == "" then return true end
     return (strlower(r.item):find(s, 1, true) or strlower(r.player):find(s, 1, true)
-      or strlower(r.source):find(s, 1, true) or strlower(r.note):find(s, 1, true)) and true or false
+      or strlower(r.source):find(s, 1, true) or strlower(r.instance or ""):find(s, 1, true)
+      or strlower(r.note):find(s, 1, true)) and true or false
   end)
   table.sort(list, Newest)
   return list
@@ -118,7 +136,9 @@ end
 -- Changes (officers)
 ---------------------------------------------------------------------------
 
--- Records (id nil) or edits loot. fields: item (link or name), player, source, event, at, note.
+-- Records (id nil) or edits loot.
+-- fields: item (link or name), player, source, instance, difficulty, event, at, note.
+-- instance and difficulty are kept as they were when left out.
 function Loot.Save(id, fields)
   if not TLN.IAmOfficer() then return nil, "Only officers can record loot." end
   local link, itemId, name = Loot.ParseLink(fields.item)
@@ -136,6 +156,8 @@ function Loot.Save(id, fields)
   r.quality = (link and Loot.Quality(link)) or (existing and existing.item == item and existing.quality) or 1
   r.player = player
   r.source = TLN.Clean(fields.source, 60)
+  r.instance = fields.instance ~= nil and TLN.Clean(fields.instance, 60) or r.instance or ""
+  r.difficulty = fields.difficulty ~= nil and TLN.Clean(fields.difficulty, 30) or r.difficulty or ""
   r.event = TLN.Clean(fields.event, 80)
   r.at = tonumber(fields.at) or r.at or GetServerTime()
   r.note = TLN.Clean(fields.note, 100)
@@ -152,7 +174,8 @@ end
 -- Pending loot (this client only, never shared)
 ---------------------------------------------------------------------------
 
-local lastBoss -- { name, at }
+local lastBoss -- { name, at, instance }: the last boss killed
+local looted = {} -- [itemId] = { name, at }: what came out of corpses I looted myself, and from whom
 local pendingCounter = 0
 
 local function PendingList()
@@ -174,14 +197,34 @@ function Loot.PendingCount()
   return #Loot.Pending()
 end
 
--- Where the loot probably came from: the boss killed in the last few minutes, otherwise the instance.
-function Loot.CurrentSource()
-  local now = GetServerTime()
-  if lastBoss and now - lastBoss.at <= BOSS_MINUTES * 60 then return lastBoss.name end
-  if IsInInstance and TLN.Safe(IsInInstance) and GetRealZoneText then
-    local zone = TLN.Safe(GetRealZoneText)
-    if type(zone) == "string" then return TLN.Clean(zone, 60) end
+local PLACE_TYPES = { party = true, raid = true, scenario = true }
+
+local function Text(v, max)
+  if type(v) ~= "string" or TLN.IsSecret(v) then return "" end
+  return TLN.Clean(v, max)
+end
+
+-- The dungeon, raid or scenario we're in, and its difficulty: "Molten Core", "Heroic".
+-- Both are "" outside one.
+function Loot.CurrentPlace()
+  if GetInstanceInfo then
+    local name, kind, _, difficulty = TLN.Safe(GetInstanceInfo)
+    if type(kind) ~= "string" or TLN.IsSecret(kind) or not PLACE_TYPES[kind] then return "", "" end
+    return Text(name, 60), Text(difficulty, 30)
   end
+  if IsInInstance and TLN.Safe(IsInInstance) and GetRealZoneText then
+    return Text(TLN.Safe(GetRealZoneText), 60), ""
+  end
+  return "", ""
+end
+
+-- Who dropped an item: the mob whose corpse I looted it from, otherwise a boss killed in the last
+-- few minutes, otherwise "" (we can't tell which trash mob someone else's loot came from).
+function Loot.CurrentSource(itemId, player)
+  local now = GetServerTime()
+  local mob = itemId and looted[itemId]
+  if mob and now - mob.at <= LOOTED_SECONDS and TLN.Key(player) == TLN.MyKey() then return mob.name end
+  if lastBoss and now - lastBoss.at <= BOSS_MINUTES * 60 then return lastBoss.name end
   return ""
 end
 
@@ -196,9 +239,11 @@ function Loot.AddPending(link, player)
   end
   pendingCounter = pendingCounter + 1
   local current = TLN.Events and TLN.Events.Current()
+  local instance, difficulty = Loot.CurrentPlace()
   local p = {
     pid = now .. "-" .. pendingCounter, link = parsed, item = name, itemId = itemId, quality = Loot.Quality(parsed),
-    player = who, source = Loot.CurrentSource(), event = current and current.id or "", at = now,
+    player = who, source = Loot.CurrentSource(itemId, who), instance = instance, difficulty = difficulty,
+    event = current and current.id or "", at = now,
   }
   table.insert(list, 1, p)
   while #list > Loot.MAX_PENDING do table.remove(list) end
@@ -229,7 +274,8 @@ end
 function Loot.ConfirmPending(pid, fields)
   local p = Loot.GetPending(pid)
   if not p then return nil, "That drop is no longer waiting." end
-  local merged = { item = p.link, player = p.player, source = p.source, event = p.event, at = p.at }
+  local merged = { item = p.link, player = p.player, source = p.source, instance = p.instance or "",
+    difficulty = p.difficulty or "", event = p.event, at = p.at }
   for k, v in pairs(fields or {}) do merged[k] = v end
   local r, err = Loot.Save(nil, merged)
   if r then Loot.DismissPending(pid) end
@@ -297,11 +343,55 @@ TLN.On("CHAT_MSG_LOOT", function(text, looter)
   Loot.OnLootMessage(text, looter)
 end)
 
+-- A new pull: whatever drops next isn't from the last boss.
+TLN.On("ENCOUNTER_START", function()
+  lastBoss = nil
+end)
+
 TLN.On("ENCOUNTER_END", function(_, name, _, _, success)
   if success == 1 and type(name) == "string" and not TLN.IsSecret(name) then
-    lastBoss = { name = TLN.Clean(name, 60), at = GetServerTime() }
+    lastBoss = { name = TLN.Clean(name, 60), at = GetServerTime(), instance = (Loot.CurrentPlace()) }
   end
 end)
+
+-- Leaving the instance (or moving to another one) forgets its last boss.
+local function PlaceChanged()
+  if lastBoss and lastBoss.instance ~= (Loot.CurrentPlace()) then lastBoss = nil end
+end
+TLN.On("PLAYER_ENTERING_WORLD", PlaceChanged)
+TLN.On("ZONE_CHANGED_NEW_AREA", PlaceChanged)
+
+-- The name of the unit (target or mouseover) whose GUID is guid, if it's not secret.
+local function UnitWithGuid(guid)
+  for _, unit in ipairs({ "target", "mouseover" }) do
+    local g = TLN.Safe(UnitGUID, unit)
+    if type(g) == "string" and g == guid then
+      local name = Text(TLN.Safe(UnitName, unit), 60)
+      if name ~= "" and name ~= UNKNOWNOBJECT then return name end
+    end
+  end
+end
+
+-- When I open a corpse, note which mob each item came from, so my own loot can name it.
+function Loot.OnLootOpened()
+  if not GetNumLootItems or not GetLootSlotLink or not GetLootSourceInfo then return end
+  local now = GetServerTime()
+  for id, m in pairs(looted) do
+    if now - m.at > LOOTED_SECONDS then looted[id] = nil end
+  end
+  local n = TLN.Safe(GetNumLootItems)
+  if type(n) ~= "number" then return end
+  for slot = 1, math.min(n, 30) do
+    local _, itemId = Loot.ParseLink(TLN.Safe(GetLootSlotLink, slot))
+    local guid = TLN.Safe(GetLootSourceInfo, slot)
+    if itemId and type(guid) == "string" then
+      local name = UnitWithGuid(guid)
+      if name then looted[itemId] = { name = name, at = now } end
+    end
+  end
+end
+
+TLN.On("LOOT_OPENED", function() Loot.OnLootOpened() end)
 
 ---------------------------------------------------------------------------
 -- Commands
@@ -320,7 +410,8 @@ TLN.AddCommand({ "loot" }, "loot [name]", "open the loot history, or list what s
   TLN.Print(TLN.Pretty(arg) .. ": " .. #list .. " item(s) in the last " .. Loot.HISTORY_DAYS .. " days, alts included")
   for i = 1, math.min(8, #list) do
     local r = list[i]
+    local place = Loot.PlaceText(r)
     TLN.Print("  " .. TLN.FormatDate(r.at) .. "  " .. Loot.ItemText(r) .. "  " .. r.player
-      .. (r.source ~= "" and ("  ·  " .. r.source) or ""))
+      .. (place ~= "" and ("  ·  " .. place) or ""))
   end
 end)

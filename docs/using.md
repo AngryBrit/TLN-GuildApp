@@ -65,11 +65,16 @@ Who in the guild can make what. Recipes are shared when a member opens one of th
 Quick version from chat: `/tln craft flask` lists recipes matching "flask" and who knows them.
 
 ## Loot
-A history of who got what, newest first. Search by item, name or boss, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included.
+A history of who got what, newest first. Search by item, name, boss or instance, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included.
 
 **Officers** record loot:
-- **Record loot**: shift-click the item into the Item box (from your bags, the loot window or chat), or type its name. Add who got it, the boss, the event and a note.
-- **Waiting**: while you're in a group, epic and better drops are collected on your own computer, with the boss and tonight's event filled in. Click one to check it and record it, or dismiss it. Nobody else sees this list. Change the quality, or turn it off, in Settings.
+- **Record loot**: shift-click the item into the Item box (from your bags, the loot window or chat), or type its name. Add who got it, the boss or mob, the instance and difficulty, the event and a note.
+- **Waiting**: while you're in a group, epic and better drops are collected on your own computer. Click one to check it and record it, or dismiss it. Nobody else sees this list. Change the quality, or turn it off, in Settings.
+
+What gets filled in for a collected drop:
+- **Instance and difficulty**: always, when you're in a dungeon, raid or scenario (for example "Molten Core", "Heroic").
+- **Boss**: when a boss died in the last 5 minutes. Starting the next pull, or leaving the instance, clears it.
+- **Trash mob**: only for items you loot yourself from a corpse you have targeted. The game's loot messages don't say where an item came from, so trash that someone else loots is recorded with just the instance. Fill in the mob by hand if you know it.
 
 Members can read the history but can't change it.
 

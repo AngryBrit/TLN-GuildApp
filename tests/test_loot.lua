@@ -73,12 +73,13 @@ RunTimers()
 ClearSent()
 FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. EPIC .. ".", "Altylass")
 local p = Loot.Pending()[1]
-check(#Loot.Pending() == 1 and p.player == "Altylass" and p.source == "Molten Core" and p.event == mc.id,
-  "epic drop goes to pending, tagged with the zone and tonight's event")
+check(#Loot.Pending() == 1 and p.player == "Altylass" and p.source == "" and p.instance == "Molten Core"
+  and p.difficulty == "Normal" and p.event == mc.id,
+  "epic drop goes to pending, tagged with the instance, its difficulty and tonight's event")
 FireEvent("ENCOUNTER_END", 672, "Ragnaros", 9, 40, 1)
 FireEvent("CHAT_MSG_LOOT", "Memberlass receives loot: " .. EPIC .. ".", "Memberlass-Realm")
-check(#Loot.Pending() == 2 and Loot.Pending()[1].source == "Ragnaros" and Loot.Pending()[1].player == "Memberlass",
-  "after a boss kill the boss is the source")
+check(#Loot.Pending() == 2 and Loot.Pending()[1].source == "Ragnaros" and Loot.Pending()[1].player == "Memberlass"
+  and Loot.Pending()[1].instance == "Molten Core", "after a boss kill the boss is the source, and the instance is kept")
 FireEvent("CHAT_MSG_LOOT", "Memberlass receives loot: " .. EPIC .. ".", "Memberlass")
 check(#Loot.Pending() == 2, "the same drop announced twice is kept once")
 FireEvent("CHAT_MSG_LOOT", "You receive loot: " .. MIDNIGHT .. "x2.", "Officerguy")
@@ -104,8 +105,8 @@ check(#Loot.Pending() == 4, "only officers in a group collect drops")
 local before = #Loot.List()
 local target = Loot.Pending()[3] -- Memberlass, from Ragnaros
 local rec = Loot.ConfirmPending(target.pid, { note = "BiS" })
-check(rec and rec.player == "Memberlass" and rec.source == "Ragnaros" and rec.note == "BiS" and rec.event == mc.id,
-  "confirming records the drop with any changes")
+check(rec and rec.player == "Memberlass" and rec.source == "Ragnaros" and rec.note == "BiS" and rec.event == mc.id
+  and rec.instance == "Molten Core" and rec.difficulty == "Normal", "confirming records the drop with any changes")
 check(#Loot.Pending() == 3 and #Loot.List() == before + 1, "and takes it off the pending list")
 Loot.DismissPending(Loot.Pending()[1].pid)
 check(#Loot.Pending() == 2, "dismissing removes it")
@@ -119,6 +120,84 @@ check(Loot.Get(r2.id) == nil, "officer removes a record")
 ClearPrints()
 SlashCmdList.THELORDNELSON("loot memberlass")
 check(Printed("Memberlass: 4 item%(s%)"), "/tln loot lists a person's recent loot")
+
+-- Where drops came from: boss, instance, difficulty, and mobs I loot myself
+Loot.ClearPending()
+TLN_DB.settings.lootQuality = 4
+GROUP = { "Memberlass", "Altylass" }
+ZONE, DIFFICULTY = "Blackwing Lair", "Heroic"
+FireEvent("PLAYER_ENTERING_WORLD")
+local BOSSDROP = "|cffa335ee|Hitem:19364::::::::60:::::|h[Ashkandi, Greatsword of the Brotherhood]|h|r"
+local TRASH = "|cffa335ee|Hitem:19436::::::::60:::::|h[Cloak of Draconic Might]|h|r"
+local MINE = "|cffa335ee|Hitem:19437::::::::60:::::|h[Boots of Pure Thought]|h|r"
+
+FireEvent("ENCOUNTER_START", 610, "Razorgore the Untamed", 14, 40)
+FireEvent("ENCOUNTER_END", 610, "Razorgore the Untamed", 14, 40, 1)
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. BOSSDROP .. ".", "Altylass")
+local bossPending = Loot.Pending()[1]
+check(bossPending.source == "Razorgore the Untamed" and bossPending.instance == "Blackwing Lair"
+  and bossPending.difficulty == "Heroic", "boss, instance and difficulty are recorded together")
+check(Loot.PlaceText(bossPending) == "Razorgore the Untamed  ·  Blackwing Lair"
+  and Loot.PlaceText(bossPending, true) == "Razorgore the Untamed in Blackwing Lair (Heroic)",
+  "shown short in lists and in full in the detail")
+
+SetNow(T0 + 6 * 60)
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. TRASH .. ".", "Altylass")
+p = Loot.Pending()[1]
+check(p.source == "" and p.instance == "Blackwing Lair" and Loot.PlaceText(p) == "Blackwing Lair"
+  and Loot.PlaceText(p, true) == "Blackwing Lair (Heroic)", "trash after the boss window gets just the instance")
+
+FireEvent("ENCOUNTER_END", 611, "Vaelastrasz the Corrupt", 14, 40, 1)
+FireEvent("ENCOUNTER_START", 612, "Broodlord Lashlayer", 14, 40)
+FireEvent("CHAT_MSG_LOOT", "Memberlass receives loot: " .. TRASH .. ".", "Memberlass")
+check(Loot.Pending()[1].player == "Memberlass" and Loot.Pending()[1].source == "", "the next pull forgets the last boss")
+FireEvent("ENCOUNTER_END", 612, "Broodlord Lashlayer", 14, 40, 0)
+FireEvent("CHAT_MSG_LOOT", "Memberlass receives loot: " .. BOSSDROP .. ".", "Memberlass")
+check(Loot.Pending()[1].source == "", "a wipe isn't a kill")
+
+FireEvent("ENCOUNTER_END", 612, "Broodlord Lashlayer", 14, 40, 1)
+ZONE = "Onyxia's Lair"
+FireEvent("ZONE_CHANGED_NEW_AREA")
+FireEvent("CHAT_MSG_LOOT", "Altylass receives loot: " .. MINE .. ".", "Altylass")
+check(Loot.Pending()[1].source == "" and Loot.Pending()[1].instance == "Onyxia's Lair", "another instance forgets the last boss")
+
+-- Corpses I loot myself name the mob
+TARGET = { guid = "Creature-0-1-2-3-12457-0001", name = "Onyxian Warder" }
+LOOT_WINDOW = { { MINE, TARGET.guid }, { TRASH, "Creature-0-1-2-3-99999-0002" } }
+FireEvent("LOOT_OPENED")
+FireEvent("CHAT_MSG_LOOT", "You receive loot: " .. MINE .. ".", "Officerguy")
+check(Loot.Pending()[1].player == "Officerguy" and Loot.Pending()[1].source == "Onyxian Warder", "a mob I loot myself is named")
+FireEvent("CHAT_MSG_LOOT", "You receive loot: " .. TRASH .. ".", "Officerguy")
+check(Loot.Pending()[1].source == "", "an item from a corpse I didn't have targeted isn't named")
+FireEvent("CHAT_MSG_LOOT", "Memberlass receives loot: " .. MINE .. ".", "Memberlass")
+check(Loot.Pending()[1].source == "", "someone else's copy isn't credited to my mob")
+
+-- Secret values are skipped without errors
+TARGET = { guid = "Creature-0-1-2-3-12458-0003", name = "Onyxian Whelp" }
+LOOT_WINDOW = { { EPIC, TARGET.guid } }
+SECRETS[ZONE], SECRETS["Onyxian Whelp"] = true, true
+FireEvent("LOOT_OPENED")
+FireEvent("CHAT_MSG_LOOT", "You receive loot: " .. EPIC .. ".", "Officerguy")
+check(Loot.Pending()[1].item == "Thunderfury, Blessed Blade of the Windseeker" and Loot.Pending()[1].source == ""
+  and Loot.Pending()[1].instance == "", "secret instance and mob names are left blank")
+for k in pairs(SECRETS) do SECRETS[k] = nil end
+
+-- Confirming keeps the place; editing without it keeps it too; search finds it
+local placed = Loot.ConfirmPending(bossPending.pid)
+check(placed and placed.instance == "Blackwing Lair" and placed.difficulty == "Heroic", "confirmed drop keeps instance and difficulty")
+local kept = Loot.Save(placed.id, { item = BOSSDROP, player = "Altylass", source = "Razorgore the Untamed", note = "main spec" })
+check(kept.instance == "Blackwing Lair" and kept.difficulty == "Heroic", "an edit that leaves them out keeps them")
+check(#Loot.List("blackwing") == 1, "search matches the instance")
+Receive(ns, "loot", "x3", { item = "Old style", player = "Altylass", source = "Onyxia", at = NOW, updated = NOW,
+  updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+check(Loot.Get("x3") and Loot.Get("x3").instance == "" and Loot.PlaceText(Loot.Get("x3")) == "Onyxia",
+  "a record from an older version still loads")
+Receive(ns, "loot", "x4", { item = "Long", player = "Altylass", instance = string.rep("a", 90), difficulty = string.rep("b", 50),
+  at = NOW, updated = NOW, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+check(#Loot.Get("x4").instance == 60 and #Loot.Get("x4").difficulty == 30, "instance and difficulty are clamped")
+
+Loot.ClearPending()
+GROUP, ZONE, TARGET, LOOT_WINDOW = {}, nil, nil, {}
 
 -- Pending drops are forgotten after a week
 SetNow(T0 + 8 * DAY)

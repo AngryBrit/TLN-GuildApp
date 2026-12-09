@@ -337,7 +337,7 @@
         <!-- LOOT -->
         <div class="tab" id="tab-loot">
           <div class="view" id="loot-list">
-            <input class="inp" id="lSearch" style="left:0;top:0;width:220px" placeholder="Search item, name or boss" maxlength="40">
+            <input class="inp" id="lSearch" style="left:0;top:0;width:220px" placeholder="Search item, name or place" maxlength="40">
             <button class="btn" id="lPending" style="right:118px;top:0;width:110px"></button>
             <button class="btn primary" id="lRecord" style="right:0;top:0;width:110px">Record loot</button>
             <div class="plist" id="lootList" style="top:38px"></div>
@@ -366,14 +366,18 @@
             <div class="abs muted" style="left:0;top:76px;font-size:10px">Preview only: you can't shift-click here, so type a name, e.g. Onslaught Girdle.</div>
             <div class="lbl" style="left:416px;top:34px">Who got it</div>
             <input class="inp" id="lfPlayer" style="left:416px;top:50px;width:242px" placeholder="Character name" maxlength="24">
-            <div class="lbl" style="left:0;top:90px">From (boss or place)</div>
-            <input class="inp" id="lfSource" style="left:0;top:106px;width:300px" placeholder="e.g. Ragnaros" maxlength="60">
-            <div class="lbl" style="left:316px;top:90px">Event</div>
-            <button class="btn" id="lfEvent" style="left:316px;top:106px;width:342px"></button>
-            <div class="lbl" style="left:0;top:146px">Day</div>
-            <button class="btn" id="lfDayPrev" style="left:0;top:162px;width:24px">&lt;</button>
-            <div class="valbox" id="lfDay" style="left:28px;top:162px;width:160px"></div>
-            <button class="btn" id="lfDayNext" style="left:192px;top:162px;width:24px">&gt;</button>
+            <div class="lbl" style="left:0;top:90px">From (boss or mob)</div>
+            <input class="inp" id="lfSource" style="left:0;top:106px;width:240px" placeholder="e.g. Ragnaros" maxlength="60">
+            <div class="lbl" style="left:256px;top:90px">Instance</div>
+            <input class="inp" id="lfInstance" style="left:256px;top:106px;width:240px" placeholder="e.g. Molten Core" maxlength="60">
+            <div class="lbl" style="left:512px;top:90px">Difficulty</div>
+            <input class="inp" id="lfDifficulty" style="left:512px;top:106px;width:146px" placeholder="e.g. Heroic" maxlength="30">
+            <div class="lbl" style="left:0;top:146px">Event</div>
+            <button class="btn" id="lfEvent" style="left:0;top:162px;width:342px"></button>
+            <div class="lbl" style="left:358px;top:146px">Day</div>
+            <button class="btn" id="lfDayPrev" style="left:358px;top:162px;width:24px">&lt;</button>
+            <div class="valbox" id="lfDay" style="left:386px;top:162px;width:160px"></div>
+            <button class="btn" id="lfDayNext" style="left:550px;top:162px;width:24px">&gt;</button>
             <div class="lbl" style="left:0;top:202px">Note</div>
             <input class="inp" id="lfNote" style="left:0;top:218px;width:658px" placeholder="e.g. off-spec, or first one for the guild" maxlength="100">
             <button class="btn primary" id="lfSave" style="left:0;bottom:0;width:110px">Record</button>
@@ -552,6 +556,7 @@
         <button class="wide" id="simGroupPost">A guildie posts a group</button>
         <button class="wide" id="simJoin">A guildie asks to join your group</button>
         <button class="wide" id="simBoss">A boss drops loot in your raid</button>
+        <button class="wide" id="simTrash">Trash drops loot in your raid</button>
       </div>
       <p>Post your own group first to get a join request. As an officer, drops are collected for you to record from the Loot tab.</p>
     </section>
@@ -607,7 +612,8 @@ const ITEMS = {
   "Earthshaker": [4, "Two-Hand", "Mace"], "Brutality Blade": [4, "One-Hand", "Sword"], "Choker of Enlightenment": [4, "Neck", ""],
   "Ring of Binding": [4, "Finger", ""], "Vis'kag the Bloodletter": [4, "One-Hand", "Sword"], "Head of Onyxia": [4, "Quest item", ""],
   "Zandalarian Hero Charm": [4, "Trinket", ""], "Bloodcaller": [4, "One-Hand", "Sword"], "Cruel Barb": [3, "One-Hand", "Sword"],
-  "Eye of Sulfuras": [5, "Reagent", ""],
+  "Eye of Sulfuras": [5, "Reagent", ""], "Core Hound Tooth": [4, "One-Hand", "Dagger"],
+  "Fire Runed Grimoire": [4, "Held In Off-hand", ""],
   // crafted
   "Lionheart Helm": [4, "Head", "Plate"], "Arcanite Reaper": [4, "Two-Hand", "Axe"], "Robe of the Archmage": [4, "Chest", "Cloth"],
   "Devilsaur Gauntlets": [3, "Hands", "Leather"], "Devilsaur Leggings": [3, "Legs", "Leather"], "Arcanite Dragonling": [3, "Trinket", ""],
@@ -714,7 +720,9 @@ function seed() {
     ["Hardyheals", "Trafalgar", "Emmaham", "Duckworth", "Pellew"]);
 
   const loot = {};
+  const PLACE = { p1: "Onyxia's Lair", p2: "Molten Core", p3: "Zul'Gurub" };
   const lo = (id, item, player, source, eventId, daysAgo, note, author) => loot[id] = { item, q: ITEMS[item][0], player, source, event: eventId,
+    instance: PLACE[eventId] || "", difficulty: eventId ? "Normal" : "",
     at: eventId ? events[eventId].start + 3600 : NOW - daysAgo * DAY, note, author, updated: NOW - daysAgo * DAY, updatedBy: author };
   lo("l1", "Head of Onyxia", "Hardyy", "Onyxia", "p1", 5, "for the guild quest", "Hardyy");
   lo("l2", "Ring of Binding", "Hardyy", "Onyxia", "p1", 5, "", "Hardyy");
@@ -787,8 +795,8 @@ const UNITS = [
   { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v5") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v5", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v6") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v6", JSON.stringify(db));
 
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
@@ -997,12 +1005,22 @@ setInterval(evCheck, 30000);
 const itemQ = name => (ITEMS[name] || [1])[0];
 const itemHtml = r => `<span class="q${r.q || 1}">[${esc(r.item)}]</span>`;
 const fmtShort = t => { const d = new Date(t * 1000); return `${pad(d.getDate())} ${MS[d.getMonth()]}`; };
+// Where it came from: short "Ragnaros  ·  Molten Core", long "Ragnaros in Molten Core (Heroic)".
+function placeText(r, long) {
+  const source = r.source || "", difficulty = r.difficulty || "";
+  const instance = r.instance && r.instance !== source ? r.instance : "";
+  if (!long) return source && instance ? `${source}  ·  ${instance}` : source || instance;
+  let t = source;
+  if (instance) t = t ? `${t} in ${instance}` : instance;
+  if (difficulty && t) t += ` (${difficulty})`;
+  return t;
+}
 const LOOT = {
   get: id => { const r = db.loot[id]; return r && !r.deleted ? { id, ...r } : null; },
   list(search) {
     const s = (search || "").trim().toLowerCase();
     return live(db.loot).map(([id, r]) => ({ id, ...r }))
-      .filter(r => !s || [r.item, r.player, r.source, r.note].some(x => (x || "").toLowerCase().includes(s)))
+      .filter(r => !s || [r.item, r.player, r.source, r.instance, r.note].some(x => (x || "").toLowerCase().includes(s)))
       .sort((a, b) => b.at - a.at);
   },
   forPlayer(name, days = 90) {
@@ -1021,16 +1039,20 @@ const LOOT = {
     id = id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
     const ex = db.loot[id];
     const r = db.loot[id] = { ...(ex || { author: ME }), item, q: ITEMS[item] ? ITEMS[item][0] : (ex && ex.item === item ? ex.q : 1), player,
-      source: (f.source || "").trim().slice(0, 60), event: f.event || "", at: f.at || (ex && ex.at) || now(), note: (f.note || "").trim().slice(0, 100) };
+      source: (f.source || "").trim().slice(0, 60),
+      instance: f.instance !== undefined ? f.instance.trim().slice(0, 60) : (ex && ex.instance) || "",
+      difficulty: f.difficulty !== undefined ? f.difficulty.trim().slice(0, 30) : (ex && ex.difficulty) || "",
+      event: f.event || "", at: f.at || (ex && ex.at) || now(), note: (f.note || "").trim().slice(0, 100) };
     touch(r);
     return [{ id, ...r }];
   },
   dismiss(pid) { db.pendingLoot = (db.pendingLoot || []).filter(x => x.pid !== pid); save(); updateRail(); },
 };
-function lootAddPending(item, player, source) {
+function lootAddPending(item, player, source, instance, difficulty) {
   db.pendingLoot = db.pendingLoot || [];
   const cur = EV.list().find(e => EV.isNow(e));
-  const p = { pid: now() + "-" + Math.random().toString(16).slice(2, 6), item, q: itemQ(item), player, source, event: cur ? cur.id : "", at: now() };
+  const p = { pid: now() + "-" + Math.random().toString(16).slice(2, 6), item, q: itemQ(item), player, source, instance, difficulty,
+    event: cur ? cur.id : "", at: now() };
   db.pendingLoot.unshift(p); save();
   print(TAG + `${esc(player)} got ${itemHtml(p)}. It's waiting in <span class="c-tech">Loot</span> for you to record.`);
   refresh();
@@ -1550,7 +1572,7 @@ function lootView(v) {
   hideTip();
   if (v === "pending") {
     const list = LOOT.pending();
-    pendingList.setItems(list, (c, p) => { c[0].textContent = `${DS[new Date(p.at * 1000).getDay()]} ${hm(p.at)}`; c[1].innerHTML = itemHtml(p); c[2].textContent = p.player; c[3].textContent = p.source; });
+    pendingList.setItems(list, (c, p) => { c[0].textContent = `${DS[new Date(p.at * 1000).getDay()]} ${hm(p.at)}`; c[1].innerHTML = itemHtml(p); c[2].textContent = p.player; c[3].textContent = placeText(p); });
     pendingList.empty.textContent = db.settings.lootCapture ? `Nothing waiting. ${QUALITY_LABEL[db.settings.lootQuality]} drops show up here while you're in a group.` : "Collecting drops is turned off in Settings.";
     pendingList.footer.textContent = `${list.length} waiting` + pendingList.pageText();
     return;
@@ -1559,7 +1581,7 @@ function lootView(v) {
   const officer = amOfficer(), s = $("lSearch").value, list = LOOT.list(s);
   $("lRecord").style.display = $("lPending").style.display = officer ? "" : "none";
   $("lPending").textContent = `Waiting (${LOOT.pendingCount()})`;
-  lootList.setItems(list, (c, r) => { c[0].textContent = fmtShort(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = r.source; c[4].textContent = r.note; });
+  lootList.setItems(list, (c, r) => { c[0].textContent = fmtShort(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = placeText(r); c[4].textContent = r.note; });
   lootList.empty.textContent = s ? "Nothing matches that search." : officer ? "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid." : "No loot recorded yet. Officers record who gets what.";
   lootList.footer.textContent = `${list.length} item(s)` + lootList.pageText();
 }
@@ -1569,11 +1591,11 @@ function lootDetail(id) {
   tabState.lCurrent = id;
   $("ldItem").innerHTML = itemHtml(r);
   const ev = r.event && EV.get(r.event);
-  $("ldMeta").textContent = [`Went to ${r.player} on ${fmtDay(r.at)}`, r.source && "from " + r.source, ev && ev.title, "recorded by " + (r.author || r.updatedBy)].filter(Boolean).join("  ·  ");
+  $("ldMeta").textContent = [`Went to ${r.player} on ${fmtDay(r.at)}`, placeText(r, true) && "from " + placeText(r, true), ev && ev.title, "recorded by " + (r.author || r.updatedBy)].filter(Boolean).join("  ·  ");
   $("ldNote").innerHTML = r.note ? esc(r.note) : '<span class="muted">No note.</span>';
   const list = LOOT.forPlayer(r.player);
   $("ldHistory").innerHTML = `<div style="margin-bottom:4px"><span class="tech">${esc(r.player)}'s loot in the last 90 days (${list.length})</span>&nbsp; <span class="muted">alts included</span></div>` +
-    list.slice(0, 20).map(x => `<div><span class="muted">${fmtShort(x.at)}</span>&nbsp;&nbsp; ${itemHtml(x)}${x.player !== r.player ? ` <span class="muted">on ${esc(x.player)}</span>` : ""}${x.source ? ` <span class="muted">&nbsp;·&nbsp; ${esc(x.source)}</span>` : ""}</div>`).join("");
+    list.slice(0, 20).map(x => `<div><span class="muted">${fmtShort(x.at)}</span>&nbsp;&nbsp; ${itemHtml(x)}${x.player !== r.player ? ` <span class="muted">on ${esc(x.player)}</span>` : ""}${placeText(x) ? ` <span class="muted">&nbsp;·&nbsp; ${esc(placeText(x))}</span>` : ""}</div>`).join("");
   $("ldEdit").style.display = $("ldRemove").style.display = amOfficer() ? "" : "none";
   hideTip(); setView("loot", "detail");
 }
@@ -1594,6 +1616,7 @@ function lootForm(id, pid) {
   $("lfSave").textContent = r ? "Save changes" : "Record";
   $("lfItem").value = src ? src.item : ""; lfColour();
   $("lfPlayer").value = src ? src.player : ""; $("lfSource").value = src ? src.source : ""; $("lfNote").value = r ? r.note : "";
+  $("lfInstance").value = src ? src.instance || "" : ""; $("lfDifficulty").value = src ? src.difficulty || "" : "";
   $("lfDismiss").style.display = p ? "" : "none"; $("lfError").textContent = "";
   lfShow(); hideTip(); setView("loot", "form");
   if (!src) $("lfItem").focus();
@@ -1619,7 +1642,8 @@ $("lfDayNext").onclick = () => { lf.at += DAY; lfShow(); };
 $("lfCancel").onclick = () => lootView(lf.pid ? "pending" : "list");
 $("lfDismiss").onclick = () => { LOOT.dismiss(lf.pid); lootView("pending"); };
 $("lfSave").onclick = () => {
-  const [r, err] = LOOT.save(lf.id, { item: $("lfItem").value, player: $("lfPlayer").value, source: $("lfSource").value, event: lf.event, at: lf.at, note: $("lfNote").value });
+  const [r, err] = LOOT.save(lf.id, { item: $("lfItem").value, player: $("lfPlayer").value, source: $("lfSource").value,
+    instance: $("lfInstance").value, difficulty: $("lfDifficulty").value, event: lf.event, at: lf.at, note: $("lfNote").value });
   if (!r) { $("lfError").textContent = err; return; }
   if (lf.pid) { LOOT.dismiss(lf.pid); lootView(LOOT.pending().length ? "pending" : "list"); }
   else lootDetail(r.id);
@@ -2147,18 +2171,33 @@ $("simJoin").onclick = () => {
 const SIM_DROPS = [["Lucifron", "Choker of Enlightenment"], ["Magmadar", "Earthshaker"], ["Garr", "Brutality Blade"],
   ["Baron Geddon", "Talisman of Ephemeral Power"], ["Ragnaros", "Onslaught Girdle"], ["Golemagg the Incinerator", "Robe of Volatile Power"],
   ["Ragnaros", "Eye of Sulfuras"]];
-$("simBoss").onclick = () => {
-  if (!group.length) {
-    group = db.roster.filter(m => m.online && m.key !== MEK).map(m => m.name); inGroup = true;
-    print(`(Demo) You join a Molten Core raid with ${group.length} guildies.`);
-  }
-  const [boss, item] = SIM_DROPS[Math.floor(Math.random() * SIM_DROPS.length)];
-  const who = Math.random() < 0.2 ? ME : group[Math.floor(Math.random() * group.length)];
-  chat(`${esc(boss)} has been defeated.`, "c-system");
+const SIM_TRASH = [["Molten Giant", "Core Hound Tooth"], ["Firelord", "Fire Runed Grimoire"], ["Lava Surger", "Core Hound Tooth"]];
+const pick = list => list[Math.floor(Math.random() * list.length)];
+function simRaid() {
+  if (group.length) return;
+  group = db.roster.filter(m => m.online && m.key !== MEK).map(m => m.name); inGroup = true;
+  print(`(Demo) You join a Molten Core raid with ${group.length} guildies.`);
+}
+// A drop in the demo's Molten Core raid. source: the boss, or the mob (only named if you looted it yourself).
+function simDrop(source, item, who) {
   chat(who === ME ? `You receive loot: ${itemHtml({ item, q: itemQ(item) })}.` : `${esc(who)} receives loot: ${itemHtml({ item, q: itemQ(item) })}.`, "c-loot");
   if (!amOfficer()) { print("(Demo) Drops are only collected for officers. Switch to officer to see them in Loot."); return; }
   if (!db.settings.lootCapture) { print("(Demo) Collecting drops is turned off in Settings."); return; }
-  if (itemQ(item) >= db.settings.lootQuality) lootAddPending(item, who, boss);
+  if (itemQ(item) >= db.settings.lootQuality) lootAddPending(item, who, source, "Molten Core", "Normal");
+}
+$("simBoss").onclick = () => {
+  simRaid();
+  const [boss, item] = pick(SIM_DROPS);
+  chat(`${esc(boss)} has been defeated.`, "c-system");
+  simDrop(boss, item, Math.random() < 0.2 ? ME : pick(group));
+};
+$("simTrash").onclick = () => {
+  simRaid();
+  const [mob, item] = pick(SIM_TRASH);
+  const who = Math.random() < 0.5 ? ME : pick(group);
+  // Only a corpse you loot yourself tells the addon which mob it was.
+  if (who === ME) print(`(Demo) You loot a ${esc(mob)}.`);
+  simDrop(who === ME ? mob : "", item, who);
 };
 $("simCraftAsk").onclick = () => {
   const mineList = PROF.lists().filter(r => r.owner === MEK).flatMap(r => r.ids);
@@ -2306,7 +2345,7 @@ $("chatInput").addEventListener("keydown", ev => {
       if (!l.length) print(TAG + `${esc(pretty(arg))} hasn't had any recorded loot in the last 90 days.`);
       else {
         print(TAG + `${esc(pretty(arg))}: ${l.length} item(s) in the last 90 days, alts included`);
-        l.slice(0, 8).forEach(r => print(`&nbsp;&nbsp;${fmtDate(r.at)}&nbsp; ${itemHtml(r)}&nbsp; ${esc(r.player)}${r.source ? "  ·  " + esc(r.source) : ""}`));
+        l.slice(0, 8).forEach(r => print(`&nbsp;&nbsp;${fmtDate(r.at)}&nbsp; ${itemHtml(r)}&nbsp; ${esc(r.player)}${placeText(r) ? "  ·  " + esc(placeText(r)) : ""}`));
       }
     }
   } else if (cmd === "craft" || cmd === "recipe") {

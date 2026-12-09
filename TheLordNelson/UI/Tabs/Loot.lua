@@ -24,7 +24,7 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildList(v)
-  Tab.search = W.Input(v, 220, "Search item, name or boss", 40)
+  Tab.search = W.Input(v, 220, "Search item, name or place", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function()
     Tab.list.offset = 0
@@ -55,7 +55,7 @@ function Tab:RefreshList()
     c[1]:SetText(date("%d %b", r.at))
     c[2]:SetText(Loot.ItemText(r))
     c[3]:SetText(r.player)
-    c[4]:SetText(r.source)
+    c[4]:SetText(Loot.PlaceText(r))
     c[5]:SetText(r.note)
   end)
   local searching = self.search:GetText() ~= ""
@@ -116,7 +116,8 @@ function Tab:ShowDetail(id)
   local d = self.d
   d.itemText:SetText(Loot.ItemText(r))
   local meta = { "Went to " .. r.player .. " on " .. date("%a %d %b %Y", r.at) }
-  if r.source ~= "" then meta[#meta + 1] = "from " .. r.source end
+  local place = Loot.PlaceText(r, true)
+  if place ~= "" then meta[#meta + 1] = "from " .. place end
   local ev = EventTitle(r.event)
   if ev then meta[#meta + 1] = ev end
   meta[#meta + 1] = "recorded by " .. (r.author ~= "" and r.author or r.updatedBy or "?")
@@ -128,9 +129,10 @@ function Tab:ShowDetail(id)
     .. MUTED .. "alts included|r" }
   for i = 1, math.min(20, #list) do
     local x = list[i]
+    local from = Loot.PlaceText(x)
     lines[#lines + 1] = MUTED .. date("%d %b", x.at) .. "|r   " .. Loot.ItemText(x)
       .. (x.player ~= r.player and (MUTED .. "  on " .. x.player .. "|r") or "")
-      .. (x.source ~= "" and (MUTED .. "  ·  " .. x.source .. "|r") or "")
+      .. (from ~= "" and (MUTED .. "  ·  " .. from .. "|r") or "")
   end
   d.history:SetText(table.concat(lines, "\n"))
   local officer = TLN.IAmOfficer()
@@ -172,7 +174,7 @@ function Tab:RefreshPending()
     c[1]:SetText(date("%a %H:%M", p.at))
     c[2]:SetText(p.link)
     c[3]:SetText(p.player)
-    c[4]:SetText(p.source)
+    c[4]:SetText(Loot.PlaceText(p))
   end)
   local q = Loot.QUALITY_LABEL[TLN_DB.settings.lootQuality] or "Epic and better"
   self.pending.empty:SetText(TLN_DB.settings.lootCapture
@@ -226,15 +228,21 @@ local function BuildForm(v)
   f.player = W.Input(v, 242, "Character name", 48)
   f.player:SetPoint("TOPLEFT", 416, -50)
 
-  W.FieldLabel(v, "From (boss or place)", 0, -90)
-  f.source = W.Input(v, 300, "e.g. Ragnaros", 60)
+  W.FieldLabel(v, "From (boss or mob)", 0, -90)
+  f.source = W.Input(v, 240, "e.g. Ragnaros", 60)
   f.source:SetPoint("TOPLEFT", 0, -106)
-  W.FieldLabel(v, "Event", 316, -90)
-  f.event = W.Cycle(v, eventValues, eventLabels, 342)
-  f.event:SetPoint("TOPLEFT", 316, -106)
+  W.FieldLabel(v, "Instance", 256, -90)
+  f.instance = W.Input(v, 240, "e.g. Molten Core", 60)
+  f.instance:SetPoint("TOPLEFT", 256, -106)
+  W.FieldLabel(v, "Difficulty", 512, -90)
+  f.difficulty = W.Input(v, 146, "e.g. Heroic", 30)
+  f.difficulty:SetPoint("TOPLEFT", 512, -106)
 
-  W.FieldLabel(v, "Day", 0, -146)
-  f.day = W.Stepper(v, 0, -162, 160, function(dir)
+  W.FieldLabel(v, "Event", 0, -146)
+  f.event = W.Cycle(v, eventValues, eventLabels, 342)
+  f.event:SetPoint("TOPLEFT", 0, -162)
+  W.FieldLabel(v, "Day", 358, -146)
+  f.day = W.Stepper(v, 358, -162, 160, function(dir)
     f.at = f.at + dir * DAY
     f.day:SetText(date("%a %d %b %Y", f.at))
   end)
@@ -247,6 +255,7 @@ local function BuildForm(v)
   f.error:SetPoint("BOTTOMLEFT", 300, 6)
   f.save = W.Button(v, "Record", 110, function()
     local fields = { item = f.item:GetText(), player = f.player:GetText(), source = f.source:GetText(),
+      instance = f.instance:GetText(), difficulty = f.difficulty:GetText(),
       event = f.event.value, at = f.at, note = f.note:GetText() }
     local r, err
     if f.pid then r, err = Loot.ConfirmPending(f.pid, fields)
@@ -277,6 +286,8 @@ function Tab:OpenForm(id, pid)
   f.item:SetText(src and (src.link ~= "" and src.link or src.item) or "")
   f.player:SetText(src and src.player or "")
   f.source:SetText(src and src.source or "")
+  f.instance:SetText(src and src.instance or "")
+  f.difficulty:SetText(src and src.difficulty or "")
   FillEvents(src and src.event)
   local current = TLN.Events.Current()
   f.event:SetValue(src and src.event or (current and current.id) or "")
