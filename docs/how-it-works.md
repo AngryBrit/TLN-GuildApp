@@ -107,7 +107,7 @@ messages and lets a record be cut into chunks anywhere.
 
 | Message | Sent on | Meaning |
 |---------|---------|---------|
-| `V<version>` | Guild, at login | "This is the version I'm running." Older versions print an update notice once. |
+| `V<version>` | Guild, at login, and in reply to an older one | "This is the version I'm running." Older versions print an update notice once, with the download link. A client that hears an older version waits 1 to 7 seconds, then replies with its own. It skips the reply if someone on the same or a newer version replies first, and it replies at most once a minute. |
 | `Q<code>:<time>,...` | Guild | "Send me anything newer than these times", one time per collection. |
 | `R<code>:<time>,...` | Officer | The same for officer-only collections. |
 | `S<name>` / `T<name>` | Guild / Officer | "I'm answering this person", so everyone else stands down. |
@@ -151,8 +151,17 @@ capture might not fire in combat, but nothing errors.
 ## Features worth knowing about
 
 - **Loot capture** builds patterns from the game's own `LOOT_ITEM` strings, so it reads "X receives
-  loot" in any language. The last boss from `ENCOUNTER_END` is used as the source for 15 minutes.
-  Captures go into `pendingLoot` on the officer's computer only.
+  loot" in any language. Captures go into `pendingLoot` on the officer's computer only. Each loot
+  record has `source` (boss or mob), plus the optional `instance` and `difficulty` fields, which come
+  from `GetInstanceInfo` in a dungeon, raid or scenario. Older versions ignore those two fields. The
+  `source` is chosen in this order:
+  1. The mob whose corpse the officer looted the item from. On `LOOT_OPENED`, each slot's
+     `GetLootSourceInfo` GUID is matched against the target's or mouseover's GUID, and the match is
+     kept for 2 minutes.
+  2. The last boss from a successful `ENCOUNTER_END`, for 5 minutes. `ENCOUNTER_START` clears it,
+     and so does moving to another instance.
+  3. Otherwise it's left empty. A loot message doesn't name its source, so trash looted by someone
+     else can't be identified.
 - **Recipe scanning** runs two seconds after a profession window opens or changes. It skips linked,
   guild and NPC windows, reads the learned recipe IDs, and shares them only if they've changed.
   Recipe names are looked up on each player's computer, so they appear in that player's language.

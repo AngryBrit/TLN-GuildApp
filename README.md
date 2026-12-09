@@ -27,7 +27,9 @@ Download `TheLordNelson-<version>.zip` from the
    says it's out of date, tick **Load out of date AddOns**.
 
 **Everyone in the guild should run the same version**, so everyone sees the same features. If
-someone online has a newer version than you, the addon tells you when you log in.
+anyone online in the guild has a newer version than you, the addon tells you shortly after you log in, with a link to the
+releases page. It can't check the internet itself: WoW addons have no web access, so it learns
+about new versions from guildies who've already updated.
 
 ## What's in it
 
@@ -40,7 +42,7 @@ Open the window with `/tln`, or from the AddOns button by the minimap.
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
 | Roster | The guild with alts under their mains, profiles, attendance and recent loot | Everyone edits their own profile |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
-| Loot | Who got what, from which boss and event. Drops in your group can be collected for recording | Officers record loot |
+| Loot | Who got what, from which boss, instance and event. Drops in your group can be collected for recording | Officers record loot |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Blacklist | Players to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
 | Settings | Turn each alert on or off | Everyone |

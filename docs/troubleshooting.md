@@ -34,8 +34,8 @@ Note the file and line in the error, and the version from **Settings**. Then:
 - **Were you both online?** Live changes reach only people online at the time. Anything missed is
   fetched at your next login, or with `/tln sync`, but only if someone who has it is online.
 - **Are you on the same version?** Different versions still sync, but a newer one may have features
-  yours doesn't show. The addon prints a notice at login if someone
-  online is on a newer version.
+  yours doesn't show. The addon tells you shortly after login if anyone online is on a newer version,
+  and **Settings** shows it too. With nobody online who has updated, it can't know.
 - **Is it an officer-only change?** Recruitment only ever goes to officers.
 - **Do you both agree who the officers are?** Each addon checks officer changes against its own copy
   of the guild roster and its own `/tln officerrank` setting. If yours is lower than everyone else's,
@@ -100,6 +100,14 @@ the match works.
 - Check **Settings** > **Loot (officers)**: it's on, and the quality is low enough for the item.
 - Inside some instances the game hides chat from addons. Nothing can be collected then. Use **Record
   loot** to add it by hand.
+
+### A drop shows the instance but not the boss or mob
+
+- **Boss**: credit lasts 5 minutes after the kill. Loot handed out later than that (for example by
+  master loot after a long discussion) only gets the instance. Edit it in the form before recording.
+- **Trash**: the game's loot message doesn't say which mob dropped an item. The addon can only name
+  the mob when you loot the corpse yourself with it targeted. Trash looted by anyone else shows just
+  the instance.
 
 ### Shift-clicking an item doesn't put it in the box
 

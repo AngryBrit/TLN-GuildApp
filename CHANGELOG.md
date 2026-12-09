@@ -29,7 +29,18 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Where loot came from.**
+  - Collected drops now record the instance and its difficulty, for example "Molten Core" and "Heroic". When a boss dropped the item, the boss is recorded alongside them.
+  - When you loot a trash mob yourself, its name is recorded.
+  - The Loot tab shows the boss and instance together, the record form has Instance and Difficulty boxes, and search also matches the instance.
+  - These are optional record fields, so older versions still sync. If someone on an older version edits a record, they're dropped.
+
+### Changed
+
+- **Update notice.** Logging in on an older version now always gets you told about a newer one, as long as anyone online has it. Before, you were only told when someone newer logged in after you. The notice links to the releases page, and Settings shows it too.
+- **Boss credit for collected loot.** It now lasts 5 minutes after the kill instead of 15. Starting the next pull or leaving the instance clears it, so trash is no longer credited to the last boss. Trash that someone else loots is recorded with just the instance, because the game doesn't say which mob it came from.
 
 ## [2.3.0] - 2026-12-09
 
