@@ -66,6 +66,10 @@ for the store, write rules and sync protocol.
   doesn't expose realms reliably.
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
+- **The catch-up request is one message.** `Q` lists every guild collection's `code:time` (about 14
+  bytes each) and addon messages stop at 255 bytes. 15 guild collections use about 210, so there's
+  room for about three more; `test_store.lua` fails if it no longer fits. Officer collections go in
+  `R` instead. Past that, the request needs splitting, which changes the protocol.
 - **Tests: call `RunTimers()` before `ClearSent()`.** Otherwise messages queued on a timer arrive
   after the clear and break the next assertion.
 - **The UI can't be tested outside the game.** Check it in the demo, then in game. Use the demo's

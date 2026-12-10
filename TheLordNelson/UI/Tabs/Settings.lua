@@ -9,7 +9,7 @@ local UI = ns.UI
 local Tab = { toggles = {} }
 
 local GENERAL = {
-  { key = "loginAnnouncements", label = "Tell me about new announcements when I log in" },
+  { key = "loginAnnouncements", label = "Tell me about new announcements and polls when I log in" },
   { key = "groupAlerts", label = "Tell me when a guildie posts in the group finder" },
   { key = "craftAlerts", label = "Tell me when someone asks for something I can make" },
 }

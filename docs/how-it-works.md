@@ -36,6 +36,7 @@ Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
 | `sync` | When this player last finished a catch-up, per scope (guild and officer). |
 | `pendingLoot` | Drops waiting for an officer to record. Never shared. |
 | `seen`, `reminded`, `pos` | Read announcements, reminders already shown, and the window position. |
+| `audit`, `auditSince`, `auditSeq` | The officer log. Never shared, only kept while the character is an officer. |
 
 An early, unpublished development build kept the blacklist in `TLN_DB.entries`. If that table
 exists, `Store.Init` moves it into `data.blacklist` and removes it, so test data from that build
@@ -79,9 +80,15 @@ Each module registers its collections with `Store.Register`:
 | `announcements` | `an` | Guild | Officers | 180 days unless pinned |
 | `profiles` | `pr` | Guild | The owner (or an officer) | Until removed |
 | `events` | `ev` | Guild | Officers | 120 days after the event |
+| `series` | `es` | Guild | Officers (repeating events) | 120 days after it stops |
 | `signups` | `su` | Guild | The owner, one per event (`eventId:member`) | With the event |
+| `polls` | `po` | Guild | Officers | 30 days after it closes |
+| `pollvotes` | `pv` | Guild | See below (`pollId:member`) | 30 days after the poll closes |
 | `loot` | `lo` | Guild | Officers | 365 days |
+| `wishlist` | `wl` | Guild | The owner, one list each | 180 days after it last changed |
 | `groups` | `gf` | Guild | The owner, one post each | Until it expires (2 hours at most) |
+| `keystones` | `ks` | Guild | The owner, one key each | Until the weekly reset |
+| `attunements` | `at` | Guild | Officers | Until removed |
 | `recipes` | `rc` | Guild | The owner, one record per profession (`owner:profession`) | Until replaced by a new scan |
 | `requests` | `cr` | Guild | See below | 14 days once done, otherwise 45 |
 | `recruits` | `rr` | Officer | Officers | 365 days once accepted or declined |
@@ -94,6 +101,8 @@ The write rules are `"officer"`, `"owner"`, `"member"`, or a function for anythi
   it, give it back, or mark it done; the item, quantity and note must stay as they were. Officers can
   do anything.
 - **Votes**: only an officer, and only for themselves.
+- **Poll votes**: only for yourself, for an answer the poll has, and no later than 5 minutes after
+  the poll closes (a vote made just before closing may arrive a little late).
 
 Each collection also has a `sanitize` function that checks types and clamps lengths on every
 incoming record, and returns nil to reject it.
@@ -122,6 +131,11 @@ of updates redraws once.
 The blacklist uses its own `apply` so reports from different people are merged rather than
 overwritten.
 
+Every change that's stored, from `Store.Put` or `Store.Apply` (including the blacklist's merge), is
+passed to the functions registered with `Store.OnRecorded(fn(col, id, rec, previous))`. The officer
+log is the only one: [Audit.lua](../TheLordNelson/Modules/Audit.lua) records it while the player is
+an officer.
+
 ## Sync
 
 All messages use the addon prefix `TLN`. Records are serialised by
@@ -139,6 +153,11 @@ messages and lets a record be cut into chunks anywhere.
 | `J<role>` | Whisper | Group finder: "please invite me to your group". |
 
 Modules can add their own one-letter kinds with `Sync.Handle`, and send them with `Sync.Whisper`.
+
+**The `Q` request has to fit in one message.** The game limits an addon message to 255 bytes, and
+`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 15 guild
+collections it's about 210 bytes, so there's room for three more. `test_store.lua` checks it with
+every collection at its longest. Past that, the request would need splitting.
 
 **Live changes** go to the guild channel (or the officer channel for officer-only collections). A
 record arriving there must come from the same player as its `updatedBy`, on the collection's own
@@ -193,7 +212,34 @@ capture might not fire in combat, but nothing errors.
   minute.
 - **Recruitment** is officer-only end to end: the records use the officer channel, members' addons
   ignore them, and an addon whose character stops being an officer wipes them on the next roster
-  update.
+  update. The officer log is wiped at the same time.
+- **Repeating events** are a `series` record plus ordinary events whose ids are
+  `seriesId:YYYYMMDD`. Officers' addons create any dates missing in the next 28 days, at login and
+  then hourly. Because the ids are fixed, two officers doing it at once make the same record, not two.
+  The check uses every stored event including tombstones, so a date that was removed or edited on
+  its own is never made again or overwritten. Start times are worked out with `time()` from the
+  first date's day and hour, so a 20:00 raid stays at 20:00 across clock changes.
+- **Late sign-ups and standby** need no extra sign-up fields. A reply is late if its `updated` is
+  after the event's cut-off (`closes` minutes before the start). Standby is the event's `bench` list.
+- **Keystones** come from `C_MythicPlus` and `C_ChallengeMode`, read 15 seconds after login, 5
+  seconds after a dungeon is completed, and 10 seconds after bag changes settle. The record is only
+  sent when it changes, and deleted when there's no key. A key expires at the weekly reset, from
+  `C_DateAndTime.GetSecondsUntilWeeklyReset`.
+- **Attunements** can only be checked for the player's own character, so each addon checks itself
+  (`C_QuestLog.IsQuestFlaggedCompleted`, `C_Item.GetItemCount` including the bank, and
+  `GetAchievementInfo`) and puts the ids it meets in its profile's `att` field. A profile without
+  `att` is "unknown", not "no". The four built-in raids live in the code with ids starting `std-`; a
+  record in `attunements` with the same id replaces one, and a tombstone hides it. The check runs
+  with the profile refresh, 5 seconds after a quest is turned in or an achievement earned, after bag
+  changes if any raid checks an item, and when the definitions change.
+- **Polls** show counts, not names, but votes are ordinary guild records, so they aren't secret.
+- **The officer log** starts when it first records something and ignores older records that
+  catch-up brings in, so a new officer's log isn't filled with history. It keeps 90 days and at most
+  1,000 entries.
+- **Quiet hours** only stop sounds and on-screen alerts (`TLN.Quiet()`); chat lines always print.
+- **Export** builds plain text in [Export.lua](../TheLordNelson/Modules/Export.lua): tab-separated
+  with a header row for spreadsheets, or one line per row for Discord. The copy box is
+  `W.CopyBox`.
 
 ## The browser demo
 

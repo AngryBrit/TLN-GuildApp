@@ -1,9 +1,11 @@
 # The Lord Nelson guild addon
 
 An in-game addon for **WoW Forever** that brings the guild The Lord Nelson together in one window:
-announcements, events with sign-ups and attendance, a group finder, a professions directory with
-crafting requests, loot history, a roster with member profiles, recruitment for officers, and a
-shared blacklist of players who ninja loot, grief, harass, camp people in PvP or scam.
+announcements, polls, events with sign-ups and attendance (including repeating raids), a group
+finder with the guild's Mythic+ keys, a professions directory with crafting requests, loot history
+with wishlists, a roster with member profiles and raid attunements, recruitment and an officer log
+for officers, and a shared blacklist of players who ninja loot, grief, harass, camp people in PvP or
+scam.
 
 Everything syncs between guild members automatically, using the game's hidden addon messages. There's
 no website, server or account to set up.
@@ -38,14 +40,19 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Tab | What it does | Who can change things |
 |-----|--------------|-----------------------|
 | Home | Who's online, your next three events, open groups, craft requests you can make, and announcements | Officers post announcements |
-| Events | Raids, dungeons, PvP and social nights. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, invite and take attendance |
-| Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
-| Roster | The guild with alts under their mains, profiles, attendance and recent loot | Everyone edits their own profile |
+| Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
+| Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
+| Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join. **Keystones** lists everyone's Mythic+ key this week | Everyone posts their own |
+| Roster | The guild with alts under their mains, profiles, attendance, recent loot and raid attunements | Everyone edits their own profile; officers choose which attunements are checked |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
-| Loot | Who got what, from which boss, instance and event. Drops in your group can be collected for recording | Officers record loot |
+| Loot | Who got what, from which boss, instance and event. Your wishlist, and who wants a drop. Drops in your group can be collected for recording | Officers record loot, everyone keeps a wishlist |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
+| Officer log | Who added, changed or removed what, as your copy of the addon saw it | Officers only |
 | Blacklist | Players to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
-| Settings | Turn each alert on or off, choose the guild's look or the game's own, and show or hide the minimap button | Everyone |
+| Settings | Turn each alert on or off, set quiet hours, choose the guild's look or the game's own, and show or hide the minimap button | Everyone |
+
+The roster, attendance, loot history, an event's line-up, poll results and the officer log can be
+exported as text for a spreadsheet or Discord.
 
 The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 
@@ -61,7 +68,12 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
 | `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
+| `/tln keys` | List this week's guild keystones |
 | `/tln craft <recipe>` | Find guildies who can make something |
+| `/tln polls` | Open the guild's polls |
+| `/tln attune` | Show which raids this character is attuned to, and which check passed |
+| `/tln attune quests` | List the quests in your quest log with their ids, for setting up a new raid's attunement |
+| `/tln export roster\|attendance\|loot` | Copy the roster, attendance or loot history as text |
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
@@ -72,10 +84,10 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 
 [demo/index.html](demo/index.html) is a copy of the in-game window with made-up guild data and a
 control panel that simulates guild life: someone signs up, a boss drops loot, a guildie asks for a
-craft, someone applies to the guild. Open it straight from disk, or run `.\dev.ps1`. Add `#events`,
-`#groups`, `#roster`, `#professions`, `#loot`, `#recruitment`, `#blacklist` or `#settings` to the
-address to start on that tab. Your changes are kept in the browser until you select **Reset demo
-data**.
+craft, someone applies to the guild or votes in a poll. Open it straight from disk, or run
+`.\dev.ps1`. Add `#polls`, `#events`, `#groups`, `#roster`, `#professions`, `#loot`, `#recruitment`,
+`#log`, `#blacklist` or `#settings` to the address to start on that tab. Your changes are kept in the
+browser until you select **Reset demo data**.
 
 ## Good to know
 
@@ -91,6 +103,12 @@ data**.
   fire there. Loot is only collected for officers, while they're in a group.
 - **Syncing needs someone online.** Changes reach everyone online at the time. When you log in, the
   addon fetches what you missed from whoever's online.
+- **Poll votes aren't secret.** Results show counts, not names, but votes travel between addons like
+  sign-ups do.
+- **Attunements are checked by each member's own addon.** A character shows as attuned once its
+  player logs in with the addon; until then it shows as unknown.
+- **The officer log is your own copy.** It's never shared, and it only holds what your addon saw:
+  several changes made while you were offline show as one.
 - **Keep reports and notes factual.** Everyone in the guild can read blacklist reports. Recruitment
   notes are visible to every officer.
 

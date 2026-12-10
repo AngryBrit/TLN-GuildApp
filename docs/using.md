@@ -17,6 +17,19 @@ Shows who's online, how many groups are looking for people, how many craft reque
 
 **Officers** can post, edit, pin and remove announcements.
 
+## Polls
+
+Questions from the officers, such as which night suits people for a raid. Click a poll and pick an answer. You can change your vote until the poll closes. Each answer shows how many votes it has, with a bar. The tab shows how many open polls you haven't voted in. You're told in chat about new polls, and at login about any you haven't voted in, unless you turn that off in Settings.
+
+Results show counts, not names. Votes are shared between guild members' addons like sign-ups are, though, so they aren't secret.
+
+**Officers** can:
+- **New poll**: write the question, give two to six answers, and choose how long it stays open (a day, three days or a week). The answers can't change once it starts.
+- **Close poll now** to end it early, or **Remove** it.
+- **Export results** as text.
+
+Closed polls are cleared out 30 days after they close.
+
 ## Events
 
 ![An event with its line-up](images/events.png)
@@ -25,10 +38,17 @@ Raids, dungeon runs, PvP nights and social events. Click an event to see who's c
 
 If you said you're coming or might come, you get an alert 15 minutes before the start.
 
+If an event needs a raid attunement and your character doesn't have it, you're told when you sign up. You can still sign up.
+
 **Officers** can:
 - create, edit, cancel or remove events. Pick the day and time with the arrow buttons; times are your local time.
+- **Repeat** a new event weekly or every two weeks. The addon keeps the next four weeks of dates in place, so the guild can sign up ahead. Editing one date asks whether to change just that date or that date and every later one. **Stop repeating** ends it and removes the dates that haven't started.
+- set when **Sign-ups close**: an hour, two hours, four hours or a day before the start. Replies after that still count, but are marked *late*.
+- choose which attunement an event **Needs**. Anyone signed up whose character isn't attuned is marked *(not attuned)* in the line-up.
+- put people on **Standby**. They show in their own group in the line-up, aren't counted against the roles needed, and aren't invited with everyone else. Standby counts as attending when attendance is taken.
 - **Invite everyone coming** to the group. It turns your party into a raid if needed.
 - **Take attendance**, which records everyone in your group. If you're in a group 15 minutes after the start, the addon asks if you want to take it. You can take it more than once; new names are added.
+- **Export line-up** as text, with who's coming, standby, late and not-attuned flags, and who attended.
 
 Attendance shows on the Roster as a percentage of events with attendance taken in the last 60 days. Alts count towards their main.
 
@@ -37,13 +57,23 @@ Post what you're doing (a dungeon, a quest, a battleground) and which roles you 
 
 Click someone's post to **whisper** them or **ask to join**. Asking sends them a popup with your name, level, class and role, and an **Invite** button. You're told in chat when a guildie posts, unless you turn that off in Settings. Quick version from chat: `/tln lfg Deadmines, need a healer`.
 
+**Keystones** lists every guildie's Mythic+ keystone this week: the dungeon, its level and whose it is. Your own key is shared automatically when you log in, finish a dungeon or your bags change, and it drops off the list at the weekly reset. Click your own key to post a group for it; click someone else's to whisper them. Quick version from chat: `/tln keys`.
+
 **Officers** can close anyone's post.
 
 ## Roster
 
 ![The Roster tab](images/roster.png)
 
-The whole guild, with alts grouped under their mains, and each main's attendance. A member's profile also shows their recent loot. Search by name, class or profession, filter by role, or show only people who are online. Click someone to see their profile, whisper them or invite them to your group.
+The whole guild, with alts grouped under their mains, and each main's attendance. A member's profile also shows their recent loot and raid attunements. Search by name, class or profession, filter by role, or show only people who are online. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
+
+### Raid attunements
+
+Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, for example "MC, Ony, BWL". A character shows *Unknown* until its player logs in with the addon. The **Not attuned** filter lists everyone who isn't attuned to a raid (or isn't known to be).
+
+A character counts as attuned if any one of the raid's checks passes: a completed quest, an item in their bags or bank, or an achievement. Molten Core, Onyxia's Lair, Blackwing Lair and Naxxramas are built in, using the standard quest ids.
+
+**Attunements** shows what's checked for each raid, and whether your character has it. **Officers** can change a raid's checks, **Add a raid** for WoW Forever's own content, or remove one (built-in raids can be brought back). In the form, click a box and shift-click a quest from your quest log, an item or an achievement to add its id. `/tln attune quests` lists the quests in your log with their ids, and `/tln attune` shows which check passed for your character, which helps confirm the ids are right.
 
 **Edit my profile** lets you set:
 - your main, if this character is an alt
@@ -67,11 +97,14 @@ Who in the guild can make what. Recipes are shared when a member opens one of th
 Quick version from chat: `/tln craft flask` lists recipes matching "flask" and who knows them.
 
 ## Loot
-A history of who got what, newest first. Search by item, name, boss or instance, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included.
+A history of who got what, newest first. Search by item, name, boss or instance, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included. **Export** copies the history (or what matches your search) as text.
+
+**My wishlist** holds up to 40 items you're hoping for. Shift-click an item into the box and select **Add**, or use **Add to my wishlist** on a loot record. Click an item on your list to take it off. When you're given an item on your list, it comes off by itself. Wishlists are shared with the guild, and are cleared out if they haven't changed in six months.
 
 **Officers** record loot:
 - **Record loot**: shift-click the item into the Item box (from your bags, the loot window or chat), or type its name. Add who got it, the boss or mob, the instance and difficulty, the event and a note.
-- **Waiting**: while you're in a group, epic and better drops are collected on your own computer. Click one to check it and record it, or dismiss it. Nobody else sees this list. Change the quality, or turn it off, in Settings.
+- **Waiting**: while you're in a group, epic and better drops are collected on your own computer. Click one to check it and record it, or dismiss it. Nobody else sees this list. Change the quality, or turn it off, in Settings. The **Wanted** column shows how many guildies have the item on their wishlist.
+- When recording an item, **Wanted by** lists who has it on their wishlist, best attendance first, with how many items each has had in the last 30 days.
 
 What gets filled in for a collected drop:
 - **Instance and difficulty**: always, when you're in a dungeon, raid or scenario (for example "Molten Core", "Heroic").
@@ -91,6 +124,12 @@ Members never see this tab, and its data is only ever sent to officers.
 
 Accepted and declined applicants drop off the list (use **Showing: all** to see them) and are cleared out after a year. If a character stops being an officer, their addon forgets all recruitment data.
 
+## Officer log (officers only)
+
+Who added, changed or removed what, and when: announcements, events, sign-ups, polls, loot, wishlists, recruitment, attunements, crafting requests and the blacklist. Search by name or what changed, and **Export** it as text.
+
+It's kept by your own addon and never shared, so it only holds what your copy saw. Several changes someone made while you were offline arrive as one, so they show as one. It starts empty, keeps the last 90 days (up to 1,000 changes), and is wiped if your character stops being an officer.
+
 ## Blacklist
 Target someone and type `/tln add`, or use **Report a player**. Tick what they did and add a short, factual note.
 
@@ -109,6 +148,7 @@ Turn each warning on or off, choose whether to hear about new announcements at l
 
 Under **Appearance**:
 - **Theme**: **The Lord Nelson** (the guild's dark blue look, the default) or **Game default**, which matches the game's own windows, with its frame, red buttons, tick boxes and gold headings. It changes straight away. You can also type `/tln theme` to swap, or `/tln theme game` / `/tln theme guild`.
+- **Quiet hours**: no sounds or on-screen alerts between two times every day, in combat, or in dungeons and raids, whichever you tick. Chat messages still show, so you can catch up afterwards.
 - **Sounds**: pick a sound for each kind of alert: blacklist warnings, event reminders and finished crafts, and someone asking to join your group. Each kind has a choice of the game's own sounds, such as raid warning, ready check, alarm clock or boss emote, or no sound. **Play** lets you hear one first. **Play alert sounds** under Blacklist warnings turns them all off at once.
 - **Show the minimap button**: turn it off if you'd rather open the window with `/tln` or the AddOns button. `/tln minimap` does the same.
 
@@ -124,7 +164,12 @@ Under **Appearance**:
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
 | `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
+| `/tln keys` | List this week's guild keystones |
 | `/tln craft <recipe>` | Find guildies who can make something |
+| `/tln polls` | Open the guild's polls |
+| `/tln attune` | Show which raids this character is attuned to, and which check passed |
+| `/tln attune quests` | List the quests in your quest log with their ids |
+| `/tln export roster\|attendance\|loot` | Copy the roster, attendance or loot history as text |
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0–1) |
@@ -140,4 +185,5 @@ Under **Appearance**:
 - **Event times.** Events are stored as a single moment in time, so everyone sees the start in their own computer's time zone.
 - **Collecting drops.** The addon reads the game's own "receives loot" messages, so it works in any language. If the game hides chat from addons (it can inside instances), nothing is collected; record the loot by hand instead. Loot from more than a year ago is cleared out.
 - **Recipe names.** Recipes are shared as ID numbers, and each player's game turns them into names in their own language. A recipe the game doesn't know yet may show as a number until it's been seen.
+- **Exporting.** The copy box opens with the text selected: press Ctrl+C to copy, then Esc to close. **For a spreadsheet** pastes into Excel or Google Sheets as columns; **For Discord** gives one line per row.
 - **Keep reports factual.** Everyone in the guild can read them.

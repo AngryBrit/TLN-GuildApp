@@ -83,6 +83,38 @@ arrive quickly.
 Reminders go to people who replied **Coming** or **Maybe**, 15 minutes before the start, and only
 while you're logged in at that moment.
 
+### Alerts print in chat but make no sound or on-screen message
+
+Check **Settings** > **Quiet hours**. While quiet hours apply (between the two times, in combat, or in
+dungeons and raids, whichever is ticked), sounds and on-screen alerts are skipped and only the chat
+line shows.
+
+## Group finder
+
+### No keys show under Keystones
+
+- A key is shared by its holder's addon, so only guildies running the addon appear.
+- Your own key is read 15 seconds after login, after you finish a dungeon, and after your bags
+  change. Wait a moment, or open your bags, then look again.
+- Keys are cleared at the weekly reset, so the list starts empty each week.
+- If nobody's key ever shows, Mythic+ may not be enabled on WoW Forever, so the game has nothing to
+  give the addon.
+
+## Roster
+
+### Someone's attunements show as Unknown
+
+Each member's own addon checks their character and shares the result. It shows as **Unknown** until
+that player logs in on that character with the addon.
+
+### Someone is attuned but shows as not attuned
+
+The quest, item or achievement ids for that raid may differ on WoW Forever. Ask them to type
+`/tln attune`: it shows which check passed, or what was checked. They can find the right quest with
+`/tln attune quests`, which lists the quests in their log with their ids. An officer can then fix the
+raid's checks under **Roster** > **Attunements**. Everyone's status updates within a few seconds of
+the change reaching them.
+
 ## Professions
 
 ### I'm not in the professions directory
@@ -124,6 +156,16 @@ the match works.
 
 Click in the **Item** box first so it has focus, then shift-click the item in your bags, the loot
 window or chat. If another addon also captures shift-clicks, try typing the item's name instead.
+The same goes for the wishlist box and the attunement form's quest, item and achievement boxes.
+
+## Exporting
+
+### My export won't paste into columns
+
+Choose **For a spreadsheet** in the copy box before copying. That version separates columns with
+tabs, which Excel and Google Sheets split into columns when you paste into a single cell. **For
+Discord** gives plain lines instead. If you clicked in the box and lost the selection, close it
+and export again: it opens with everything selected.
 
 ## Recruitment
 

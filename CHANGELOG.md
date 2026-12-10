@@ -29,7 +29,33 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Polls.** Officers ask a question with two to six answers; everyone votes and can change their
+  vote until the poll closes. Results show counts, not names. A new Polls tab shows how many you
+  haven't voted in.
+- **Repeating events.** An event can repeat weekly or every two weeks, with the next four weeks of
+  dates always in place. Edit one date or that date and every later one; **Stop repeating** ends it.
+- **Sign-up cut-off and standby.** Officers can close sign-ups an hour to a day before the start
+  (later replies are marked late), and put people on standby, who count as attending but aren't
+  invited with everyone else.
+- **Raid attunements, checked automatically.** Each member's addon checks its own character for a
+  completed quest, an item or an achievement and shares the result. Molten Core, Onyxia's Lair,
+  Blackwing Lair and Naxxramas are built in, and officers can change them or add WoW Forever's own
+  raids in game. The roster gets an Attuned column and filter; events can say which attunement they
+  need, and the line-up marks anyone without it. `/tln attune` and `/tln attune quests` help find the
+  right quest ids.
+- **Loot wishlist.** Keep a list of up to 40 items you want. Officers see who wants a drop, best
+  attendance first, when they record it, and the item comes off your list when you get it.
+- **Keystone board.** The Group finder's Keystones view lists everyone's Mythic+ key this week.
+  Click your own to post a group for it. Also `/tln keys`.
+- **Export as text.** Copy the roster, attendance, loot history, an event's line-up, poll results or
+  the officer log, either tab-separated for a spreadsheet or as plain lines for Discord. Also
+  `/tln export roster|attendance|loot`.
+- **Quiet hours.** No sounds or on-screen alerts between two times, in combat, or in dungeons and
+  raids. Chat messages still show.
+- **Officer log.** Officers see who added, changed or removed what, with search and export. It's
+  kept by each officer's own addon, never shared, and wiped if they lose officer rank.
 
 ## [2.6.0] - 2026-12-10
 The first public release. Earlier versions were test builds and have been withdrawn.
