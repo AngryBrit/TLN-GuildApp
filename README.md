@@ -131,7 +131,7 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 | `build.ps1` | Packages the addon into `dist\TheLordNelson-<version>.zip`. |
 | `dev.ps1` | Developer shortcuts: demo, test, build, install into the game. |
 | `release.ps1` | Cuts a release. |
-| `tools/make_icon.py` | Draws the anchor icon for the game, the demo and CurseForge. |
+| `tools/make_icon.py` | Draws the anchor icon for the game and the demo. |
 
 ## Develop and test
 

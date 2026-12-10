@@ -5,7 +5,8 @@
 Writes:
   TheLordNelson/Media/anchor.tga   64x64, for the minimap button and the AddOns list (the game reads TGA)
   docs/images/anchor-64.png        the same image, which the demo embeds
-  docs/images/curseforge-logo.png  400x400 on dark blue, for the CurseForge project's logo
+
+The CurseForge logo (docs/images/curseforge-logo.png) is separate artwork and isn't made here.
 
 Needs Pillow (pip install pillow). The anchor is drawn large and scaled down, so its edges are smooth.
 """
@@ -14,7 +15,6 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 TECH = (0x32, 0xA0, 0xB1, 255)   # tech blue, the guild theme's accent
-DARK = (0x1D, 0x25, 0x2C, 255)   # dark blue, the guild theme's background
 S = 1024                          # drawing size
 
 
@@ -58,12 +58,7 @@ def main():
 
     images = ROOT / "docs" / "images"
     small.save(images / "anchor-64.png", optimize=True)
-
-    logo = Image.new("RGBA", (S, S), DARK)
-    inset = anchor(int(S * 0.74))
-    logo.alpha_composite(inset, ((S - inset.width) // 2, (S - inset.height) // 2))
-    logo.resize((400, 400), Image.LANCZOS).convert("RGB").save(images / "curseforge-logo.png", optimize=True)
-    print("Wrote", media / "anchor.tga", images / "anchor-64.png", images / "curseforge-logo.png", sep="\n  ")
+    print("Wrote", media / "anchor.tga", images / "anchor-64.png", sep="\n  ")
 
 
 if __name__ == "__main__":

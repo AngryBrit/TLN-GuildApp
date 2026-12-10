@@ -5,7 +5,8 @@ The text for the addon's [CurseForge](https://www.curseforge.com/wow) project. P
 Markdown. Keep it in step with the [README](../README.md) when features change.
 
 Project settings: game **World of Warcraft**, class **Addons**, licence **MIT**, source
-`https://github.com/AngryBrit/TLN-GuildApp`. Tag files for **WoW Forever** only.
+`https://github.com/AngryBrit/TLN-GuildApp`. Tag files for **WoW Forever** only. The logo is
+[images/curseforge-logo.png](images/curseforge-logo.png) (400×400).
 
 ## Summary
 

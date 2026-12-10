@@ -44,8 +44,9 @@ a warning. Never commit the token, and never read `.env` out loud.
   Lua by hand; it doesn't run it.
 - `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon).
 - `tests/` - `run.cjs` (runner), `stubs.lua` (WoW API fakes), `test_*.lua`.
-- `tools/make_icon.py` - draws the anchor and writes every copy: the game's TGA, the demo's PNG
-  (embedded in `demo/index.html`, so re-embed it after redrawing) and the CurseForge logo.
+- `tools/make_icon.py` - draws the anchor: the game's TGA and the demo's PNG (embedded in
+  `demo/index.html`, so re-embed it after redrawing). The CurseForge logo,
+  `docs/images/curseforge-logo.png`, is separate artwork.
 
 ## Things that will bite you
 
