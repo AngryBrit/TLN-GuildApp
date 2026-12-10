@@ -320,13 +320,16 @@ function Get-CurseGameVersion {
     # otherwise the newest. Returns an object with id and name.
     param([string]$Token, [string]$WantName)
     $headers = @{ "X-Api-Token" = $Token }
-    $types = @(Invoke-RestMethod -Uri "$CurseApi/game/version-types" -Headers $headers -ErrorAction Stop)
+    # Invoke-RestMethod passes a JSON list down the pipeline as one object, so store each response
+    # before filtering it.
+    $types = Invoke-RestMethod -Uri "$CurseApi/game/version-types" -Headers $headers -ErrorAction Stop
+    $types = @($types)
     $forever = @($types | Where-Object { "$($_.name) $($_.slug)" -match 'forever' })
     if ($forever.Count -ne 1) {
         throw "Couldn't pick out WoW Forever from CurseForge's game version types ($($types.name -join ', '))."
     }
-    $versions = @(Invoke-RestMethod -Uri "$CurseApi/game/versions" -Headers $headers -ErrorAction Stop |
-        Where-Object { $_.gameVersionTypeID -eq $forever[0].id })
+    $all = Invoke-RestMethod -Uri "$CurseApi/game/versions" -Headers $headers -ErrorAction Stop
+    $versions = @(@($all) | Where-Object { $_.gameVersionTypeID -eq $forever[0].id })
     if ($WantName) {
         $pick = @($versions | Where-Object { $_.name -eq $WantName })
         if ($pick.Count -eq 0) { throw "CurseForge has no WoW Forever version called $WantName ($($versions.name -join ', '))." }
@@ -558,7 +561,8 @@ if ($NoCurseForge) {
             -ChangelogText $newChangelogText
     } catch {
         Write-Warn "$($_.Exception.Message)"
-        Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -CurseForgeOnly"
+        if ($DryRun) { Write-Warn "The real release would stop here, after GitHub." }
+        else { Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -CurseForgeOnly" }
         exit 1
     }
 }
