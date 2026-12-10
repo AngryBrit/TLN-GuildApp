@@ -37,6 +37,12 @@ Bullets under any other heading aren't picked up, so anything you want published
 - **The guild's anchor.** The minimap button and the AddOns list now show the guild's anchor instead
   of a stock game icon.
 
+### Fixed
+
+- **No more "you've left the guild" when zoning.** Loading into an instance could briefly look like
+  leaving the guild, so the addon stopped and said "Welcome back" a moment later. It now waits a few
+  seconds and checks again before stopping.
+
 ## [2.7.1] - 2026-12-10
 ### Removed
 

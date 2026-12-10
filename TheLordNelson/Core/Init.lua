@@ -415,11 +415,23 @@ local function Deactivate()
   TLN.Print("You're no longer in " .. TLN.GUILD .. ", so the guild addon has stopped.")
 end
 
+-- Loading screens (zoning into an instance, say) can briefly report that you're not in a guild.
+-- So when the guild seems to vanish, wait this long and look again before stopping.
+TLN.LEAVE_GRACE = 10
+local leaveCheck
+
 -- Checks the guild and turns the addon on or off to match.
 function TLN.UpdateGuildStatus()
   local status = TLN.GuildStatus()
-  if status == "member" and not active then Activate()
-  elseif status == "outsider" and active then Deactivate() end
+  if status == "member" then
+    if leaveCheck then leaveCheck:Cancel() leaveCheck = nil end
+    if not active then Activate() end
+  elseif status == "outsider" and active and not leaveCheck then
+    leaveCheck = C_Timer.NewTimer(TLN.LEAVE_GRACE, function()
+      leaveCheck = nil
+      if active and TLN.GuildStatus() == "outsider" then Deactivate() end
+    end)
+  end
 end
 
 TLN.On("PLAYER_LOGIN", function()

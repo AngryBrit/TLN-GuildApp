@@ -58,6 +58,12 @@ local function Pump()
   local q = (#high > 0) and high or low
   local item = q[1]
   if not item then pumping = false return end
+  if (item.channel == "GUILD" or item.channel == "OFFICER") and not IsInGuild() then
+    -- Briefly out of the guild (a loading screen) or leaving it: there's nobody to send it to.
+    table.remove(q, 1)
+    C_Timer.After(0.2, Pump)
+    return
+  end
   local res = SendResult(pcall(C_ChatInfo.SendAddonMessage, PREFIX, item.msg, item.channel, item.target))
   if res == "throttle" then
     C_Timer.After(1.5, Pump)

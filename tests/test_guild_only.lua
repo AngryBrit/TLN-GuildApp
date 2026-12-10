@@ -66,8 +66,9 @@ ns.Sync.Request(false) -- queued, not yet sent
 GUILD_NAME = nil
 ClearPrints()
 FireEvent("PLAYER_GUILD_UPDATE")
-check(not TLN.Active() and Printed("no longer in The Lord Nelson"), "leaving the guild stops the addon, and says so")
+check(TLN.Active() and not Printed("no longer in"), "it waits a moment before believing you've left")
 RunTimers()
+check(not TLN.Active() and Printed("no longer in The Lord Nelson"), "leaving the guild stops the addon, and says so")
 check(#SENT == 0, "messages waiting to go out are dropped")
 check(AN.Get("a1") ~= nil and TLN_DB.data.announcements.a1, "saved data is kept")
 ClearPrints()
@@ -82,3 +83,13 @@ FireEvent("PLAYER_GUILD_UPDATE")
 check(TLN.Active() and Printed("Welcome back") and not Printed("Loaded"), "rejoining starts it again without a second login message")
 RunTimers()
 check(SentKinds():find("Q", 1, true), "and catches up with the guild")
+
+-- A loading screen briefly reports no guild, then the guild comes back
+ClearPrints()
+GUILD_NAME = nil
+FireEvent("PLAYER_GUILD_UPDATE")
+GUILD_NAME = "The Lord Nelson"
+FireEvent("PLAYER_GUILD_UPDATE")
+RunTimers()
+check(TLN.Active() and not Printed("no longer in") and not Printed("Welcome back"),
+  "zoning doesn't stop and restart the addon")
