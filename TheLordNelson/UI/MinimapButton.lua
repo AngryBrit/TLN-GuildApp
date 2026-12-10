@@ -56,10 +56,19 @@ function MB.Build()
   b:RegisterForDrag("LeftButton")
   b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-  -- The badge is the whole button: it has its own gold rim, so no dark disc or tracking border.
+  -- The standard round minimap-button look: dark disc, icon, then the tracking border on top.
+  local bg = b:CreateTexture(nil, "BACKGROUND")
+  bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+  bg:SetSize(20, 20)
+  bg:SetPoint("CENTER")
   local icon = b:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(ICON)
-  icon:SetAllPoints()
+  icon:SetSize(20, 20)
+  icon:SetPoint("CENTER")
+  local border = b:CreateTexture(nil, "OVERLAY")
+  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  border:SetSize(53, 53)
+  border:SetPoint("TOPLEFT")
 
   b:SetScript("OnClick", function() ns.UI.Toggle() end)
   b:SetScript("OnDragStart", function(self)
