@@ -29,7 +29,11 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Themes.** Settings > Appearance offers **The Lord Nelson**, the guild's dark blue look and the default, and **Game default**, which matches the game's own windows: its frame, red buttons, tick boxes and gold headings. It changes straight away, without a reload. `/tln theme` switches from chat.
+- **Choice of alert sounds.** Settings > Sounds lets you pick the game sound, or none, separately for blacklist warnings, event reminders and finished crafts, and requests to join your group, with a Play button to hear each one. The defaults are the sounds the addon already used.
+- **Minimap button.** Click it to open the guild window, or drag it round the minimap's edge. Turn it off in Settings, or with `/tln minimap`.
 
 ## [2.4.0] - 2026-12-09
 ### Added

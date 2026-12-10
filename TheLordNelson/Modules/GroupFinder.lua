@@ -178,7 +178,7 @@ function GF.OnJoinRequest(body, channel, sender)
   local about = #detail > 0 and (" (" .. table.concat(detail, ", ") .. ")") or ""
   local question = who .. about .. " would like to join your group for " .. mine.activity .. ". Invite them?"
   TLN.Print(who .. about .. " would like to join your group for " .. mine.activity .. ".")
-  if PlaySound and SOUNDKIT and SOUNDKIT.READY_CHECK and TLN_DB.settings.sound then PlaySound(SOUNDKIT.READY_CHECK, "Master") end
+  TLN.PlayAlertSound("group")
   if ns.W and ns.W.Confirm then
     ns.W.Confirm(question, function() TLN.Invite(sender) end)
   end

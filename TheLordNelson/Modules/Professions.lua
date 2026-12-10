@@ -252,7 +252,7 @@ local function OnRequestChange(id, rec, isNew, previous)
       TLN.Print(rec.crafterName .. " is making your " .. PROF.ItemText(rec) .. ".")
     elseif rec.status == "done" and previous.status ~= "done" and rec.crafter ~= "" then
       TLN.Notify(rec.crafterName .. " has made your " .. PROF.ItemText(rec) .. ". Check your mail or ask them to trade.",
-        TLN.TECH .. rec.crafterName .. "|r has made your " .. rec.item)
+        TLN.TECH .. rec.crafterName .. "|r has made your " .. rec.item, "reminder")
     elseif rec.status == "open" and previous.status == "claimed" then
       TLN.Print(previous.crafterName .. " can't make your " .. PROF.ItemText(rec) .. " after all. It's open again.")
     end

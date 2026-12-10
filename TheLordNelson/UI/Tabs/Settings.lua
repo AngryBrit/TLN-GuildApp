@@ -37,6 +37,11 @@ end
 
 function Tab:Refresh()
   for key, t in pairs(self.toggles) do t:SetChecked(TLN_DB.settings[key]) end
+  self.theme:SetValue(W.THEME_LABEL[TLN_DB.settings.theme] and TLN_DB.settings.theme or "nelson")
+  for setting, c in pairs(self.sounds) do
+    local key = TLN_DB.settings[setting]
+    c:SetValue(TLN.SOUND_LABEL[key] and key or TLN.DEFAULTS[setting])
+  end
   self.quality:SetValue(TLN.Loot.QUALITY_LABEL[TLN_DB.settings.lootQuality] and TLN_DB.settings.lootQuality or 4)
   local officer = TLN.IAmOfficer()
   self.lootHeading:SetShown(officer)
@@ -60,6 +65,40 @@ UI.RegisterTab("settings", {
     local y = 0
     y = Section(frame, "General", y)
     y = AddToggles(frame, GENERAL, y) - 10
+
+    -- Appearance, in a column on the right beside General
+    local a = CreateFrame("Frame", nil, frame)
+    a:SetPoint("TOPLEFT", 430, 0)
+    a:SetSize(228, 100)
+    Section(a, "Appearance", 0)
+    Tab.theme = W.Cycle(a, W.THEMES, W.THEME_LABEL, 210, "Theme: ", function(key) W.SwitchTheme(key) end)
+    Tab.theme:SetPoint("TOPLEFT", 0, -24)
+    local mm = W.Toggle(a, "Show the minimap button", function(on) ns.MinimapButton.SetShown(on) end)
+    mm:SetPoint("TOPLEFT", 0, -56)
+    Tab.toggles.minimap = mm
+
+    -- Sounds, in the same column: one choice per kind of alert, with a button to hear it
+    local snd = CreateFrame("Frame", nil, frame)
+    snd:SetPoint("TOPLEFT", 430, -100)
+    snd:SetSize(228, 160)
+    Section(snd, "Sounds", 0)
+    Tab.sounds = {}
+    local choices = TLN.SoundChoices()
+    for i, kind in ipairs(TLN.SOUND_KINDS) do
+      local y = -24 - (i - 1) * 44
+      local l = W.Label(snd, 11, W.MUTED)
+      l:SetPoint("TOPLEFT", 0, y)
+      l:SetText(kind.label)
+      local c = W.Cycle(snd, choices, TLN.SOUND_LABEL, 160, nil, function(key)
+        TLN_DB.settings[kind.setting] = key
+        TLN.PlaySoundChoice(key)
+      end)
+      c:SetPoint("TOPLEFT", 0, y - 14)
+      local play = W.Button(snd, "Play", 46, function() TLN.PlaySoundChoice(c.value) end)
+      play:SetPoint("LEFT", c, "RIGHT", 4, 0)
+      Tab.sounds[kind.setting] = c
+    end
+
     y = Section(frame, "Blacklist warnings", y)
     y = AddToggles(frame, TLN.Blacklist.SETTINGS, y) - 10
 

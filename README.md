@@ -33,7 +33,7 @@ about new versions from guildies who've already updated.
 
 ## What's in it
 
-Open the window with `/tln`, or from the AddOns button by the minimap.
+Open the window with `/tln`, the minimap button, or the AddOns button by the minimap.
 
 | Tab | What it does | Who can change things |
 |-----|--------------|-----------------------|
@@ -45,7 +45,7 @@ Open the window with `/tln`, or from the AddOns button by the minimap.
 | Loot | Who got what, from which boss, instance and event. Drops in your group can be collected for recording | Officers record loot |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Blacklist | Players to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
-| Settings | Turn each alert on or off | Everyone |
+| Settings | Turn each alert on or off, choose the guild's look or the game's own, and show or hide the minimap button | Everyone |
 
 The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 
@@ -65,6 +65,8 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
+| `/tln theme [guild\|game]` | Switch between the guild's look and the game's own |
+| `/tln minimap` | Show or hide the minimap button |
 
 ## Try it in a browser
 

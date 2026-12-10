@@ -5,7 +5,7 @@ same in the [browser demo](../demo/index.html), which is a safe place to try it 
 
 ## Opening it
 
-Open it with `/tln`, or from the AddOns button by the minimap. Use the tabs down the left side.
+Open it with `/tln`, the minimap button, or the AddOns button by the minimap. Use the tabs down the left side. Drag the minimap button to move it round the minimap's edge.
 
 ## Home
 
@@ -105,6 +105,11 @@ Their tooltip shows a blacklist line, and their chat messages get a **[Blacklist
 ## Settings
 Turn each warning on or off, choose whether to hear about new announcements at login, new group finder posts and craft requests you can make, and auto-decline invites from listed players. Officers can also choose which drops are collected for recording.
 
+Under **Appearance**:
+- **Theme**: **The Lord Nelson** (the guild's dark blue look, the default) or **Game default**, which matches the game's own windows, with its frame, red buttons, tick boxes and gold headings. It changes straight away. You can also type `/tln theme` to swap, or `/tln theme game` / `/tln theme guild`.
+- **Sounds**: pick a sound for each kind of alert: blacklist warnings, event reminders and finished crafts, and someone asking to join your group. Each kind has a choice of the game's own sounds, such as raid warning, ready check, alarm clock or boss emote, or no sound. **Play** lets you hear one first. **Play alert sounds** under Blacklist warnings turns them all off at once.
+- **Show the minimap button**: turn it off if you'd rather open the window with `/tln` or the AddOns button. `/tln minimap` does the same.
+
 ## Commands
 
 | Command | What it does |
@@ -121,6 +126,8 @@ Turn each warning on or off, choose whether to hear about new announcements at l
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0–1) |
+| `/tln theme [guild\|game]` | Switch between the guild's look and the game's own (on its own, it swaps) |
+| `/tln minimap` | Show or hide the minimap button |
 
 ## Good to know
 

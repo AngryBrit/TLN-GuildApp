@@ -78,9 +78,13 @@ for the store, write rules and sync protocol.
   [CHANGELOG.md](CHANGELOG.md), and let `release.ps1` promote the heading.
 - **Wording players see**: plain English, UK spelling, sentence case, contractions, no jargon.
   Prefer "You're not in a group" to error codes.
-- **Colours**: dark blue `#1D252C` and tech blue `#32A0B1`, with white text. Use the constants in
-  `UI/Widgets.lua`. Game colours (item quality, class) are fine where the game uses them. No logo in
-  the window.
+- **Colours and themes**: the default theme is dark blue `#1D252C` and tech blue `#32A0B1`, with white
+  text. The **Game default** theme swaps in the game's own frame, buttons, tick boxes and gold. Use the
+  constants in `UI/Widgets.lua` (`W.DARK`, `W.DARK2`, `W.TECH`, `W.EDGE`, `W.MUTED`) and its widgets,
+  never fixed colours, so both themes work. They're set in place at load, so keep references to the
+  tables rather than copying their values. Switching theme rebuilds the window (`UI.Rebuild`),
+  so a tab's `build` must create everything fresh and work when called again. Game colours (item quality,
+  class) are fine where the game uses them. No logo in the window.
 - **No real player data** in the repo: the demo and tests use made-up names.
 - **Permissions model**: officers create events, announcements, loot and recruitment records;
   members sign up, post groups, ask for crafts, report players and edit their own profile.

@@ -1,5 +1,5 @@
 -- The Lord Nelson – guild addon
--- Widgets: small, brand-styled building blocks used by every tab.
+-- Widgets: small, themed building blocks used by every tab.
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -7,18 +7,102 @@ local TLN = ns.TLN
 local W = {}
 ns.W = W
 
-W.DARK  = { 29/255, 37/255, 44/255 }   -- #1D252C dark blue
+-- The colour tables below are filled in from the theme when the addon loads, before the window is
+-- built. Code keeps references to them, so they're changed in place, never replaced.
+W.DARK  = { 29/255, 37/255, 44/255 }   -- #1D252C dark blue: backgrounds
 W.DARK2 = { 40/255, 50/255, 59/255 }   -- tint of the dark blue for inputs and rows
-W.TECH  = { 50/255, 160/255, 177/255 } -- #32A0B1 tech blue
+W.TECH  = { 50/255, 160/255, 177/255 } -- #32A0B1 tech blue: headings and accents
+W.EDGE  = { 50/255, 160/255, 177/255 } -- borders and dividers
 W.WHITE = { 1, 1, 1 }
 W.MUTED = { 0.72, 0.77, 0.81 }
 W.FONT  = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 
-local DARK, DARK2, TECH, WHITE = W.DARK, W.DARK2, W.TECH, W.WHITE
+local DARK, DARK2, TECH, EDGE, WHITE = W.DARK, W.DARK2, W.TECH, W.EDGE, W.WHITE
+
+---------------------------------------------------------------------------
+-- Themes
+---------------------------------------------------------------------------
+
+W.THEMES = { "nelson", "game" }
+W.THEME_LABEL = { nelson = "The Lord Nelson", game = "Game default" }
+
+local PALETTES = {
+  -- The guild's own look: dark blue and tech blue, flat.
+  nelson = { dark = { 29/255, 37/255, 44/255 }, dark2 = { 40/255, 50/255, 59/255 }, accent = { 50/255, 160/255, 177/255 },
+    edge = { 50/255, 160/255, 177/255 }, muted = { 0.72, 0.77, 0.81 }, hex = "32a0b1" },
+  -- Matches the game's own windows: its dialog frame, red buttons, tick boxes and gold headings.
+  game = { dark = { 0.05, 0.05, 0.05 }, dark2 = { 0.14, 0.14, 0.14 }, accent = { 1, 0.82, 0 },
+    edge = { 0.8, 0.8, 0.8 }, muted = { 0.7, 0.7, 0.7 }, hex = "ffd100" },
+}
+
+W.theme = "nelson"
+
+local function Fill(t, c) t[1], t[2], t[3] = c[1], c[2], c[3] end
+
+-- Sets the colours for a theme. Takes effect for anything built afterwards: use W.SwitchTheme to
+-- change an open window.
+function W.ApplyTheme(key)
+  local p = PALETTES[key] or PALETTES.nelson
+  W.theme = PALETTES[key] and key or "nelson"
+  Fill(DARK, p.dark)
+  Fill(DARK2, p.dark2)
+  Fill(TECH, p.accent)
+  Fill(EDGE, p.edge)
+  Fill(W.MUTED, p.muted)
+  TLN.TECH = "|cff" .. p.hex
+  TLN.TAG = TLN.TECH .. "The Lord Nelson:|r "
+end
+
+-- Changes theme straight away: saves the choice, sets the colours and rebuilds the window.
+-- Waits a moment first, so the button that asked isn't rebuilt while it's still being clicked.
+function W.SwitchTheme(key)
+  TLN_DB.settings.theme = PALETTES[key] and key or "nelson"
+  if TLN_DB.settings.theme == W.theme then return end
+  W.ApplyTheme(TLN_DB.settings.theme)
+  C_Timer.After(0, function()
+    if ns.UI and ns.UI.Rebuild then ns.UI.Rebuild() end
+  end)
+end
+
+TLN.AddCommand({ "theme" }, "theme [guild|game]", "switch between the guild's look and the game's own", function(arg)
+  arg = strlower(arg or "")
+  local key = (arg == "game" or arg == "default" or arg == "blizzard") and "game"
+    or (arg == "guild" or arg == "nelson") and "nelson"
+    or (arg == "" and (W.theme == "game" and "nelson" or "game"))
+  if not key then
+    TLN.Print("Usage: /tln theme guild, or /tln theme game. On its own, it swaps between them.")
+    return
+  end
+  W.SwitchTheme(key)
+  TLN.Print("Theme: " .. W.THEME_LABEL[W.theme] .. ".")
+end)
+
+-- true when using the game's own look
+function W.GameLook() return W.theme == "game" end
+
+TLN.On("ADDON_LOADED", function(name)
+  if name == ADDON and TLN_DB and TLN_DB.settings then W.ApplyTheme(TLN_DB.settings.theme) end
+end)
+
+local FLAT = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
+local GAME_EDGE = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+  edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }
+local GAME_WINDOW = { bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+  edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32,
+  insets = { left = 11, right = 11, top = 11, bottom = 11 } }
+
+-- The main window's background and border.
+function W.PaintWindow(f)
+  if not W.GameLook() then return W.Paint(f, DARK, 0.97, TECH, 1) end
+  if not f.SetBackdrop then Mixin(f, BackdropTemplateMixin) end
+  f:SetBackdrop(GAME_WINDOW)
+  f:SetBackdropColor(1, 1, 1, 1)
+  f:SetBackdropBorderColor(1, 1, 1, 1)
+end
 
 function W.Paint(f, bg, alpha, border, borderAlpha)
   if not f.SetBackdrop then Mixin(f, BackdropTemplateMixin) end
-  f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+  f:SetBackdrop(border and W.GameLook() and GAME_EDGE or FLAT)
   f:SetBackdropColor(bg[1], bg[2], bg[3], alpha or 1)
   if border then
     f:SetBackdropBorderColor(border[1], border[2], border[3], borderAlpha or 1)
@@ -45,6 +129,16 @@ function W.Cell(parent, size, colour, width)
 end
 
 function W.Button(parent, text, width, onClick, primary)
+  if W.GameLook() then
+    -- The game's red button. Primary buttons look the same, as they do in the game's own windows.
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(width or 100, 24)
+    b:SetText(text)
+    b.label = b:GetFontString()
+    b:SetScript("OnClick", onClick)
+    function b:SetLabel(t) self:SetText(t) end
+    return b
+  end
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(width or 100, 24)
   b.label = W.Label(b, 12, primary and DARK or WHITE, "CENTER")
@@ -85,7 +179,7 @@ end
 function W.Input(parent, width, placeholder, maxLetters)
   local e = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
   e:SetSize(width, 24)
-  W.Paint(e, DARK2, 1, TECH, 0.45)
+  W.Paint(e, DARK2, 1, EDGE, 0.45)
   e:SetFont(W.FONT, 12, "")
   e:SetTextColor(1, 1, 1)
   e:SetTextInsets(7, 7, 0, 0)
@@ -97,7 +191,7 @@ function W.Input(parent, width, placeholder, maxLetters)
   e:SetScript("OnEscapePressed", e.ClearFocus)
   e:SetScript("OnEnterPressed", e.ClearFocus)
   e:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(TECH[1], TECH[2], TECH[3], 1) end)
-  e:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(TECH[1], TECH[2], TECH[3], 0.45) end)
+  e:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(EDGE[1], EDGE[2], EDGE[3], 0.45) end)
   e:SetScript("OnTextChanged", function(self, user)
     ph:SetShown(self:GetText() == "")
     if user and self.onChange then self.onChange(self) end
@@ -109,7 +203,7 @@ end
 function W.MultiInput(parent, width, height, placeholder, maxLetters)
   local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   box:SetSize(width, height)
-  W.Paint(box, DARK2, 1, TECH, 0.45)
+  W.Paint(box, DARK2, 1, EDGE, 0.45)
   local sf = CreateFrame("ScrollFrame", nil, box)
   sf:SetPoint("TOPLEFT", 7, -6)
   sf:SetPoint("BOTTOMRIGHT", -7, 6)
@@ -127,7 +221,7 @@ function W.MultiInput(parent, width, height, placeholder, maxLetters)
   e:SetScript("OnEscapePressed", e.ClearFocus)
   e:SetScript("OnTextChanged", function(self) ph:SetShown(self:GetText() == "") end)
   e:SetScript("OnEditFocusGained", function() box:SetBackdropBorderColor(TECH[1], TECH[2], TECH[3], 1) end)
-  e:SetScript("OnEditFocusLost", function() box:SetBackdropBorderColor(TECH[1], TECH[2], TECH[3], 0.45) end)
+  e:SetScript("OnEditFocusLost", function() box:SetBackdropBorderColor(EDGE[1], EDGE[2], EDGE[3], 0.45) end)
   e:SetScript("OnCursorChanged", function(_, _, y, _, h)
     local top, view = -y, sf:GetHeight()
     local scroll = sf:GetVerticalScroll()
@@ -146,6 +240,20 @@ function W.MultiInput(parent, width, height, placeholder, maxLetters)
 end
 
 function W.Toggle(parent, text, onChange)
+  if W.GameLook() then
+    -- The game's tick box. It has its own SetChecked and GetChecked.
+    local t = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    t:SetSize(22, 22)
+    local fs = W.Label(parent, 12)
+    fs:SetPoint("LEFT", t, "RIGHT", 4, 0)
+    fs:SetText(text)
+    t.text = fs
+    t:SetScript("OnClick", function(self)
+      if onChange then onChange(self:GetChecked() and true or false) end
+    end)
+    t:SetChecked(false)
+    return t
+  end
   local t = CreateFrame("Button", nil, parent, "BackdropTemplate")
   t:SetSize(16, 16)
   W.Paint(t, DARK2, 1, TECH, 1)
@@ -169,7 +277,7 @@ end
 
 function W.Line(parent, y, alpha)
   local tex = parent:CreateTexture(nil, "ARTWORK")
-  tex:SetColorTexture(TECH[1], TECH[2], TECH[3], alpha or 0.45)
+  tex:SetColorTexture(EDGE[1], EDGE[2], EDGE[3], alpha or 0.45)
   tex:SetHeight(1)
   tex:SetPoint("TOPLEFT", 0, y)
   tex:SetPoint("TOPRIGHT", 0, y)
@@ -328,7 +436,7 @@ function W.Stepper(parent, x, y, width, onStep)
   local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   box:SetSize(width, 24)
   box:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-  W.Paint(box, DARK2, 1, TECH, 0.45)
+  W.Paint(box, DARK2, 1, EDGE, 0.45)
   local label = W.Label(box, 12, WHITE, "CENTER")
   label:SetPoint("CENTER")
   local nextBtn = W.Button(parent, ">", 24, function() onStep(1) end)

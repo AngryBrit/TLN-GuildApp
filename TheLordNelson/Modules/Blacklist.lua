@@ -34,7 +34,7 @@ BL.STATUS_ORDER = { review = 1, active = 2, cleared = 3 }
 
 BL.SETTINGS = {
   { key = "alerts",        label = "Show on-screen alerts" },
-  { key = "sound",         label = "Play an alert sound" },
+  { key = "sound",         label = "Play alert sounds (choose them under Sounds)" },
   { key = "nameplates",    label = "Alert when a listed player's nameplate appears" },
   { key = "tooltip",       label = "Show blacklist details on player tooltips" },
   { key = "chatTag",       label = "Tag listed players in chat" },
@@ -294,16 +294,15 @@ end
 local lastAlert = {}
 local ALERT_COOLDOWN = 300
 
--- Shows an on-screen and chat alert. Used by other modules too (e.g. event reminders).
-function TLN.Notify(chatText, screenText)
+-- Shows an on-screen and chat alert, with the sound chosen for its kind ("warning" or "reminder").
+-- Used by other modules too (e.g. event reminders).
+function TLN.Notify(chatText, screenText, kind)
   print(TLN.TAG .. chatText)
   local s = TLN_DB.settings
   if s.alerts and screenText and RaidNotice_AddMessage and RaidWarningFrame then
     RaidNotice_AddMessage(RaidWarningFrame, screenText, { r = 1, g = 1, b = 1 })
   end
-  if s.sound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
-    PlaySound(SOUNDKIT.RAID_WARNING, "Master")
-  end
+  TLN.PlayAlertSound(kind or "warning")
 end
 
 -- what: e.g. "is in your group". force skips the cooldown.

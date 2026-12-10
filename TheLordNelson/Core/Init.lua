@@ -19,10 +19,75 @@ TLN.DEFAULTS = {
   alertReported = true, autoDecline = false,
   -- general
   loginAnnouncements = true, groupAlerts = true, craftAlerts = true,
+  -- appearance
+  theme = "nelson", minimap = true, -- "nelson" (the guild's colours) or "game" (the game's own look)
+  -- which sound each kind of alert plays (keys of TLN.SOUNDS); "sound" above turns them all off
+  soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck",
   -- loot (officers)
   lootCapture = true, lootQuality = 4, -- 3 rare, 4 epic, 5 legendary
   officerRank = 1, -- guild rank index 0 = Guild Master; ranks <= this count as officers
 }
+
+---------------------------------------------------------------------------
+-- Alert sounds: the game's own, chosen per kind of alert in Settings
+---------------------------------------------------------------------------
+
+-- kit: the SOUNDKIT name. A sound the client doesn't have is left out of the choices.
+TLN.SOUNDS = {
+  { key = "raidwarning", label = "Raid warning", kit = "RAID_WARNING" },
+  { key = "readycheck",  label = "Ready check",  kit = "READY_CHECK" },
+  { key = "alarm",       label = "Alarm clock",  kit = "ALARM_CLOCK_WARNING_3" },
+  { key = "bossemote",   label = "Boss emote",   kit = "UI_RAID_BOSS_WHISPER_WARNING" },
+  { key = "whisper",     label = "Whisper",      kit = "TELL_MESSAGE" },
+  { key = "invite",      label = "Group invite", kit = "IG_PLAYER_INVITE" },
+  { key = "ping",        label = "Map ping",     kit = "MAP_PING" },
+  { key = "none",        label = "No sound" },
+}
+TLN.SOUND_LABEL = {}
+for _, s in ipairs(TLN.SOUNDS) do TLN.SOUND_LABEL[s.key] = s.label end
+
+-- setting: where the choice is kept
+TLN.SOUND_KINDS = {
+  { key = "warning",  setting = "soundWarning",  label = "Blacklist warnings" },
+  { key = "reminder", setting = "soundReminder", label = "Event reminders and finished crafts" },
+  { key = "group",    setting = "soundGroup",    label = "Someone asks to join your group" },
+}
+
+local function SoundId(key)
+  for _, s in ipairs(TLN.SOUNDS) do
+    if s.key == key then return s.kit and SOUNDKIT and SOUNDKIT[s.kit] end
+  end
+end
+
+-- The sound keys this client can play, in order, ending with "none".
+function TLN.SoundChoices()
+  local list = {}
+  for _, s in ipairs(TLN.SOUNDS) do
+    if not s.kit or SoundId(s.key) then list[#list + 1] = s.key end
+  end
+  return list
+end
+
+-- Plays a sound by key, whatever the settings (for trying one out). Returns true if it played.
+function TLN.PlaySoundChoice(key)
+  local id = SoundId(key)
+  if not id or not PlaySound then return false end
+  PlaySound(id, "Master")
+  return true
+end
+
+-- Plays the chosen sound for a kind of alert ("warning", "reminder" or "group"), if sounds are on.
+function TLN.PlayAlertSound(kind)
+  local s = TLN_DB and TLN_DB.settings
+  if not s or not s.sound then return false end
+  for _, k in ipairs(TLN.SOUND_KINDS) do
+    if k.key == kind then
+      -- a choice this client doesn't have falls back to the default for that kind
+      return TLN.PlaySoundChoice(s[k.setting]) or (s[k.setting] ~= "none" and TLN.PlaySoundChoice(TLN.DEFAULTS[k.setting]))
+    end
+  end
+  return false
+end
 
 function TLN.Print(msg)
   print(TLN.TAG .. msg)

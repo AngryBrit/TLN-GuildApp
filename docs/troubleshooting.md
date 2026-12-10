@@ -60,7 +60,8 @@ arrive quickly.
 
 - **Combat or an instance.** The game hides player names from addons at those times, and the addon
   can't warn about a name it can't read.
-- **Settings.** Check the alert, sound, nameplate and tooltip options under **Blacklist warnings**.
+- **Settings.** Check the alert, sound, nameplate and tooltip options under **Blacklist warnings**, and
+  that **Sounds** isn't set to **No sound**. If you hear nothing at all, check the game's master volume.
   **Alert for reported players too** controls whether unconfirmed reports warn you.
 - **Cooldown.** The same player and situation only warns once every few minutes, so you're not
   flooded.

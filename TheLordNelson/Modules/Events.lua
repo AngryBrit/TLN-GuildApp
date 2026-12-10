@@ -316,7 +316,7 @@ function EV.Check()
         local mins = math.max(1, math.floor(untilStart / 60 + 0.5))
         TLN.Notify(TLN.TECH .. e.title .. "|r starts in " .. mins .. " minutes. You're down as "
           .. strlower(EV.STATUS_LABEL[mine.status]) .. " (" .. EV.ROLE_PLURAL[mine.role] .. ").",
-          TLN.TECH .. e.title .. "|r starts in " .. mins .. " minutes")
+          TLN.TECH .. e.title .. "|r starts in " .. mins .. " minutes", "reminder")
       end
       local prompted = "prompt:" .. e.id
       if TLN.IAmOfficer() and IsInGroup() and not e.attendanceAt and not TLN_DB.reminded[prompted]

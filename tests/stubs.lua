@@ -138,6 +138,12 @@ function GetNumLootItems() return #LOOT_WINDOW end
 function GetLootSlotLink(i) return LOOT_WINDOW[i] and LOOT_WINDOW[i][1] end
 function GetLootSourceInfo(i) if LOOT_WINDOW[i] then return LOOT_WINDOW[i][2], 1 end end
 
+-- Sounds: PLAYED lists the sound ids played. This client has every sound but the map ping.
+SOUNDKIT = { RAID_WARNING = 8959, READY_CHECK = 8960, ALARM_CLOCK_WARNING_3 = 12889, UI_RAID_BOSS_WHISPER_WARNING = 37666,
+  TELL_MESSAGE = 3081, IG_PLAYER_INVITE = 880 }
+PLAYED = {}
+function PlaySound(id, channel) PLAYED[#PLAYED + 1] = id end
+
 -- Secret values: put a value in SECRETS to make issecretvalue report it as secret.
 SECRETS = {}
 function issecretvalue(v) return SECRETS[v] == true end

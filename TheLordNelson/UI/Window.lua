@@ -48,9 +48,15 @@ local function UpdateRail()
     local n = def.badge and def.badge() or 0
     b.label:SetText(def.label .. (n > 0 and ("  " .. TLN.TECH .. n .. "|r") or ""))
     local on = UI.current == def.key
-    W.Paint(b, on and W.TECH or W.DARK, on and 1 or 0, on and W.TECH or nil)
-    if on then b.label:SetTextColor(W.DARK[1], W.DARK[2], W.DARK[3])
-    else b.label:SetTextColor(1, 1, 1) end
+    if W.GameLook() then
+      -- Game look: the open tab gets a bordered panel and a gold label, like the game's own side tabs.
+      W.Paint(b, W.DARK2, on and 1 or 0, on and W.EDGE or nil, 1)
+      if on then b.label:SetTextColor(W.TECH[1], W.TECH[2], W.TECH[3]) else b.label:SetTextColor(1, 1, 1) end
+    else
+      W.Paint(b, on and W.TECH or W.DARK, on and 1 or 0, on and W.TECH or nil)
+      if on then b.label:SetTextColor(W.DARK[1], W.DARK[2], W.DARK[3])
+      else b.label:SetTextColor(1, 1, 1) end
+    end
   end
 end
 
@@ -73,7 +79,7 @@ function UI.Build()
   end)
   local pos = TLN_DB.pos
   if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("CENTER") end
-  W.Paint(f, W.DARK, 0.97, W.TECH, 1)
+  W.PaintWindow(f)
   f:Hide()
   tinsert(UISpecialFrames, "TLNMainFrame")
 
@@ -82,6 +88,7 @@ function UI.Build()
   accent:SetPoint("TOPLEFT", 1, -1)
   accent:SetPoint("TOPRIGHT", -1, -1)
   accent:SetHeight(3)
+  accent:SetShown(not W.GameLook()) -- the game's frame has its own border
 
   local title = W.Label(f, 18, W.TECH)
   title:SetPoint("TOPLEFT", 14, -16)
@@ -94,10 +101,10 @@ function UI.Build()
   UI.role:SetPoint("TOPRIGHT", -40, -20)
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", -2, -2)
+  close:SetPoint("TOPRIGHT", W.GameLook() and -5 or -2, W.GameLook() and -5 or -2)
 
   local divider = f:CreateTexture(nil, "ARTWORK")
-  divider:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.45)
+  divider:SetColorTexture(W.EDGE[1], W.EDGE[2], W.EDGE[3], 0.45)
   divider:SetHeight(1)
   divider:SetPoint("TOPLEFT", 14, -44)
   divider:SetPoint("TOPRIGHT", -14, -44)
@@ -108,7 +115,7 @@ function UI.Build()
   UI.rail:SetPoint("BOTTOMLEFT", 14, 14)
   UI.rail:SetWidth(RAIL_W)
   local railLine = f:CreateTexture(nil, "ARTWORK")
-  railLine:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.25)
+  railLine:SetColorTexture(W.EDGE[1], W.EDGE[2], W.EDGE[3], 0.25)
   railLine:SetWidth(1)
   railLine:SetPoint("TOPLEFT", 14 + RAIL_W + 7, -52)
   railLine:SetPoint("BOTTOMLEFT", 14 + RAIL_W + 7, 14)
@@ -162,6 +169,23 @@ function UI.Toggle()
   else
     UI.Show(UI.current or "home")
   end
+end
+
+-- Builds the window again, for example after a theme change, keeping its place, its open tab and
+-- whether it's showing. Buttons and tick boxes are different kinds of frame in each theme, so they
+-- can't just be recoloured. The game can't delete frames, so the old window is hidden and left alone.
+function UI.Rebuild()
+  local old = UI.frame
+  if not old then return end -- not built yet: the next open uses the current theme anyway
+  local wasShown, current = old:IsShown(), UI.current
+  old:Hide()
+  old:SetScript("OnDragStart", nil)
+  old:SetScript("OnDragStop", nil)
+  old:SetParent(nil)
+  UI.frame = nil
+  for _, def in ipairs(tabOrder) do def.button, def.frame, def.tab = nil, nil, nil end
+  UI.Build()
+  if wasShown then UI.Show(current or "home") end
 end
 
 -- Called by Core when data changes.

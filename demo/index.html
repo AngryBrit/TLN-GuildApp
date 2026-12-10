@@ -37,9 +37,27 @@
   .uframe .tbar { margin-top: 4px; height: 10px; background: #2e8b3d; }
   #targetFrame { left: 240px; display: none; }
   #minimap { position: absolute; right: 24px; top: 20px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #6b7d4f, #3d4a2e); border: 3px solid #8a7a55; }
-  #compartment { position: absolute; right: 18px; top: 168px; width: 30px; height: 30px; border-radius: 50%; background: #222; border: 2px solid #8a7a55;
-    color: #fff; font-size: 15px; display: grid; place-items: center; cursor: pointer; }
-  #compartment:hover { border-color: #fff; }
+  #mmBtn { position: absolute; width: 31px; height: 31px; margin: -15px 0 0 -15px; border-radius: 50%; background: #111; border: 3px solid #b39b5e;
+    box-shadow: 0 0 0 1px #3d3320; display: grid; place-items: center; font-size: 14px; cursor: pointer; z-index: 5; user-select: none; }
+  #mmBtn:hover { box-shadow: 0 0 6px 2px rgba(255,255,255,.6); }
+  /* "Game default" theme (matches W.ApplyTheme("game")): the game's dialog frame, red buttons, tick boxes, gold headings */
+  #tln.game { --tech: #ffd100; --dark: #0d0d0d; --dark2: #242424; --muted: #b3b3b3; background: rgba(8,8,8,.95);
+    border: 5px ridge #6e6e6e; border-radius: 8px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; }
+  #tln.game .accent { display: none; }
+  #tln.game .divider, #tln.game .hline { background: rgba(204,204,204,.45); }
+  #tln.game #railLine { background: rgba(204,204,204,.25); }
+  #tln.game .tabbtn:hover { background: rgba(255,255,255,.1); }
+  #tln.game .tabbtn.on { background: var(--dark2); color: var(--tech); outline: 1px solid #a8a8a8; outline-offset: -1px; }
+  #tln.game .tabbtn.on .badge { color: var(--tech); }
+  #tln.game .btn, #tln.game .btn.primary { background: linear-gradient(#9b1a12, #5c0b06); color: #ffd100; border: 1px solid #c9a04b; border-radius: 3px;
+    font-weight: 400; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+  #tln.game .btn:hover { background: linear-gradient(#b5251b, #6e110b); color: #fff; }
+  #tln.game .inp, #tln.game .valbox { background: rgba(0,0,0,.6); border: 1px solid rgba(204,204,204,.45); }
+  #tln.game .inp:focus { border-color: var(--tech); }
+  #tln.game .tog .box { width: 20px; height: 20px; background: #1b1b1b; border: 1px solid #8a8a8a; border-radius: 3px; padding: 0; display: grid; place-items: center; }
+  #tln.game .tog .box i { background: none; width: auto; height: auto; font-style: normal; color: #ffd100; font-size: 15px; line-height: 1; }
+  #tln.game .tog .box i::before { content: "\2714"; }
+  body.theme-game #chat .c-tech { color: #ffd100; }
   #raidWarning { position: absolute; top: 120px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 70; }
   #raidWarning div { font-size: 26px; font-weight: 600; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 0 8px #000; margin-bottom: 6px; transition: opacity 1s; }
   #chat { position: absolute; left: 16px; bottom: 16px; width: 470px; height: 210px; background: rgba(0,0,0,.35); font-size: 13px;
@@ -145,7 +163,7 @@
     <div class="uframe" style="left:20px"><div class="portrait"></div>Trafalgar<div class="tbar"></div></div>
     <div class="uframe" id="targetFrame"><div class="portrait"></div><div class="tname"></div><div class="tbar"></div></div>
     <div id="minimap"></div>
-    <div id="compartment" title="AddOns – The Lord Nelson">⚓</div>
+    <div id="mmBtn" title="The Lord Nelson: click to open, drag to move">⚓</div>
     <div id="units"></div>
     <div id="raidWarning"></div>
     <div id="tooltip"></div>
@@ -601,7 +619,7 @@ const STATUS_LABEL = { review: "Reported", active: "Blacklisted", cleared: "Clea
 const STATUS_ORDER = { review: 1, active: 2, cleared: 3 };
 const ROLES = ["", "tank", "healer", "dps"];
 const ROLE_LABEL = { "": "Not set", tank: "Tank", healer: "Healer", dps: "DPS" };
-const BL_SETTINGS = [["alerts","Show on-screen alerts"],["sound","Play an alert sound"],["nameplates","Alert when a listed player's nameplate appears"],
+const BL_SETTINGS = [["alerts","Show on-screen alerts"],["sound","Play alert sounds (choose them under Sounds)"],["nameplates","Alert when a listed player's nameplate appears"],
   ["tooltip","Show blacklist details on player tooltips"],["chatTag","Tag listed players in chat"],["alertReported","Alert for reported (unconfirmed) players too"],
   ["autoDecline","Auto-decline group invites from listed players"]];
 const GENERAL_SETTINGS = [["loginAnnouncements","Tell me about new announcements when I log in"], ["groupAlerts","Tell me when a guildie posts in the group finder"],
@@ -784,7 +802,8 @@ function seed() {
 
   return { blacklist, announcements, profiles, roster, events, signups, loot, groups, recipes, requests, recruits, votes, pendingLoot: [], seen: { a1: true, a3: true },
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
-      groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1 },
+      groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1, theme: "nelson", minimap: true,
+      soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck" },
     role: "officer", pos: null };
 }
 
@@ -797,6 +816,7 @@ const UNITS = [
 
 let db = JSON.parse(localStorage.getItem("tln-demo-v6") || "null") || seed();
 const save = () => localStorage.setItem("tln-demo-v6", JSON.stringify(db));
+db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", ...db.settings }; // settings added after the seed's shape was last bumped
 
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
@@ -819,16 +839,33 @@ function chat(html, cls = "") {
   while (chatLines.children.length > 40) chatLines.firstChild.remove();
 }
 const print = html => chat(html, "c-system");
+// Alert sounds (mirrors TLN.SOUNDS in Core/Init.lua). The game plays its own sounds; the demo
+// stands in with a short tone pattern for each: [frequencies], seconds apart, wave.
+const SOUNDS = [["raidwarning", "Raid warning", [660, 880], .18, "triangle"], ["readycheck", "Ready check", [523, 659, 784], .12, "sine"],
+  ["alarm", "Alarm clock", [988, 988, 988, 988], .1, "square"], ["bossemote", "Boss emote", [330, 247], .22, "sawtooth"],
+  ["whisper", "Whisper", [1047], .1, "sine"], ["invite", "Group invite", [784, 1047], .1, "sine"], ["ping", "Map ping", [1319], .1, "triangle"],
+  ["none", "No sound"]];
+const SOUND_LABEL = Object.fromEntries(SOUNDS.map(([k, l]) => [k, l]));
+const SOUND_KINDS = [["warning", "soundWarning", "Blacklist warnings", "raidwarning"], ["reminder", "soundReminder", "Event reminders and finished crafts", "raidwarning"],
+  ["group", "soundGroup", "Someone asks to join your group", "readycheck"]];
 let audio;
-function beep() {
-  if (!db.settings.sound) return;
+function playSound(key) {
+  const s = SOUNDS.find(x => x[0] === key);
+  if (!s || !s[2]) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const t = audio.currentTime;
-    [660, 880].forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; o.type = "triangle";
-      g.gain.setValueAtTime(0.0001, t + i * .18); g.gain.exponentialRampToValueAtTime(.15, t + i * .18 + .02); g.gain.exponentialRampToValueAtTime(.0001, t + i * .18 + .17);
-      o.connect(g).connect(audio.destination); o.start(t + i * .18); o.stop(t + i * .18 + .2); });
+    const t = audio.currentTime, [, , freqs, gap, wave] = s;
+    freqs.forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; o.type = wave;
+      g.gain.setValueAtTime(0.0001, t + i * gap); g.gain.exponentialRampToValueAtTime(wave === "sine" ? .2 : .1, t + i * gap + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t + i * gap + gap - .01);
+      o.connect(g).connect(audio.destination); o.start(t + i * gap); o.stop(t + i * gap + gap); });
   } catch {}
+}
+// kind: "warning" (default), "reminder" or "group", like TLN.PlayAlertSound
+function beep(kind = "warning") {
+  if (!db.settings.sound) return;
+  const k = SOUND_KINDS.find(x => x[0] === kind);
+  if (k) playSound(SOUND_LABEL[db.settings[k[1]]] ? db.settings[k[1]] : k[3]);
 }
 function raidWarning(html) {
   if (!db.settings.alerts) return;
@@ -990,7 +1027,7 @@ function evCheck() {
       db.reminded[e.id] = true; save();
       const mins = Math.max(1, Math.round(until / 60));
       print(TAG + `<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes. You're down as ${SU_LABEL[mine.status].toLowerCase()} (${ROLE_PLURAL[mine.role]}).`);
-      raidWarning(`<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes`); beep();
+      raidWarning(`<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes`); beep("reminder");
     }
     const pk = "prompt:" + e.id;
     if (amOfficer() && group.length && !e.attendanceAt && !db.reminded[pk] && now() >= e.start + 15 * 60 && now() <= EV.ends(e)) {
@@ -2052,6 +2089,14 @@ function renderSettings() {
   const section = t => { html += `<div class="abs tech" style="left:0;top:${y}px;font-size:13px">${t}</div>`; y += 24; };
   const toggles = list => list.forEach(([k, l]) => { html += `<div class="tog${db.settings[k] ? " on" : ""}" data-k="${k}" style="left:0;top:${y}px"><div class="box"><i></i></div>${esc(l)}</div>`; y += 26; });
   section("General"); toggles(GENERAL_SETTINGS); y += 10;
+  html += `<div class="abs tech" style="left:430px;top:0;font-size:13px">Appearance</div>
+    <button class="btn" id="sTheme" style="left:430px;top:24px;width:210px">Theme: ${THEME_LABEL[db.settings.theme] || THEME_LABEL.nelson}</button>
+    <div class="tog${db.settings.minimap ? " on" : ""}" data-k="minimap" style="left:430px;top:56px"><div class="box"><i></i></div>Show the minimap button</div>
+    <div class="abs tech" style="left:430px;top:100px;font-size:13px">Sounds</div>` +
+    SOUND_KINDS.map(([, setting, label, def], i) => { const top = 124 + i * 44, v = SOUND_LABEL[db.settings[setting]] ? db.settings[setting] : def;
+      return `<div class="abs muted" style="left:430px;top:${top}px;font-size:11px">${label}</div>
+        <button class="btn sSound" data-s="${setting}" style="left:430px;top:${top + 14}px;width:160px">${SOUND_LABEL[v]}</button>
+        <button class="btn sPlay" data-s="${setting}" style="left:594px;top:${top + 14}px;width:46px">Play</button>`; }).join("");
   section("Blacklist warnings"); toggles(BL_SETTINGS); y += 10;
   if (amOfficer()) {
     section("Loot (officers)"); toggles([["lootCapture", "Collect good drops while I'm in a group, so I can record them"]]);
@@ -2060,6 +2105,14 @@ function renderSettings() {
   html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.4.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
+  $("sTheme").onclick = () => {
+    db.settings.theme = nextIn(["nelson", "game"], db.settings.theme); save(); applyTheme(db.settings.theme); renderSettings();
+  };
+  $("sBody").querySelectorAll(".sSound").forEach(b => b.onclick = () => {
+    const k = b.dataset.s; db.settings[k] = nextIn(SOUNDS.map(x => x[0]), db.settings[k]); save(); playSound(db.settings[k]); renderSettings();
+  });
+  $("sBody").querySelectorAll(".sPlay").forEach(b => b.onclick = () => playSound(db.settings[b.dataset.s]));
+  placeMinimapButton();
   if ($("sQuality")) $("sQuality").onclick = () => { db.settings.lootQuality = nextIn([3, 4, 5], db.settings.lootQuality); save(); renderSettings(); };
 }
 
@@ -2072,9 +2125,44 @@ function confirmPopup(html, onYes) {
   $("pNo").onclick = () => p.style.display = "none";
 }
 
+// ============ Appearance (mirrors W.ApplyTheme and UI/MinimapButton.lua) ============
+const THEME_LABEL = { nelson: "The Lord Nelson", game: "Game default" };
+let appliedTheme = "nelson";
+// Applies straight away, as W.SwitchTheme does by rebuilding the window.
+function applyTheme(key) {
+  appliedTheme = THEME_LABEL[key] ? key : "nelson";
+  tln.classList.toggle("game", appliedTheme === "game");
+  document.body.classList.toggle("theme-game", appliedTheme === "game");
+}
+// Angle in degrees, anticlockwise from the minimap's right-hand edge, as in the addon.
+function placeMinimapButton() {
+  const b = $("mmBtn"), mm = $("minimap");
+  b.style.display = db.settings.minimap ? "grid" : "none";
+  const r = mm.offsetWidth / 2 + 10, a = (db.minimapAngle ?? 200) * Math.PI / 180;
+  b.style.left = (mm.offsetLeft + mm.offsetWidth / 2 + Math.cos(a) * r) + "px";
+  b.style.top = (mm.offsetTop + mm.offsetHeight / 2 - Math.sin(a) * r) + "px";
+}
+(() => {
+  const b = $("mmBtn");
+  let moved = false;
+  b.addEventListener("mousedown", ev => {
+    moved = false;
+    const mm = $("minimap").getBoundingClientRect();
+    const move = e => {
+      moved = true;
+      const a = Math.atan2(-(e.clientY - (mm.top + mm.height / 2)), e.clientX - (mm.left + mm.width / 2)) * 180 / Math.PI;
+      db.minimapAngle = a < 0 ? a + 360 : a; placeMinimapButton();
+    };
+    const up = () => { save(); removeEventListener("mousemove", move); removeEventListener("mouseup", up); };
+    addEventListener("mousemove", move); addEventListener("mouseup", up); ev.preventDefault();
+  });
+  b.addEventListener("click", () => { if (!moved) toggleWindow(); });
+})();
+applyTheme(db.settings.theme);
+placeMinimapButton();
+
 // ============ Window chrome ============
 $("tlnClose").onclick = () => tln.classList.remove("open");
-$("compartment").onclick = toggleWindow;
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) tln.classList.remove("open"); });
 function placeWindow() { const p = db.pos || { x: 230, y: 70 }; tln.style.left = p.x + "px"; tln.style.top = p.y + "px"; }
 $("tlnDrag").addEventListener("mousedown", ev => {
@@ -2162,7 +2250,7 @@ $("simJoin").onclick = () => {
   const m = cands[Math.floor(Math.random() * cands.length)] || db.roster.find(x => x.key !== MEK);
   const p = PR.get(m.name), role = p && p.role ? ROLE_ONE[p.role].toLowerCase() : "";
   const about = ` (level ${m.level} ${m.cls}${role ? ", " + role : ""})`;
-  print(TAG + `${esc(m.name)}${about} would like to join your group for ${esc(mine.activity)}.`); beep();
+  print(TAG + `${esc(m.name)}${about} would like to join your group for ${esc(mine.activity)}.`); beep("group");
   confirmPopup(`${esc(m.name)}${about} would like to join your group for ${esc(mine.activity)}. Invite them?`, () => {
     chat(`You have invited ${esc(m.name)} to join your group.`, "c-system");
     setTimeout(() => { group.push(m.name); inGroup = true; chat(`${esc(m.name)} joins the party.`, "c-system"); }, 1500);
@@ -2224,7 +2312,7 @@ $("simCraftMade").onclick = () => {
     if (rec.deleted || rec.status !== "claimed") return;
     rec.status = "done"; rec.updated = now(); save();
     print(TAG + `${esc(name)} has made your ${reqText(rec)}. Check your mail or ask them to trade.`);
-    raidWarning(`<span class="c-tech">${esc(name)}</span> has made your ${esc(rec.item)}`); beep(); refresh();
+    raidWarning(`<span class="c-tech">${esc(name)}</span> has made your ${esc(rec.item)}`); beep("reminder"); refresh();
   }, 3000);
 };
 const SIM_RECRUITS = [
@@ -2365,6 +2453,19 @@ $("chatInput").addEventListener("keydown", ev => {
     l.forEach(e => { const mine = EV.mine(e.id);
       print(TAG + `<span style="color:#fff">${esc(e.title)}</span> - ${fmtWhen(e.start)}${e.cancelled ? " (cancelled)" : ", " + EV.summaryText(e.id) + (mine ? ". You: " + SU_LABEL[mine.status] : ". You haven't replied")}`); });
   } else if (cmd === "sync") $("rail").querySelector("button").click();
+  else if (cmd === "theme") {
+    const a = arg.toLowerCase();
+    const key = ["game", "default", "blizzard"].includes(a) ? "game" : ["guild", "nelson"].includes(a) ? "nelson"
+      : a === "" ? (appliedTheme === "game" ? "nelson" : "game") : null;
+    if (!key) { print(TAG + "Usage: /tln theme guild, or /tln theme game. On its own, it swaps between them."); return; }
+    db.settings.theme = key; save(); applyTheme(key); if (tabState.current === "settings") renderSettings();
+    print(TAG + `Theme: ${THEME_LABEL[key]}.`);
+  }
+  else if (cmd === "minimap") {
+    db.settings.minimap = !db.settings.minimap; save(); placeMinimapButton();
+    if (tabState.current === "settings") renderSettings();
+    print(TAG + (db.settings.minimap ? "Minimap button shown." : "Minimap button hidden. Open the window with /tln, or from the AddOns button by the minimap."));
+  }
   else if (cmd === "officerrank") {
     const n = Number(arg);
     if (arg !== "" && Number.isInteger(n) && n >= 0 && n <= 9) { db.settings.officerRank = n; save(); print(TAG + `Guild ranks 0 to ${n} now count as officers.`); }
@@ -2372,7 +2473,7 @@ $("chatInput").addEventListener("keydown", ev => {
   } else {
     print(TAG + "commands");
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
-     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"],
+     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|game]", "switch between the guild's look and the game's own"], ["/tln minimap", "show or hide the minimap button"],
      ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look someone up on the blacklist"],
      ["/tln list", "list everyone currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
