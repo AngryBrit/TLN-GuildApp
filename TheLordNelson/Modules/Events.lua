@@ -7,7 +7,7 @@ local TLN = ns.TLN
 local Store = ns.Store
 
 local EV = TLN.RegisterModule("Events", {})
-local EVENTS, SIGNUPS = "events", "signups"
+local EVENTS, SIGNUPS, SERIES = "events", "signups", "series"
 
 local DAY = 86400
 local KEEP_DAYS = 120
@@ -22,6 +22,14 @@ EV.STATUS_LABEL = { accept = "Coming", tentative = "Maybe", decline = "Can't com
 EV.DURATIONS = { 60, 90, 120, 180, 240 }
 EV.ROLES = { "tank", "healer", "dps" }
 EV.ROLE_PLURAL = { tank = "Tanks", healer = "Healers", dps = "DPS" }
+-- When sign-ups close: minutes before the start (0 = they don't). Later replies still count but show as late.
+EV.CLOSES = { 0, 60, 120, 240, 1440 }
+EV.CLOSES_LABEL = { [0] = "No cut-off", [60] = "1 hour before", [120] = "2 hours before", [240] = "4 hours before",
+  [1440] = "1 day before" }
+-- Repeating events: days between dates (0 = doesn't repeat), and how far ahead dates are created.
+EV.REPEATS = { 0, 7, 14 }
+EV.REPEAT_LABEL = { [0] = "Doesn't repeat", [7] = "Weekly", [14] = "Every 2 weeks" }
+EV.SERIES_AHEAD_DAYS = 28
 
 ---------------------------------------------------------------------------
 -- Collections
@@ -54,6 +62,8 @@ local function SanitizeEvent(r)
     desc = TLN.CleanBlock(r.desc, 500), cancelled = r.cancelled == true,
     need = { tank = Count(need.tank), healer = Count(need.healer), dps = Count(need.dps) },
     attended = NameList(r.attended), attendanceAt = tonumber(r.attendanceAt), attendanceBy = TLN.Clean(r.attendanceBy, 48),
+    bench = NameList(r.bench, 40), closes = EV.CLOSES_LABEL[tonumber(r.closes)] and tonumber(r.closes) or 0,
+    series = TLN.Clean(r.series, 60),
     author = TLN.Clean(r.author, 48),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
@@ -73,10 +83,28 @@ end
 
 local function Old(t, now) return (t or 0) < now - KEEP_DAYS * DAY end
 
+-- A repeating event: the details every date gets, the first date, and the days between dates.
+local function SanitizeSeries(r)
+  local title = TLN.Clean(r.title, 60)
+  local first, every = tonumber(r.first), tonumber(r.every)
+  if title == "" or not first or first <= 0 or not (every == 7 or every == 14) then return nil end
+  local need = type(r.need) == "table" and r.need or {}
+  return {
+    id = r.id, title = title, kind = EV.KIND_LABEL[r.kind] and r.kind or "raid", first = first, every = every,
+    duration = math.max(15, math.min(720, tonumber(r.duration) or 180)), desc = TLN.CleanBlock(r.desc, 500),
+    need = { tank = Count(need.tank), healer = Count(need.healer), dps = Count(need.dps) },
+    closes = EV.CLOSES_LABEL[tonumber(r.closes)] and tonumber(r.closes) or 0,
+    ended = r.ended == true, author = TLN.Clean(r.author, 48),
+    updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
+  }
+end
+
 Store.Register(EVENTS, { code = "ev", write = "officer", sanitize = SanitizeEvent,
   expired = function(r, now) return Old(r.start or r.updated, now) end })
 Store.Register(SIGNUPS, { code = "su", write = "owner", sanitize = SanitizeSignup,
   expired = function(r, now) return Old((r.start and r.start > 0) and r.start or r.updated, now) end })
+Store.Register(SERIES, { code = "es", write = "officer", sanitize = SanitizeSeries,
+  expired = function(r, now) return (r.ended or r.deleted) and Old(r.updated, now) end })
 
 ---------------------------------------------------------------------------
 -- Reading
@@ -116,18 +144,55 @@ function EV.MySignUp(eventId)
   return me and Store.Get(SIGNUPS, eventId .. ":" .. me)
 end
 
--- { accept = n, tentative = n, decline = n, roles = { tank = n, … }, byStatus = { accept = {signups} … } }
+-- When sign-ups close for an event, or nil if they don't.
+function EV.ClosesAt(e)
+  if not e or not e.closes or e.closes == 0 then return nil end
+  return e.start - e.closes * 60
+end
+
+-- True if a reply came in (or last changed) after sign-ups closed.
+function EV.IsLate(e, su)
+  local closes = EV.ClosesAt(e)
+  return closes ~= nil and (su.updated or 0) > closes
+end
+
+-- True if an officer has put this person on standby for the event.
+function EV.OnStandby(e, name)
+  local k = TLN.Key(name)
+  for _, n in ipairs(e and e.bench or {}) do
+    if TLN.Key(n) == k then return true end
+  end
+  return false
+end
+
+-- Short notes on a sign-up for the line-up and exports: "Standby", "Late".
+function EV.LineUpFlags(e, su)
+  local flags = {}
+  if EV.OnStandby(e, su.name) then flags[#flags + 1] = "Standby" end
+  if EV.IsLate(e, su) then flags[#flags + 1] = "Late" end
+  return table.concat(flags, ", ")
+end
+
+-- { accept = n, tentative = n, decline = n, roles = { tank = n, … }, byStatus = { accept = {signups} … },
+--   standby = {signups}, late = {signups} }. Counts and roles leave out anyone on standby.
 function EV.Summary(eventId)
+  local e = EV.Get(eventId)
   local s = { accept = 0, tentative = 0, decline = 0, roles = { tank = 0, healer = 0, dps = 0 },
-    byStatus = { accept = {}, tentative = {}, decline = {} } }
+    byStatus = { accept = {}, tentative = {}, decline = {} }, standby = {}, late = {} }
   for _, su in ipairs(EV.SignUps(eventId)) do
-    s[su.status] = s[su.status] + 1
-    table.insert(s.byStatus[su.status], su)
-    if su.status == "accept" then s.roles[su.role] = s.roles[su.role] + 1 end
+    if su.status ~= "decline" and EV.OnStandby(e, su.name) then
+      table.insert(s.standby, su)
+    else
+      s[su.status] = s[su.status] + 1
+      table.insert(s.byStatus[su.status], su)
+      if su.status == "accept" then s.roles[su.role] = s.roles[su.role] + 1 end
+    end
+    if EV.IsLate(e, su) then table.insert(s.late, su) end
   end
-  for _, list in pairs(s.byStatus) do
-    table.sort(list, function(a, b) return a.owner < b.owner end)
-  end
+  local function ByName(a, b) return a.owner < b.owner end
+  for _, list in pairs(s.byStatus) do table.sort(list, ByName) end
+  table.sort(s.standby, ByName)
+  table.sort(s.late, ByName)
   return s
 end
 
@@ -153,7 +218,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Returns attended, total for events with attendance taken in the last `days` days.
--- Alts count towards their main.
+-- Alts count towards their main, and being on standby counts as attending.
 function EV.AttendanceFor(name, days)
   local keys = TLN.Profiles.PersonKeys(name)
   local since, now = GetServerTime() - (days or EV.ATTENDANCE_DAYS) * DAY, GetServerTime()
@@ -161,9 +226,14 @@ function EV.AttendanceFor(name, days)
   for _, e in ipairs(Store.List(EVENTS)) do
     if not e.cancelled and e.attendanceAt and e.start >= since and e.start <= now then
       total = total + 1
+      local was = false
       for _, n in ipairs(e.attended or {}) do
-        if keys[TLN.Key(n)] then attended = attended + 1 break end
+        if keys[TLN.Key(n)] then was = true break end
       end
+      for _, n in ipairs(e.bench or {}) do
+        if not was and keys[TLN.Key(n)] then was = true end
+      end
+      if was then attended = attended + 1 end
     end
   end
   return attended, total
@@ -221,7 +291,7 @@ end
 -- Changes
 ---------------------------------------------------------------------------
 
--- Officers create (id nil) or edit an event. fields: title, kind, start, duration, desc, need.
+-- Officers create (id nil) or edit an event. fields: title, kind, start, duration, desc, need, closes.
 function EV.Save(id, fields)
   if not TLN.IAmOfficer() then return nil, "Only officers can create events." end
   local title = TLN.Clean(fields.title, 60)
@@ -235,9 +305,27 @@ function EV.Save(id, fields)
   e.desc = TLN.CleanBlock(fields.desc, 500)
   e.need = { tank = Count(fields.need and fields.need.tank), healer = Count(fields.need and fields.need.healer),
     dps = Count(fields.need and fields.need.dps) }
+  e.closes = EV.CLOSES_LABEL[tonumber(fields.closes)] and tonumber(fields.closes) or 0
   e.author = e.author or TLN.Me()
   e.attended = e.attended or {}
+  e.bench = e.bench or {}
   return Store.Put(EVENTS, id or Store.NewId(), e)
+end
+
+-- Officers: put someone who signed up on standby for an event, or take them off it.
+function EV.SetStandby(id, name, on)
+  local e = EV.Get(id)
+  if not e then return nil end
+  if not TLN.IAmOfficer() then TLN.Print("Only officers can put people on standby.") return nil end
+  local copy = {}
+  for k, v in pairs(e) do copy[k] = v end
+  local names, k = {}, TLN.Key(name)
+  for _, n in ipairs(e.bench or {}) do
+    if TLN.Key(n) ~= k then names[#names + 1] = n end
+  end
+  if on then names[#names + 1] = name end
+  copy.bench = NameList(names, 40)
+  return Store.Put(EVENTS, id, copy)
 end
 
 function EV.SetCancelled(id, cancelled)
@@ -253,6 +341,118 @@ function EV.Delete(id)
   Store.Delete(EVENTS, id)
 end
 
+---------------------------------------------------------------------------
+-- Repeating events: a series holds the details, and officers' clients create its dates as ordinary
+-- events a few weeks ahead. Each date's id comes from the series and the day, so two officers
+-- creating the same date make the same event, and a removed date stays removed.
+---------------------------------------------------------------------------
+
+function EV.Series(id) return id and id ~= "" and Store.Get(SERIES, id) or nil end
+
+-- Start of a series' nth date (0 is the first): the same local time of day as the first, so a
+-- 20:00 raid stays at 20:00 when the clocks change.
+function EV.SeriesStart(s, n)
+  local f = date("*t", s.first)
+  return time({ year = f.year, month = f.month, day = f.day + n * s.every, hour = f.hour, min = f.min, sec = 0 })
+end
+
+function EV.SeriesEventId(seriesId, start) return seriesId .. ":" .. date("%Y%m%d", start) end
+
+-- The dates of a series from `from` up to `to`: { [eventId] = start }.
+local function SeriesDates(sid, s, from, to)
+  local out = {}
+  local n = math.max(0, math.floor((from - s.first) / (s.every * DAY)) - 1)
+  local start = EV.SeriesStart(s, n)
+  while start <= to do
+    if start >= from then out[EV.SeriesEventId(sid, start)] = start end
+    n = n + 1
+    start = EV.SeriesStart(s, n)
+  end
+  return out
+end
+
+local function DateFields(s, start, sid)
+  return { title = s.title, kind = s.kind, start = start, duration = s.duration, desc = s.desc,
+    need = { tank = s.need.tank, healer = s.need.healer, dps = s.need.dps }, closes = s.closes, series = sid }
+end
+
+-- Officers: creates the missing upcoming dates of every running series. Returns how many it made.
+function EV.TopUpSeries()
+  if not TLN_DB or not TLN.Active() or not TLN.IAmOfficer() then return 0 end
+  local now, made = GetServerTime(), 0
+  local all = Store.All(EVENTS) -- includes removed dates, so they aren't made again
+  for _, s in ipairs(Store.List(SERIES, function(s) return not s.ended end)) do
+    for id, start in pairs(SeriesDates(s.id, s, now, now + EV.SERIES_AHEAD_DAYS * DAY)) do
+      if not all[id] then
+        local e = DateFields(s, start, s.id)
+        e.author, e.attended, e.bench = s.author, {}, {}
+        if Store.Put(EVENTS, id, e) then made = made + 1 end
+      end
+    end
+  end
+  return made
+end
+
+-- Officers create a repeating event (id nil), or change one from a date onwards (fromStart: the
+-- start of the date being edited). fields as EV.Save, plus every (7 or 14 days).
+-- Returns the series and the id of its first date.
+function EV.SaveSeries(id, fields, fromStart)
+  if not TLN.IAmOfficer() then return nil, "Only officers can create events." end
+  local title = TLN.Clean(fields.title, 60)
+  if title == "" then return nil, "Give the event a title." end
+  if not fields.start or fields.start < GetServerTime() - DAY then return nil, "Pick a start time that hasn't passed." end
+  local existing = EV.Series(id)
+  local s = {}
+  for k, v in pairs(existing or {}) do s[k] = v end
+  s.title, s.kind, s.first = title, EV.KIND_LABEL[fields.kind] and fields.kind or "raid", fields.start
+  s.every = (fields.every == 7 or fields.every == 14) and fields.every or s.every or 7
+  s.duration = fields.duration or 180
+  s.desc = TLN.CleanBlock(fields.desc, 500)
+  s.need = { tank = Count(fields.need and fields.need.tank), healer = Count(fields.need and fields.need.healer),
+    dps = Count(fields.need and fields.need.dps) }
+  s.closes = EV.CLOSES_LABEL[tonumber(fields.closes)] and tonumber(fields.closes) or 0
+  s.ended = false
+  s.author = s.author or TLN.Me()
+  local sid = existing and id or Store.NewId()
+  if not Store.Put(SERIES, sid, s) then return nil, "You don't have permission to do that." end
+
+  if existing then
+    -- Dates already made from this one on: move the ones still in the schedule, remove the rest.
+    local from = math.min(fromStart or GetServerTime(), fields.start)
+    local dates = SeriesDates(sid, s, from, GetServerTime() + EV.SERIES_AHEAD_DAYS * DAY)
+    for _, e in ipairs(Store.List(EVENTS, function(e) return e.series == sid and e.start >= from end)) do
+      local start = dates[e.id]
+      if start then
+        local copy = {}
+        for k, v in pairs(e) do copy[k] = v end
+        for k, v in pairs(DateFields(s, start, sid)) do copy[k] = v end
+        Store.Put(EVENTS, e.id, copy)
+      else
+        Store.Delete(EVENTS, e.id)
+      end
+    end
+  end
+  EV.TopUpSeries()
+  return s, EV.SeriesEventId(sid, fields.start)
+end
+
+-- Officers: stops a series repeating and removes its dates that haven't started yet.
+function EV.StopSeries(sid)
+  local s = EV.Series(sid)
+  if not s then return nil end
+  if not TLN.IAmOfficer() then TLN.Print("Only officers can change events.") return nil end
+  local copy = {}
+  for k, v in pairs(s) do copy[k] = v end
+  copy.ended = true
+  if not Store.Put(SERIES, sid, copy) then return nil end
+  local now, removed = GetServerTime(), 0
+  for _, e in ipairs(Store.List(EVENTS, function(e) return e.series == sid and e.start > now end)) do
+    if Store.Delete(EVENTS, e.id) then removed = removed + 1 end
+  end
+  TLN.Print(s.title .. " won't repeat any more. " .. removed .. " upcoming date(s) removed.")
+  return removed
+end
+
 -- Sign up (or change my reply). role defaults to my profile's role.
 function EV.SignUp(eventId, status, role, note)
   local e = EV.Get(eventId)
@@ -264,21 +464,27 @@ function EV.SignUp(eventId, status, role, note)
     local p = TLN.Profiles and TLN.Profiles.Mine()
     role = (current and current.role) or (p and p.role ~= "" and p.role) or "dps"
   end
-  return Store.Put(SIGNUPS, eventId .. ":" .. me, {
+  local closes = EV.ClosesAt(e)
+  local r = Store.Put(SIGNUPS, eventId .. ":" .. me, {
     owner = me, name = TLN.Me(), event = eventId, start = e.start,
     status = EV.STATUS_LABEL[status] and status or "accept", role = EV.ROLE_PLURAL[role] and role or "dps",
     note = TLN.Clean(note or (current and current.note) or "", 60),
   })
+  if r and closes and GetServerTime() > closes then
+    TLN.Print("Sign-ups for " .. e.title .. " closed at " .. date("%H:%M", closes) .. ", so your reply is marked late.")
+  end
+  return r
 end
 
--- Officers: invite everyone who said they're coming (and maybe, if asked).
+-- Officers: invite everyone who said they're coming (and maybe, if asked). Standby isn't invited.
 function EV.InviteSignedUp(eventId, includeMaybe)
   if not TLN.IAmOfficer() then TLN.Print("Only officers can send event invites.") return 0 end
   local names = {}
   local inGroup = {}
   for _, n in ipairs(EV.GroupMembers()) do inGroup[TLN.Key(n)] = true end
   for _, su in ipairs(EV.SignUps(eventId)) do
-    if (su.status == "accept" or (includeMaybe and su.status == "tentative")) and not inGroup[su.owner] then
+    if (su.status == "accept" or (includeMaybe and su.status == "tentative")) and not inGroup[su.owner]
+      and not EV.OnStandby(EV.Get(eventId), su.name) then
       names[#names + 1] = su.name
     end
   end
@@ -302,9 +508,16 @@ end
 -- Reminders and attendance prompts (checked every minute)
 ---------------------------------------------------------------------------
 
+local lastTopUp = 0
+
 function EV.Check()
   if not TLN_DB or not TLN.Active() then return end
   local now = GetServerTime()
+  -- Officers make the next dates of repeating events, at most once an hour.
+  if now - lastTopUp >= 3600 then
+    lastTopUp = now
+    EV.TopUpSeries()
+  end
   TLN_DB.reminded = TLN_DB.reminded or {}
   for _, e in ipairs(EV.Upcoming()) do
     if not e.cancelled then

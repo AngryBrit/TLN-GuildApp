@@ -226,6 +226,7 @@
           </div>
           <div class="view" id="events-detail">
             <button class="btn" id="evExport" style="right:0;top:0;width:110px">Export line-up</button>
+            <button class="btn" id="evStop" style="right:118px;top:0;width:110px">Stop repeating</button>
             <div class="abs" style="left:0;top:0;font-size:20px"><span id="evTitle"></span><span class="tech" id="evState" style="font-size:12px;margin-left:12px"></span></div>
             <div class="abs muted" id="evMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
             <div class="abs" id="evDesc" style="left:0;top:54px;width:650px;max-height:46px;overflow:hidden;white-space:pre-wrap;line-height:1.3"></div>
@@ -243,9 +244,16 @@
               <button class="btn" id="evEdit" style="left:0;bottom:0;width:60px">Edit</button>
               <button class="btn" id="evInvite" style="left:68px;bottom:0;width:160px">Invite everyone coming</button>
               <button class="btn" id="evAttend" style="left:236px;bottom:0;width:120px">Take attendance</button>
-              <button class="btn" id="evCancel" style="left:364px;bottom:0;width:100px">Cancel event</button>
-              <button class="btn" id="evRemove" style="left:472px;bottom:0;width:80px">Remove</button>
+              <button class="btn" id="evStandby" style="left:364px;bottom:0;width:80px">Standby...</button>
+              <button class="btn" id="evCancel" style="left:452px;bottom:0;width:100px">Cancel event</button>
+              <button class="btn" id="evRemove" style="left:560px;bottom:0;width:80px">Remove</button>
             </div>
+          </div>
+          <div class="view" id="events-standby">
+            <div class="abs tech" id="esHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="abs muted" style="left:0;top:24px;font-size:11px">Click someone to put them on standby, or take them off. Standby isn't invited, and counts as attending.</div>
+            <button class="btn" id="esBack" style="right:0;top:0;width:70px">Back</button>
+            <div class="plist" id="standbyList" style="top:50px"></div>
           </div>
           <div class="view" id="events-form">
             <div class="abs tech" id="efHeading" style="left:0;top:0;font-size:16px"></div>
@@ -263,15 +271,20 @@
             <button class="btn" id="efTimeNext" style="left:338px;top:104px;width:24px">&gt;</button>
             <div class="lbl" style="left:390px;top:88px">Length</div>
             <button class="btn" id="efDur" style="left:390px;top:104px;width:110px"></button>
+            <div class="lbl efRepeat" style="left:516px;top:88px">Repeat</div>
+            <button class="btn efRepeat" id="efEvery" style="left:516px;top:104px;width:142px"></button>
             <div class="lbl" style="left:0;top:142px">How many do you need? Leave at 0 if it doesn't matter.</div>
             <input class="inp" id="efTank" style="left:0;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:52px;top:162px">tanks</div>
             <input class="inp" id="efHealer" style="left:120px;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:172px;top:162px">healers</div>
             <input class="inp" id="efDps" style="left:250px;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:302px;top:162px">DPS</div>
+            <div class="lbl" style="left:390px;top:142px">Sign-ups close</div>
+            <button class="btn" id="efCloses" style="left:390px;top:158px;width:130px"></button>
             <div class="lbl" style="left:0;top:196px">Details</div>
             <textarea class="inp" id="efDesc" style="left:0;top:212px;width:658px;height:200px" placeholder="What to bring, where to meet, anything else" maxlength="500"></textarea>
             <button class="btn primary" id="efSave" style="left:0;bottom:0;width:120px">Create event</button>
             <button class="btn" id="efCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
-            <div class="abs" id="efError" style="left:220px;bottom:6px"></div>
+            <button class="btn" id="efApply" style="left:216px;bottom:0;width:200px"></button>
+            <div class="abs" id="efError" style="left:430px;bottom:6px"></div>
           </div>
         </div>
 
@@ -735,6 +748,10 @@ function seed() {
     status, role, note, start: events[eventId].start, updated: NOW - 3600, updatedBy: name };
   ev("e1", "Molten Core", "raid", at(1, 20), 180, { tank: 2, healer: 5, dps: 18 },
     "Bring fire resistance gear and potions. Meet at the Blackrock Mountain stone at 7:45pm.", "Hardyy");
+  events.e1.closes = 120; events.e1.bench = [];
+  // A weekly raid: its dates are made by officers' clients (evTopUp) when the demo starts.
+  const series = { s1: { title: "Onyxia's Lair", kind: "raid", first: at(2, 19), every: 7, duration: 90, need: { tank: 1, healer: 8, dps: 30 },
+    desc: "Our weekly Onyxia. Bring fire resistance and stay out of the whelp eggs.", closes: 1440, ended: false, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" } };
   su("e1", "Hardyy", "accept", "tank"); su("e1", "Emmaham", "accept", "tank"); su("e1", "Collingwud", "accept", "healer");
   su("e1", "Victorybell", "accept", "dps"); su("e1", "Pellew", "accept", "dps", "might be 10 mins late");
   su("e1", "Duckworth", "tentative", "dps"); su("e1", "Codrington", "decline", "dps", "work trip");
@@ -812,7 +829,7 @@ function seed() {
   ap("Keppel", 60, "Rogue", "Combat", "Whispered Hardyy", "declined", 15, "Left two guild dungeon runs halfway through.", "Hardyy");
   vt("Saumarez", "Hardyy", "yes"); vt("Saumarez", "Collingwud", "yes"); vt("Hoste", "Collingwud", "yes"); vt("Jervis", "Hardyy", "yes");
 
-  return { blacklist, announcements, profiles, roster, events, signups, loot, groups, recipes, requests, recruits, votes, pendingLoot: [], seen: { a1: true, a3: true },
+  return { blacklist, announcements, profiles, roster, events, signups, series, loot, groups, recipes, requests, recruits, votes, pendingLoot: [], seen: { a1: true, a3: true },
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1, theme: "nelson", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck" },
@@ -826,10 +843,11 @@ const UNITS = [
   { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v6") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v6", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v7") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v7", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
-  quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings }; // settings added after the seed's shape was last bumped
+  quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
+db.series = db.series || {}; // settings added after the seed's shape was last bumped
 
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
@@ -984,12 +1002,19 @@ const EV = {
   isNow: e => !e.cancelled && e.start <= now() && EV.ends(e) >= now(),
   signups: id => live(db.signups).map(([, s]) => s).filter(s => s.event === id),
   mine: id => { const s = db.signups[id + ":" + MEK]; return s && !s.deleted ? s : null; },
+  // Standby is listed apart from the replies; late lists replies after sign-ups closed.
   summary(id) {
-    const s = { accept: [], tentative: [], decline: [] };
-    EV.signups(id).forEach(x => s[x.status].push(x));
+    const e = EV.get(id), s = { accept: [], tentative: [], decline: [], standby: [], late: [] };
+    EV.signups(id).forEach(x => {
+      if (x.status !== "decline" && EV.onStandby(e, x.name)) s.standby.push(x); else s[x.status].push(x);
+      if (EV.isLate(e, x)) s.late.push(x);
+    });
     Object.values(s).forEach(l => l.sort((a, b) => a.owner < b.owner ? -1 : 1));
     return s;
   },
+  closesAt: e => e && e.closes ? e.start - e.closes * 60 : null,
+  isLate(e, su) { const c = EV.closesAt(e); return c !== null && (su.updated || 0) > c; },
+  onStandby: (e, n) => !!(e && (e.bench || []).some(b => key(b) === key(n))),
   summaryText(id) {
     const s = EV.summary(id);
     if (!s.accept.length && !s.tentative.length && !s.decline.length) return "No replies yet";
@@ -1001,7 +1026,7 @@ const EV = {
     let a = 0, t = 0;
     EV.list().forEach(e => {
       if (e.cancelled || !e.attendanceAt || e.start < now() - days * DAY || e.start > now()) return;
-      t++; if (e.attended.some(n => keys.has(key(n)))) a++;
+      t++; if (e.attended.some(n => keys.has(key(n))) || (e.bench || []).some(n => keys.has(key(n)))) a++; // standby counts
     });
     return [a, t];
   },
@@ -1016,6 +1041,69 @@ function evSignUp(id, status, role) {
   role = role || (cur && cur.role) || (p && p.role) || "dps";
   const s = db.signups[id + ":" + MEK] = { owner: MEK, name: ME, event: id, start: e.start, status, role, note: cur ? cur.note : "" };
   touch(s);
+  const closes = EV.closesAt(e);
+  if (closes !== null && now() > closes) print(TAG + `Sign-ups for ${esc(e.title)} closed at ${hm(closes)}, so your reply is marked late.`);
+}
+function evSetStandby(id, name, on) {
+  const e = db.events[id];
+  if (!e || !officerOnly()) return;
+  e.bench = (e.bench || []).filter(n => key(n) !== key(name));
+  if (on) e.bench.push(name);
+  touch(e);
+}
+
+// Repeating events (mirrors EV.TopUpSeries, EV.SaveSeries and EV.StopSeries): officers' clients make
+// each series' dates four weeks ahead. A date's id comes from the series and the day.
+const REPEATS = [0, 7, 14], REPEAT_LABEL = { 0: "Doesn't repeat", 7: "Weekly", 14: "Every 2 weeks" };
+const CLOSES = [0, 60, 120, 240, 1440];
+const CLOSES_LABEL = { 0: "No cut-off", 60: "1 hour before", 120: "2 hours before", 240: "4 hours before", 1440: "1 day before" };
+const ymd = t => { const d = new Date(t * 1000); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`; };
+// Same local time of day as the first date, even when the clocks change.
+function seriesStart(s, n) { const d = new Date(s.first * 1000); d.setDate(d.getDate() + n * s.every); return Math.floor(d / 1000); }
+function seriesDates(sid, s, from, to) {
+  const out = {};
+  let n = Math.max(0, Math.floor((from - s.first) / (s.every * DAY)) - 1), start = seriesStart(s, n);
+  while (start <= to) { if (start >= from) out[sid + ":" + ymd(start)] = start; start = seriesStart(s, ++n); }
+  return out;
+}
+const dateFields = (s, start, sid) => ({ title: s.title, kind: s.kind, start, duration: s.duration, desc: s.desc, need: { ...s.need }, closes: s.closes, series: sid });
+function evTopUp() {
+  if (!amOfficer() || !inGuild()) return 0;
+  let made = 0;
+  live(db.series).filter(([, s]) => !s.ended).forEach(([sid, s]) => {
+    Object.entries(seriesDates(sid, s, now(), now() + 28 * DAY)).forEach(([id, start]) => {
+      if (db.events[id]) return; // made already, or removed
+      db.events[id] = { ...dateFields(s, start, sid), author: s.author, cancelled: false, attended: [], attendanceAt: null, attendanceBy: "", bench: [],
+        updated: now(), updatedBy: ME };
+      made++;
+    });
+  });
+  if (made) save();
+  return made;
+}
+function evSaveSeries(sid, f, fromStart) {
+  const ex = sid && db.series[sid];
+  sid = sid || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
+  const s = db.series[sid] = { ...(ex || { author: ME }), title: f.title, kind: f.kind, first: f.start, every: f.every || (ex && ex.every) || 7,
+    duration: f.duration, desc: f.desc, need: f.need, closes: f.closes, ended: false };
+  touch(s);
+  if (ex) {
+    const from = Math.min(fromStart || now(), f.start), dates = seriesDates(sid, s, from, now() + 28 * DAY);
+    EV.list().filter(e => e.series === sid && e.start >= from).forEach(e => {
+      if (dates[e.id]) Object.assign(db.events[e.id], dateFields(s, dates[e.id], sid)); else db.events[e.id].deleted = true;
+    });
+  }
+  evTopUp(); save(); refresh();
+  return sid + ":" + ymd(f.start);
+}
+function evStopSeries(sid) {
+  const s = db.series[sid];
+  if (!s || !officerOnly()) return;
+  s.ended = true;
+  const gone = EV.list().filter(e => e.series === sid && e.start > now());
+  gone.forEach(e => db.events[e.id].deleted = true);
+  touch(s);
+  print(TAG + `${esc(s.title)} won't repeat any more. ${gone.length} upcoming date(s) removed.`);
 }
 function evTakeAttendance(id) {
   const e = db.events[id];
@@ -1029,7 +1117,7 @@ function evTakeAttendance(id) {
 function evInvite(id) {
   if (!officerOnly()) return;
   const inGrp = new Set([MEK, ...group.map(key)]);
-  const names = EV.signups(id).filter(s => s.status === "accept" && !inGrp.has(s.owner)).map(s => s.name);
+  const names = EV.signups(id).filter(s => s.status === "accept" && !inGrp.has(s.owner) && !EV.onStandby(EV.get(id), s.name)).map(s => s.name);
   if (!names.length) { print(TAG + "Everyone who's coming is already in your group."); return; }
   names.forEach(n => chat(`You have invited ${esc(n)} to join your group.`, "c-system"));
   print(TAG + `Invited ${names.length} people.`);
@@ -1037,6 +1125,7 @@ function evInvite(id) {
 }
 function evCheck() {
   db.reminded = db.reminded || {};
+  evTopUp();
   EV.upcoming().forEach(e => {
     if (e.cancelled) return;
     const mine = EV.mine(e.id), until = e.start - now();
@@ -1054,6 +1143,7 @@ function evCheck() {
   });
 }
 setInterval(evCheck, 30000);
+evTopUp(); // an officer's client makes the weekly raid's dates
 
 // ============ Loot logic (mirrors Modules/Loot.lua) ============
 const itemQ = name => (ITEMS[name] || [1])[0];
@@ -1326,6 +1416,7 @@ function refresh() {
   if (t === "home" && v === "detail") anDetail(tabState.anCurrent);
   if (t === "events" && v === "list") eventsView("list");
   if (t === "events" && v === "detail") evDetail(tabState.evCurrent);
+  if (t === "events" && v === "standby") standbyView(tabState.evCurrent);
   if (t === "groups" && v === "list") groupsView("list");
   if (t === "groups" && v === "detail") gfDetail(tabState.gCurrent);
   if (t === "loot" && (v === "list" || v === "pending")) lootView(v);
@@ -1474,14 +1565,19 @@ function evDetail(id) {
   tabState.evCurrent = id;
   $("evTitle").textContent = e.title;
   $("evState").textContent = e.cancelled ? "Cancelled" : EV.isNow(e) ? "Happening now" : KIND_LABEL[e.kind];
-  $("evMeta").textContent = `${fmtLong(e.start)} to ${hm(EV.ends(e))}  ·  ${KIND_LABEL[e.kind]}  ·  Posted by ${e.author}`;
+  const series = e.series && db.series[e.series] && !db.series[e.series].deleted ? db.series[e.series] : null, closes = EV.closesAt(e);
+  $("evMeta").textContent = `${fmtLong(e.start)} to ${hm(EV.ends(e))}  ·  ${KIND_LABEL[e.kind]}`
+    + (series && !series.ended ? `  ·  Repeats ${REPEAT_LABEL[series.every].toLowerCase()}` : "")
+    + (closes !== null ? `  ·  Sign-ups close ${DS[new Date(closes * 1000).getDay()]} ${hm(closes)}` : "") + `  ·  Posted by ${e.author}`;
   $("evDesc").innerHTML = e.desc ? esc(e.desc) : '<span class="muted">No description.</span>';
   const s = EV.summary(id);
-  const names = l => l.length ? l.map(x => esc(x.name) + (x.note ? ` <span class="muted">(${esc(x.note)})</span>` : "")).join(", ") : '<span class="muted">Nobody yet</span>';
+  const names = l => l.length ? l.map(x => esc(x.name) + (x.note ? ` <span class="muted">(${esc(x.note)})</span>` : "")
+    + (EV.isLate(e, x) ? ' <span class="muted">(late)</span>' : "")).join(", ") : '<span class="muted">Nobody yet</span>';
   let html = EV_ROLES.map(r => {
     const l = s.accept.filter(x => x.role === r), need = e.need[r] || 0;
     return `<div style="margin-bottom:6px"><span class="tech">${ROLE_PLURAL[r]}&nbsp; ${need ? `${l.length} of ${need}` : l.length}</span>&nbsp;&nbsp; ${names(l)}</div>`;
   }).join("");
+  if (s.standby.length) html += `<div style="margin-bottom:6px"><span class="tech">Standby (${s.standby.length})</span>&nbsp;&nbsp; ${names(s.standby)}</div>`;
   html += `<div style="margin:14px 0 6px"><span class="tech">Maybe (${s.tentative.length})</span>&nbsp;&nbsp; ${names(s.tentative)}</div>`;
   html += `<div><span class="tech">Can't come (${s.decline.length})</span>&nbsp;&nbsp; ${names(s.decline)}</div>`;
   if (e.attendanceAt) html += `<div style="margin-top:14px"><span class="tech">Attended (${e.attended.length})</span>&nbsp; <span class="muted">taken by ${esc(e.attendanceBy)} at ${hm(e.attendanceAt)}</span><br>${e.attended.map(esc).join(", ")}</div>`;
@@ -1492,13 +1588,17 @@ function evDetail(id) {
   $("evMine").textContent = mine ? "You: " + SU_LABEL[mine.status] : "You haven't replied";
   $("evReply").style.display = !e.cancelled && EV.ends(e) >= now() ? "" : "none";
   $("evOfficer").style.display = amOfficer() ? "" : "none";
+  $("evStop").style.display = amOfficer() && series && !series.ended ? "" : "none";
   $("evCancel").textContent = e.cancelled ? "Reinstate" : "Cancel event";
   setView("events", "detail"); updateRail();
 }
 let ef = {};
 function evForm(id) {
   const e = id && EV.get(id);
-  ef = { id: e ? id : null, kind: e ? e.kind : "raid", duration: e ? e.duration : 180 };
+  ef = { id: e ? id : null, kind: e ? e.kind : "raid", duration: e ? e.duration : 180, closes: e && e.closes ? e.closes : 0, every: 0,
+    series: e && e.series && db.series[e.series] ? e.series : null, originalStart: e ? e.start : null, apply: "one" };
+  document.querySelectorAll(".efRepeat").forEach(x => x.style.display = e ? "none" : "");
+  $("efApply").style.display = ef.series ? "" : "none";
   if (e) ef.start = e.start; else { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 0, 0, 0); ef.start = Math.floor(d / 1000); }
   $("efHeading").textContent = e ? "Edit event" : "Create an event";
   $("efSave").textContent = e ? "Save changes" : "Create event";
@@ -1508,7 +1608,8 @@ function evForm(id) {
   efShow(); setView("events", "form");
   if (!e) $("efTitle").focus();
 }
-function efShow() { $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efTime").textContent = hm(ef.start); }
+function efShow() { $("efEvery").textContent = REPEAT_LABEL[ef.every]; $("efCloses").textContent = CLOSES_LABEL[ef.closes];
+  $("efApply").textContent = ef.apply === "later" ? "Change this and later dates" : "Change this date only"; $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efTime").textContent = hm(ef.start); }
 $("eShow").onclick = () => { eShow = eShow === "past" ? "upcoming" : "past"; eventsList.offset = 0; eventsView("list"); };
 $("eCreate").onclick = () => evForm();
 $("evBack").onclick = () => eventsView("list");
@@ -1526,6 +1627,29 @@ $("evRemove").onclick = () => { const e = db.events[tabState.evCurrent];
   confirmPopup(`Remove ${esc(e.title)} and its sign-ups for everyone?`, () => { e.deleted = true; touch(e); eventsView("list"); }); };
 $("efKind").onclick = () => { ef.kind = nextIn(KINDS, ef.kind); efShow(); };
 $("efDur").onclick = () => { ef.duration = nextIn(DURATIONS, ef.duration); efShow(); };
+$("efEvery").onclick = () => { ef.every = nextIn(REPEATS, ef.every); efShow(); };
+$("efCloses").onclick = () => { ef.closes = nextIn(CLOSES, ef.closes); efShow(); };
+$("efApply").onclick = () => { ef.apply = ef.apply === "later" ? "one" : "later"; efShow(); };
+$("evStop").onclick = () => { const e = EV.get(tabState.evCurrent);
+  if (e && e.series) confirmPopup(`Stop ${esc(e.title)} repeating? Dates that haven't started yet are removed.`, () => { evStopSeries(e.series); evDetail(tabState.evCurrent); }); };
+$("evStandby").onclick = () => standbyView(tabState.evCurrent);
+$("esBack").onclick = () => evDetail(tabState.evCurrent);
+const standbyList = pagedList($("standbyList"), { rows: 14,
+  columns: [["Name", 8, 180], ["Reply", 192, 110, true], ["Role", 306, 90, true], ["Standby", 400, 120]],
+  onClick: su => { const e = EV.get(tabState.evCurrent); if (e) evSetStandby(e.id, su.name, !EV.onStandby(e, su.name)); },
+  onScroll: () => standbyView(tabState.evCurrent) });
+function standbyView(id) {
+  const e = EV.get(id);
+  if (!e) { eventsView("list"); return; }
+  tabState.evCurrent = id;
+  $("esHeading").textContent = "Standby for " + e.title;
+  const list = EV.signups(id).filter(s => s.status !== "decline").sort((a, b) => (a.status === b.status ? 0 : a.status === "accept" ? -1 : 1) || (a.owner < b.owner ? -1 : 1));
+  standbyList.setItems(list, (c, su) => { c[0].textContent = su.name; c[1].textContent = SU_LABEL[su.status]; c[2].textContent = ROLE_PLURAL[su.role];
+    c[3].innerHTML = EV.onStandby(e, su.name) ? '<span class="tech">On standby</span>' : ""; });
+  standbyList.empty.textContent = "Nobody has said they're coming yet.";
+  standbyList.footer.textContent = `${list.length} coming or maybe` + standbyList.pageText();
+  setView("events", "standby");
+}
 $("efDayPrev").onclick = () => { ef.start -= DAY; efShow(); };
 $("efDayNext").onclick = () => { ef.start += DAY; efShow(); };
 $("efTimePrev").onclick = () => { ef.start -= 900; efShow(); };
@@ -1537,10 +1661,12 @@ $("efSave").onclick = () => {
   if (!title) { $("efError").textContent = "Give the event a title."; return; }
   if (ef.start < now() - DAY) { $("efError").textContent = "Pick a start time that hasn't passed."; return; }
   const n = id => Math.max(0, Math.min(40, parseInt($(id).value) || 0));
-  const id = ef.id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
-  const e = db.events[id] = { ...(db.events[id] || { attended: [], attendanceAt: null, attendanceBy: "", author: ME, cancelled: false }),
-    title, kind: ef.kind, start: ef.start, duration: ef.duration, desc: $("efDesc").value.trim(),
+  const fields = { title, kind: ef.kind, start: ef.start, duration: ef.duration, desc: $("efDesc").value.trim(), closes: ef.closes,
     need: { tank: n("efTank"), healer: n("efHealer"), dps: n("efDps") } };
+  if (!ef.id && ef.every) { evDetail(evSaveSeries(null, { ...fields, every: ef.every })); return; }
+  if (ef.series && ef.apply === "later") { const first = evSaveSeries(ef.series, fields, ef.originalStart); evDetail(EV.get(first) ? first : null); return; }
+  const id = ef.id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
+  const e = db.events[id] = { ...(db.events[id] || { attended: [], attendanceAt: null, attendanceBy: "", author: ME, cancelled: false, bench: [] }), ...fields };
   touch(e); evDetail(id);
 };
 
@@ -2133,8 +2259,8 @@ function exEvent(fmt, id) {
     e.attendanceAt ? (present.has(su.owner) ? "Yes" : "No") : ""])));
   return `${e.title}, ${fmtWhen(e.start)}\n` + exTable(fmt, ["Name", "Reply", "Role", "Flags", "Note", "Attended"], rows);
 }
-// Extra notes on a sign-up in the line-up (filled in by later features).
-function evFlags(e, su) { return ""; }
+// Short notes on a sign-up for the line-up and exports (mirrors EV.LineUpFlags).
+function evFlags(e, su) { return [EV.onStandby(e, su.name) && "Standby", EV.isLate(e, su) && "Late"].filter(Boolean).join(", "); }
 function copyBox(title, build) {
   if (!inGuild()) { print(TAG + NOT_MEMBER); return; }
   if (!tln.classList.contains("open")) showTab(tabState.current); // in game it's its own window
@@ -2613,8 +2739,9 @@ if (inGuild()) print(TAG + 'Loaded. Type <span class="c-tech">/tln</span> to ope
 const unreadAtLogin = AN.unreadCount();
 if (inGuild() && unreadAtLogin && db.settings.loginAnnouncements) print(TAG + `${unreadAtLogin} unread announcement(s). Type <span class="c-tech">/tln</span> to read them.`);
 // demo/index.html#roster opens straight on a tab
-const startTab = location.hash.slice(1);
-showTab(TABS.some(t => t.key === startTab) ? startTab : "home");
+// #tab, or #tab/view/id to open a record (e.g. #events/detail/e1), for previews and screenshots.
+const [startTab, startView, startArg] = location.hash.slice(1).split("/").map(decodeURIComponent);
+showTab(TABS.some(t => t.key === startTab) ? startTab : "home", startView, startArg);
 </script>
 </body>
 </html>

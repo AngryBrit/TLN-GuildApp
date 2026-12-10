@@ -80,6 +80,15 @@ local function BuildDetail(v)
     if e then TLN.Export.Show(e.title, function(fmt) return TLN.Export.Event(fmt, e.id) end) end
   end)
   d.export:SetPoint("TOPRIGHT", 0, 0)
+  d.stop = W.Button(v, "Stop repeating", 110, function()
+    local e = EV.Get(Tab.current)
+    if not (e and EV.Series(e.series)) then return end
+    W.Confirm("Stop " .. e.title .. " repeating? Dates that haven't started yet are removed.", function()
+      EV.StopSeries(e.series)
+      Tab:ShowDetail(Tab.current)
+    end)
+  end)
+  d.stop:SetPoint("RIGHT", d.export, "LEFT", -8, 0)
   d.state = W.Label(v, 12, W.TECH)
   d.state:SetPoint("LEFT", d.title, "RIGHT", 12, -1)
   d.meta = W.Cell(v, 12, W.MUTED, 650)
@@ -126,6 +135,8 @@ local function BuildDetail(v)
   invite:SetPoint("LEFT", edit, "RIGHT", 8, 0)
   local attendance = W.Button(d.officer, "Take attendance", 120, function() EV.TakeAttendance(Tab.current) end)
   attendance:SetPoint("LEFT", invite, "RIGHT", 8, 0)
+  local standby = W.Button(d.officer, "Standby...", 80, function() Tab:ShowStandby(Tab.current) end)
+  standby:SetPoint("LEFT", attendance, "RIGHT", 8, 0)
   d.cancel = W.Button(d.officer, "Cancel event", 100, function()
     local e = EV.Get(Tab.current)
     if not e then return end
@@ -135,7 +146,7 @@ local function BuildDetail(v)
       W.Confirm("Cancel " .. e.title .. "? Everyone will see it as cancelled.", function() EV.SetCancelled(e.id, true) end)
     end
   end)
-  d.cancel:SetPoint("LEFT", attendance, "RIGHT", 8, 0)
+  d.cancel:SetPoint("LEFT", standby, "RIGHT", 8, 0)
   local remove = W.Button(d.officer, "Remove", 80, function()
     local e = EV.Get(Tab.current)
     if e then
@@ -148,10 +159,11 @@ local function BuildDetail(v)
   remove:SetPoint("LEFT", d.cancel, "RIGHT", 8, 0)
 end
 
-local function Names(list)
+local function Names(list, e)
   local t = {}
   for _, su in ipairs(list) do
-    t[#t + 1] = su.name .. (su.note ~= "" and (" |cffb8c4ce(" .. su.note .. ")|r") or "")
+    local late = e and EV.IsLate(e, su) and " |cffb8c4ce(late)|r" or ""
+    t[#t + 1] = su.name .. (su.note ~= "" and (" |cffb8c4ce(" .. su.note .. ")|r") or "") .. late
   end
   return #t > 0 and table.concat(t, ", ") or "|cffb8c4ceNobody yet|r"
 end
@@ -163,8 +175,13 @@ function Tab:ShowDetail(id)
   local d = self.d
   d.title:SetText(e.title)
   d.state:SetText(e.cancelled and "Cancelled" or (EV.IsNow(e) and "Happening now" or EV.KIND_LABEL[e.kind]))
+  local series = EV.Series(e.series)
+  local closes = EV.ClosesAt(e)
   d.meta:SetText(date("%A %d %B, %H:%M", e.start) .. " to " .. date("%H:%M", EV.Ends(e))
-    .. "  ·  " .. EV.KIND_LABEL[e.kind] .. "  ·  Posted by " .. (e.author or "?"))
+    .. "  ·  " .. EV.KIND_LABEL[e.kind]
+    .. (series and not series.ended and ("  ·  Repeats " .. strlower(EV.REPEAT_LABEL[series.every])) or "")
+    .. (closes and ("  ·  Sign-ups close " .. date("%a %H:%M", closes)) or "")
+    .. "  ·  Posted by " .. (e.author or "?"))
   d.desc:SetText(e.desc ~= "" and e.desc or "|cffb8c4ceNo description.|r")
 
   local s = EV.Summary(id)
@@ -174,11 +191,14 @@ function Tab:ShowDetail(id)
     for _, su in ipairs(s.byStatus.accept) do if su.role == role then list[#list + 1] = su end end
     local need = e.need[role] or 0
     local count = need > 0 and (#list .. " of " .. need) or tostring(#list)
-    lines[#lines + 1] = TLN.TECH .. EV.ROLE_PLURAL[role] .. "  " .. count .. "|r   " .. Names(list)
+    lines[#lines + 1] = TLN.TECH .. EV.ROLE_PLURAL[role] .. "  " .. count .. "|r   " .. Names(list, e)
+  end
+  if #s.standby > 0 then
+    lines[#lines + 1] = TLN.TECH .. "Standby (" .. #s.standby .. ")|r   " .. Names(s.standby, e)
   end
   lines[#lines + 1] = ""
-  lines[#lines + 1] = TLN.TECH .. "Maybe (" .. s.tentative .. ")|r   " .. Names(s.byStatus.tentative)
-  lines[#lines + 1] = TLN.TECH .. "Can't come (" .. s.decline .. ")|r   " .. Names(s.byStatus.decline)
+  lines[#lines + 1] = TLN.TECH .. "Maybe (" .. s.tentative .. ")|r   " .. Names(s.byStatus.tentative, e)
+  lines[#lines + 1] = TLN.TECH .. "Can't come (" .. s.decline .. ")|r   " .. Names(s.byStatus.decline, e)
   if e.attendanceAt then
     lines[#lines + 1] = ""
     lines[#lines + 1] = TLN.TECH .. "Attended (" .. #e.attended .. ")|r  |cffb8c4cetaken by " .. (e.attendanceBy or "?")
@@ -197,8 +217,63 @@ function Tab:ShowDetail(id)
   d.role:SetShown(open)
   d.mine:SetShown(open)
   d.officer:SetShown(TLN.IAmOfficer())
+  d.stop:SetShown(TLN.IAmOfficer() and series ~= nil and not series.ended)
   d.cancel:SetLabel(e.cancelled and "Reinstate" or "Cancel event")
   self:Show("detail")
+end
+
+---------------------------------------------------------------------------
+-- Standby (officers): click someone who's coming or maybe to put them on standby, or take them off
+---------------------------------------------------------------------------
+
+local function BuildStandby(v)
+  local heading = W.Label(v, 16, W.TECH)
+  heading:SetPoint("TOPLEFT", 0, -2)
+  Tab.standbyHeading = heading
+  local note = W.Label(v, 11, W.MUTED)
+  note:SetPoint("TOPLEFT", 0, -24)
+  note:SetText("Click someone to put them on standby, or take them off. Standby isn't invited, and counts as attending.")
+  local back = W.Button(v, "Back", 70, function() Tab:ShowDetail(Tab.current) end)
+  back:SetPoint("TOPRIGHT", 0, 0)
+  Tab.standbyList = W.PagedList(v, {
+    top = -50, rows = 14,
+    columns = { { "Name", 8, 180 }, { "Reply", 192, 110, true }, { "Role", 306, 90, true }, { "Standby", 400, 120 } },
+    onClick = function(su)
+      local e = EV.Get(Tab.current)
+      if e then EV.SetStandby(e.id, su.name, not EV.OnStandby(e, su.name)) end
+    end,
+    onScroll = function() Tab:RefreshStandby() end,
+  })
+end
+
+function Tab:ShowStandby(id)
+  local e = id and EV.Get(id)
+  if not e then self:Show("list") return end
+  self.current = id
+  self.standbyHeading:SetText("Standby for " .. e.title)
+  self:Show("standby")
+  self:RefreshStandby()
+end
+
+function Tab:RefreshStandby()
+  local e = EV.Get(self.current)
+  if not e then self:Show("list") return end
+  local list = {}
+  for _, su in ipairs(EV.SignUps(e.id)) do
+    if su.status ~= "decline" then list[#list + 1] = su end
+  end
+  table.sort(list, function(a, b)
+    if a.status ~= b.status then return a.status == "accept" end
+    return a.owner < b.owner
+  end)
+  self.standbyList:SetItems(list, function(c, su)
+    c[1]:SetText(su.name)
+    c[2]:SetText(EV.STATUS_LABEL[su.status])
+    c[3]:SetText(EV.ROLE_PLURAL[su.role])
+    c[4]:SetText(EV.OnStandby(e, su.name) and (TLN.TECH .. "On standby|r") or "")
+  end)
+  self.standbyList.empty:SetText("Nobody has said they're coming yet.")
+  self.standbyList.footer:SetText(#list .. " coming or maybe" .. self.standbyList:PageText())
 end
 
 ---------------------------------------------------------------------------
@@ -240,30 +315,54 @@ local function BuildForm(v)
   f.duration = W.Cycle(v, EV.DURATIONS, DURATION_LABEL, 110)
   f.duration:SetPoint("TOPLEFT", 390, -104)
   f.ShowTime = ShowTime
+  -- Repeating: only when creating an event (a repeating event's dates are changed with "Apply to")
+  f.everyLabel = W.FieldLabel(v, "Repeat", 516, -88)
+  f.every = W.Cycle(v, EV.REPEATS, EV.REPEAT_LABEL, 142)
+  f.every:SetPoint("TOPLEFT", 516, -104)
 
   W.FieldLabel(v, "How many do you need? Leave at 0 if it doesn't matter.", 0, -142)
   f.tank = NumberInput(v, 0, -158, "tanks")
   f.healer = NumberInput(v, 120, -158, "healers")
   f.dps = NumberInput(v, 250, -158, "DPS")
+  W.FieldLabel(v, "Sign-ups close", 390, -142)
+  f.closes = W.Cycle(v, EV.CLOSES, EV.CLOSES_LABEL, 130)
+  f.closes:SetPoint("TOPLEFT", 390, -158)
 
   W.FieldLabel(v, "Details", 0, -196)
   f.desc = W.MultiInput(v, 658, 200, "What to bring, where to meet, anything else", 500)
   f.desc.box:SetPoint("TOPLEFT", 0, -212)
 
   f.error = W.Label(v, 12)
-  f.error:SetPoint("BOTTOMLEFT", 220, 6)
+  f.error:SetPoint("BOTTOMLEFT", 430, 6)
   f.save = W.Button(v, "Create event", 120, function()
-    local e, err = EV.Save(f.id, {
+    local fields = {
       title = f.title:GetText(), kind = f.kind.value, start = f.start, duration = f.duration.value,
-      desc = f.desc:GetText(),
+      desc = f.desc:GetText(), closes = f.closes.value,
       need = { tank = tonumber(f.tank:GetText()), healer = tonumber(f.healer:GetText()), dps = tonumber(f.dps:GetText()) },
-    })
+    }
+    local e, err
+    if not f.id and f.every.value > 0 then
+      -- a new repeating event: the series makes its dates
+      fields.every = f.every.value
+      local s, firstId = EV.SaveSeries(nil, fields)
+      if not s then f.error:SetText(firstId or "") return end
+      Tab:ShowDetail(firstId)
+      return
+    elseif f.series and f.apply.value == "later" then
+      local s, firstId = EV.SaveSeries(f.series, fields, f.originalStart)
+      if not s then f.error:SetText(firstId or "") return end
+      Tab:ShowDetail(EV.Get(firstId) and firstId or nil)
+      return
+    end
+    e, err = EV.Save(f.id, fields)
     if not e then f.error:SetText(err or "") return end
     Tab:ShowDetail(e.id)
   end, true)
   f.save:SetPoint("BOTTOMLEFT", 0, 0)
   local cancel = W.Button(v, "Cancel", 80, function() Tab:Show("list") end)
   cancel:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
+  f.apply = W.Cycle(v, { "one", "later" }, { one = "Change this date only", later = "Change this and later dates" }, 200)
+  f.apply:SetPoint("LEFT", cancel, "RIGHT", 8, 0)
 end
 
 function Tab:OpenForm(id)
@@ -288,6 +387,14 @@ function Tab:OpenForm(id)
   f.healer:SetText(e and e.need.healer > 0 and e.need.healer or "")
   f.dps:SetText(e and e.need.dps > 0 and e.need.dps or "")
   f.desc:SetText(e and e.desc or "")
+  f.closes:SetValue(e and EV.CLOSES_LABEL[e.closes] and e.closes or 0)
+  f.every:SetValue(0)
+  f.everyLabel:SetShown(not e)
+  f.every:SetShown(not e)
+  f.series = e and EV.Series(e.series) and e.series or nil
+  f.originalStart = e and e.start
+  f.apply:SetValue("one")
+  f.apply:SetShown(f.series ~= nil)
   f.error:SetText("")
   self:Show("form")
   if not e then f.title:SetFocus() end
@@ -309,7 +416,8 @@ end
 
 function Tab:Refresh()
   if self.view == "list" then self:RefreshList()
-  elseif self.view == "detail" then self:ShowDetail(self.current) end
+  elseif self.view == "detail" then self:ShowDetail(self.current)
+  elseif self.view == "standby" then self:RefreshStandby() end
 end
 
 UI.RegisterTab("events", {
@@ -317,9 +425,10 @@ UI.RegisterTab("events", {
   badge = function() return TLN.Events.UnansweredCount() end,
   build = function(frame)
     EV = TLN.Events
-    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame) }
+    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame), standby = W.View(frame) }
     BuildList(Tab.views.list)
     BuildDetail(Tab.views.detail)
+    BuildStandby(Tab.views.standby)
     BuildForm(Tab.views.form)
     Tab:Show("list")
     return Tab
