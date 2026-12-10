@@ -29,6 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.6.0] - 2026-12-10
 ### Changed
 
 - **Only for members of The Lord Nelson.** The addon now only runs on characters in the guild. On any other character, including alts in another guild or none, there's no window, minimap button, syncing or alerts, and `/tln` explains why. If you leave or are removed from the guild while playing, it stops straight away. Saved data is kept for your guild characters.
@@ -103,7 +106,8 @@ The first public release. Earlier versions were development builds and were neve
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/AngryBrit/TLN-GuildApp/releases/tag/v2.3.0
