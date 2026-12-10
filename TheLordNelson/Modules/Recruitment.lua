@@ -171,6 +171,7 @@ function RC.ForgetIfNotOfficer()
   local had = next(Store.All(RECRUITS)) ~= nil or next(Store.All(VOTES)) ~= nil
   wipe(Store.All(RECRUITS))
   wipe(Store.All(VOTES))
+  if TLN.Audit and TLN.Audit.Forget() then had = true end -- the officer log too
   return had
 end
 

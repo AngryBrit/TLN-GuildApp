@@ -119,6 +119,27 @@ function EX.Event(fmt, id)
   return title .. "\n" .. body
 end
 
+-- The officer log, newest first; search filters it as on the Officer log tab.
+function EX.Log(fmt, search)
+  local AU = TLN.Audit
+  local rows = {}
+  if TLN.IAmOfficer() then
+    for _, e in ipairs(AU.List(search)) do rows[#rows + 1] = { TLN.FormatDateTime(e.at), e.who, AU.Text(e) } end
+  end
+  return EX.Table(fmt, { "When", "Who", "What" }, rows)
+end
+
+-- A poll's question and results.
+function EX.Poll(fmt, id)
+  local PO = TLN.Polls
+  local p = PO.Get(id)
+  if not p then return "" end
+  local r = PO.Results(id)
+  local rows = {}
+  for i, o in ipairs(p.options) do rows[#rows + 1] = { o, r.counts[i], Percent(r.counts[i], r.total) } end
+  return p.question .. "\n" .. EX.Table(fmt, { "Answer", "Votes", "Share" }, rows)
+end
+
 -- What can be exported from the chat command, and how.
 EX.KINDS = {
   roster = { title = "Roster", build = function(fmt) return EX.Roster(fmt) end },

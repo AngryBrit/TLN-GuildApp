@@ -25,17 +25,21 @@ Modules\GroupFinder.lua
 Modules\Keystones.lua
 Modules\Professions.lua
 Modules\Recruitment.lua
+Modules\Polls.lua
+Modules\Audit.lua
 Modules\Export.lua
 
 UI\Widgets.lua
 UI\Window.lua
 UI\MinimapButton.lua
 UI\Tabs\Home.lua
+UI\Tabs\Polls.lua
 UI\Tabs\Events.lua
 UI\Tabs\Groups.lua
 UI\Tabs\Roster.lua
 UI\Tabs\Professions.lua
 UI\Tabs\Loot.lua
 UI\Tabs\Recruitment.lua
+UI\Tabs\OfficerLog.lua
 UI\Tabs\Blacklist.lua
 UI\Tabs\Settings.lua

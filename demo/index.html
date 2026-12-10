@@ -217,6 +217,40 @@
           </div>
         </div>
 
+        <!-- POLLS -->
+        <div class="tab" id="tab-polls">
+          <div class="view" id="polls-list">
+            <div class="abs muted" style="left:0;top:5px;width:500px">Questions from the officers. Pick an answer; you can change it until the poll closes.</div>
+            <button class="btn primary" id="poNew" style="right:0;top:0;width:100px">New poll</button>
+            <div class="plist" id="poList" style="top:38px"></div>
+          </div>
+          <div class="view" id="polls-detail">
+            <div class="abs tech" id="poQuestion" style="left:0;top:0;width:658px;font-size:16px"></div>
+            <div class="abs muted" id="poMeta" style="left:0;top:46px;width:658px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="hline" style="top:66px"></div>
+            <div class="abs" id="poRows" style="left:0;right:0;top:80px;height:216px"></div>
+            <div class="abs muted" id="poStatus" style="left:0;top:300px;width:658px"></div>
+            <div class="abs" id="poError" style="left:0;top:324px"></div>
+            <button class="btn" id="poBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn" id="poExport" style="left:78px;bottom:0;width:120px">Export results</button>
+            <button class="btn" id="poClose" style="right:88px;bottom:0;width:120px">Close poll now</button>
+            <button class="btn" id="poRemove" style="right:0;bottom:0;width:80px">Remove</button>
+          </div>
+          <div class="view" id="polls-form">
+            <div class="abs tech" style="left:0;top:0;font-size:16px">Start a poll</div>
+            <div class="lbl" style="left:0;top:34px">Question</div>
+            <input class="inp" id="pfQuestion" style="left:0;top:50px;width:658px" placeholder="e.g. Which night suits you for Blackwing Lair?" maxlength="120">
+            <div class="lbl" style="left:0;top:88px">Answers (2 to 6; leave the rest blank)</div>
+            <div id="pfOptions"></div>
+            <div class="lbl" style="left:0;top:206px">Closes in</div>
+            <button class="btn" id="pfDays" style="left:0;top:222px;width:120px"></button>
+            <div class="abs muted" style="left:0;top:262px;width:658px">Everyone sees how many votes each answer has, not who voted. Votes are shared with the guild like sign-ups, so they aren't secret. You can't change the answers once the poll starts.</div>
+            <button class="btn primary" id="pfSave" style="left:0;bottom:0;width:100px">Start poll</button>
+            <button class="btn" id="pfCancel" style="left:108px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="pfError" style="left:200px;bottom:6px"></div>
+          </div>
+        </div>
+
         <!-- EVENTS -->
         <div class="tab" id="tab-events">
           <div class="view" id="events-list">
@@ -530,6 +564,16 @@
           </div>
         </div>
 
+        <!-- OFFICER LOG (officers only) -->
+        <div class="tab" id="tab-log">
+          <div class="view on" id="log-main">
+            <input class="inp" id="logSearch" style="left:0;top:0;width:220px" placeholder="Search who or what" maxlength="40">
+            <button class="btn" id="logExport" style="left:228px;top:0;width:70px">Export</button>
+            <div class="abs muted" style="left:310px;top:-2px;width:348px;font-size:11px">Changes this copy of the addon has seen, kept for 90 days. Several changes made while you were offline show as one.</div>
+            <div class="plist" id="logList" style="top:38px"></div>
+          </div>
+        </div>
+
         <!-- BLACKLIST -->
         <div class="tab" id="tab-blacklist">
           <div class="view" id="bl-list">
@@ -602,6 +646,7 @@
       <div class="grid">
         <button class="wide" id="simAnnounce">An officer posts an announcement</button>
         <button class="wide" id="simOnline">A guildie comes online</button>
+        <button class="wide" id="simVote">A guildie votes in a poll</button>
       </div>
     </section>
     <section>
@@ -858,7 +903,28 @@ function seed() {
   const keystones = {};
   [["Hardyy", "Mists of Tirna Scithe", 14], ["Collingwud", "The Necrotic Wake", 11], ["Trafalgar", "Halls of Atonement", 12],
    ["Victorybell", "Theater of Pain", 9]].forEach(([name, dungeon, level]) => keystones[name.toLowerCase()] = { owner: name.toLowerCase(), name, dungeon, level, updated: NOW - 3600, updatedBy: name });
-  return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, keystones, loot, groups, recipes, requests, recruits, votes, pendingLoot: [], seen: { a1: true, a3: true },
+  // Polls: one open (you haven't voted yet) and one closed.
+  const polls = {}, pollvotes = {};
+  polls.p1 = { id: "p1", question: "Which night suits you best for Blackwing Lair?", options: ["Friday", "Saturday", "Sunday"],
+    opened: NOW - DAY, closes: NOW + 2 * DAY, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" };
+  polls.p2 = { id: "p2", question: "Should we start a weekly Mythic+ night?", options: ["Yes", "No", "Only some weeks"],
+    opened: NOW - 12 * DAY, closes: NOW - 5 * DAY, author: "Collingwud", updated: NOW - 12 * DAY, updatedBy: "Collingwud" };
+  const pv = (poll, name, choice) => pollvotes[poll + ":" + name.toLowerCase()] =
+    { owner: name.toLowerCase(), name, poll, choice, closes: polls[poll].closes, updated: polls[poll].opened + 3600, updatedBy: name };
+  pv("p1", "Hardyy", 1); pv("p1", "Collingwud", 2); pv("p1", "Pellew", 1); pv("p1", "Victorybell", 3); pv("p1", "Duckworth", 1);
+  pv("p2", "Hardyy", 1); pv("p2", "Collingwud", 1); pv("p2", "Pellew", 3); pv("p2", "Trafalgar", 1); pv("p2", "Victorybell", 2);
+
+  // Officer log (kept by each officer's own copy; not synced).
+  let seq = 0;
+  const au = (hoursAgo, who, col, action, label) => ({ n: ++seq, at: NOW - Math.round(hoursAgo * 3600), who, col, action, label });
+  const audit = [au(80, "Hardyy", "recruits", "added", "Saumarez"), au(72, "Collingwud", "announcements", "changed", "Raid times for this month"),
+    au(50, "Hardyy", "loot", "added", "Onslaught Girdle to Pellew"), au(48, "Hardyy", "blacklist", "changed", "Ninjalooter"),
+    au(30, "Pellew", "signups", "changed", "Pellew for Onyxia's Lair (Maybe)"), au(24, "Hardyy", "polls", "added", "Which night suits you best for Blackwing Lair?"),
+    au(20, "Collingwud", "recruits", "added", "Hoste"), au(6, "Victorybell", "requests", "added", "Flask of the Titans for Victorybell"),
+    au(2, "Duckworth", "signups", "added", "Duckworth for Onyxia's Lair (Coming)")];
+
+  return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, keystones, loot, groups, recipes, requests, recruits, votes,
+    polls, pollvotes, audit, pendingLoot: [], seen: { a1: true, a3: true },
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1, theme: "nelson", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck" },
@@ -872,11 +938,12 @@ const UNITS = [
   { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v7") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v7", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v8") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v8", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
-db.series = db.series || {}; db.wishlists = db.wishlists || {}; db.keystones = db.keystones || {}; // settings added after the seed's shape was last bumped
+db.series = db.series || {}; db.wishlists = db.wishlists || {}; db.keystones = db.keystones || {};
+db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audit || []; // settings added after the seed's shape was last bumped
 
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
@@ -959,7 +1026,13 @@ function alertPlayer(name, what, force) {
   raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(e.name) + " " + esc(what));
   beep();
 }
-function touch(rec) { rec.updated = Math.max(now(), (rec.updated || 0) + 1); rec.updatedBy = ME; save(); refresh(); }
+function touch(rec) {
+  const action = rec.deleted ? "removed" : rec.updated ? "changed" : "added";
+  rec.updated = Math.max(now(), (rec.updated || 0) + 1); rec.updatedBy = ME;
+  const col = Object.keys(db).find(c => db[c] && typeof db[c] === "object" && !Array.isArray(db[c]) && Object.values(db[c]).includes(rec));
+  if (col) AU.record(col, rec, action);
+  save(); refresh();
+}
 function officerOnly() { if (amOfficer()) return true; print(TAG + "Only officers can do that."); return false; }
 function blSubmit(d) {
   const k = key(d.name);
@@ -1400,20 +1473,92 @@ const RC = {
   remove(k) { const r = db.recruits[k]; if (!r || !officerOnly()) return; r.deleted = true; touch(r); },
 };
 
+// ============ Polls logic (mirrors Modules/Polls.lua) ============
+const PO_LENGTHS = [1, 3, 7], PO_LENGTH_LABEL = { 1: "1 day", 3: "3 days", 7: "1 week" };
+const PO = {
+  get: id => { const p = db.polls[id]; return p && !p.deleted ? p : null; },
+  isOpen: p => !!p && !p.deleted && now() < p.closes,
+  list: () => live(db.polls).map(([, p]) => p).sort((a, b) => {
+    const ao = PO.isOpen(a), bo = PO.isOpen(b);
+    if (ao !== bo) return ao ? -1 : 1;
+    return ao ? a.closes - b.closes : b.closes - a.closes;
+  }),
+  results(id) {
+    const p = PO.get(id), counts = p ? p.options.map(() => 0) : [];
+    let total = 0;
+    live(db.pollvotes).forEach(([, v]) => { if (v.poll === id && counts[v.choice - 1] !== undefined) { counts[v.choice - 1]++; total++; } });
+    return { counts, total };
+  },
+  myVote(id) { const v = db.pollvotes[id + ":" + MEK]; return v && !v.deleted ? v.choice : null; },
+  unvoted: () => PO.list().filter(p => PO.isOpen(p) && !PO.myVote(p.id)).length,
+  vote(id, choice) {
+    const p = PO.get(id);
+    if (!p) return "That poll has gone.";
+    if (!PO.isOpen(p)) return "This poll has closed.";
+    if (choice < 1 || choice > p.options.length) return "Pick one of the answers.";
+    const k = id + ":" + MEK, v = db.pollvotes[k] || (db.pollvotes[k] = { owner: MEK, name: ME, poll: id });
+    v.choice = choice; v.closes = p.closes; touch(v);
+    return null;
+  },
+  save(f) {
+    if (!amOfficer()) return [null, "Only officers can start polls."];
+    const question = f.question.trim().slice(0, 120);
+    if (!question) return [null, "Write the question."];
+    const options = f.options.map(o => o.trim().slice(0, 40)).filter(Boolean).slice(0, 6);
+    if (options.length < 2) return [null, "Give at least two answers."];
+    const id = "p" + now() + Math.floor(Math.random() * 999), t = now();
+    const p = db.polls[id] = { id, question, options, opened: t, closes: t + f.days * DAY, author: ME };
+    touch(p);
+    return [p];
+  },
+  close(id) { const p = PO.get(id); if (!p || !officerOnly()) return; p.closes = Math.min(p.closes, now()); touch(p); },
+  remove(id) { const p = PO.get(id); if (!p || !officerOnly()) return; p.deleted = true; touch(p); },
+};
+
+// ============ Officer log (mirrors Modules/Audit.lua) ============
+// Demo collection names: wishlists and keystones are plural here. Profiles, recipes, keystones,
+// groups and poll votes aren't logged.
+const AU_KINDS = {
+  announcements: ["announcement", r => r.title], events: ["event", r => r.title + ", " + fmtWhen(r.start || 0)],
+  series: ["repeating event", r => r.title],
+  signups: ["sign-up", r => `${r.name} for ${(db.events[r.event] || {}).title || "an event"} (${SU_LABEL[r.status] || r.status})`],
+  loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
+  recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
+  blacklist: ["blacklist entry", r => r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
+};
+const AU_ACTION = { added: "Added", changed: "Changed", removed: "Removed" };
+const AU = {
+  record(col, rec, action) {
+    const kind = AU_KINDS[col];
+    if (!kind || !amOfficer()) return;
+    let label; try { label = kind[1](rec); } catch { label = ""; }
+    db.audit.push({ n: Math.max(0, ...db.audit.map(e => e.n || 0)) + 1, at: rec.updated, who: rec.updatedBy || "?", col, action, label: String(label || "") });
+    if (db.audit.length > 1050) db.audit = AU.list().slice(0, 1000);
+  },
+  text: e => `${AU_ACTION[e.action]} ${(AU_KINDS[e.col] || [e.col])[0]}: ${e.label}`,
+  list(search) {
+    const s = String(search || "").trim().toLowerCase();
+    return [...db.audit].sort((a, b) => b.at - a.at || (b.n || 0) - (a.n || 0))
+      .filter(e => !s || e.who.toLowerCase().includes(s) || AU.text(e).toLowerCase().includes(s));
+  },
+};
+
 // ============ Window, tabs and rail (mirrors UI/Window.lua) ============
 const tln = $("tln");
 const TABS = [
   { key: "home", label: "Home", badge: () => AN.unreadCount() },
+  { key: "polls", label: "Polls", badge: () => PO.unvoted() },
   { key: "events", label: "Events", badge: () => EV.unanswered() },
   { key: "groups", label: "Group finder", badge: () => GF.others() },
   { key: "roster", label: "Roster" },
   { key: "professions", label: "Professions", badge: () => PROF.forMeCount() },
   { key: "loot", label: "Loot", badge: () => LOOT.pendingCount() },
   { key: "recruitment", label: "Recruitment", visible: amOfficer, badge: () => RC.appliedCount() },
+  { key: "log", label: "Officer log", visible: amOfficer },
   { key: "blacklist", label: "Blacklist", badge: () => amOfficer() ? BL.counts()[1] : 0 },
   { key: "settings", label: "Settings", bottom: true },
 ];
-const tabState = { current: "home", views: { home: "main", events: "list", groups: "list", roster: "main", professions: "main", loot: "list", recruitment: "list", blacklist: "list" } };
+const tabState = { current: "home", views: { home: "main", events: "list", groups: "list", roster: "main", professions: "main", loot: "list", recruitment: "list", blacklist: "list", polls: "list", log: "main" } };
 function buildRail() {
   const rail = $("rail");
   let y = 0;
@@ -1462,6 +1607,8 @@ function showTab(k, view, arg) {
     else if (tabState.views.recruitment === "detail") rcDetail(tabState.rcCurrent);
     else rcView("list");
   }
+  if (k === "polls") { if (view === "detail") poDetail(arg); else if (view === "form") poForm(); else if (tabState.views.polls === "detail") poDetail(tabState.poCurrent); else poView("list"); }
+  if (k === "log") logView();
   if (k === "roster") { if (view === "detail") rosterDetail(arg); else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
   if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
   if (k === "settings") renderSettings();
@@ -1488,6 +1635,9 @@ function refresh() {
   if (t === "professions" && v === "request") prRequest(tabState.prCurrent);
   if (t === "recruitment" && v === "list") rcView("list");
   if (t === "recruitment" && v === "detail") rcDetail(tabState.rcCurrent);
+  if (t === "polls" && v === "list") poView("list");
+  if (t === "polls" && v === "detail") poDetail(tabState.poCurrent);
+  if (t === "log") logView();
   if (t === "roster" && v === "main") rosterView("main");
   if (t === "roster" && v === "detail") rosterDetail(tabState.rCurrent);
   if (t === "blacklist" && v === "list") blView("list");
@@ -2145,6 +2295,89 @@ $("rcfSave").onclick = () => {
   rcDetail(r.id);
 };
 
+// ============ POLLS tab (mirrors UI/Tabs/Polls.lua) ============
+const poList = pagedList($("poList"), { rows: 15,
+  columns: [["Question", 8, 330], ["Status", 344, 170, true], ["Votes", 518, 50], ["You", 572, 80]],
+  onClick: p => poDetail(p.id), onScroll: () => poView("list") });
+const poStatusText = p => PO.isOpen(p) ? "Open until " + fmtWhen(p.closes) : "Closed " + fmtDate(p.closes);
+const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+function poView(v) {
+  setView("polls", v);
+  if (v !== "list") return;
+  $("poNew").style.display = amOfficer() ? "" : "none";
+  const list = PO.list();
+  poList.setItems(list, (c, p) => {
+    const open = PO.isOpen(p), mine = PO.myVote(p.id);
+    c[0].innerHTML = open ? esc(p.question) : `<span class="muted">${esc(p.question)}</span>`;
+    c[1].textContent = poStatusText(p); c[2].textContent = PO.results(p.id).total;
+    c[3].innerHTML = mine ? "Voted" : open ? '<span class="tech">Not voted</span>' : "";
+  });
+  poList.empty.textContent = amOfficer() ? "No polls yet. Start one with New poll." : "No polls yet.";
+  poList.footer.textContent = `${list.length} poll(s)` + poList.pageText();
+}
+function poDetail(id) {
+  const p = PO.get(id);
+  if (!p) { poView("list"); return; }
+  if (tabState.poCurrent !== id) $("poError").textContent = "";
+  tabState.poCurrent = id;
+  const open = PO.isOpen(p), res = PO.results(id), mine = PO.myVote(id);
+  $("poQuestion").textContent = p.question;
+  $("poMeta").textContent = `Asked by ${p.author || "?"} on ${fmtDate(p.opened)}  ·  ${poStatusText(p)}  ·  ${res.total} vote(s)`;
+  $("poRows").innerHTML = p.options.map((o, i) => {
+    const label = esc(o) + (mine === i + 1 ? "  (yours)" : ""), n = res.counts[i], w = pct(n, res.total);
+    const answer = open ? `<button class="btn" data-choice="${i + 1}" style="left:0;top:${i * 36}px;width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</button>`
+      : `<div class="abs${mine === i + 1 ? " tech" : ""}" style="left:6px;top:${i * 36 + 5}px;width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</div>`;
+    return answer + `<div class="abs" style="left:236px;top:${i * 36 + 6}px;width:300px;height:12px;background:rgba(50,160,177,.2)"></div>`
+      + (n ? `<div class="abs" style="left:236px;top:${i * 36 + 6}px;width:${Math.max(1, 3 * w)}px;height:12px;background:var(--tech)"></div>` : "")
+      + `<div class="abs" style="left:548px;top:${i * 36 + 4}px">${n}  <span class="muted">(${w}%)</span></div>`;
+  }).join("");
+  $("poStatus").style.top = (80 + p.options.length * 36 + 4) + "px"; $("poError").style.top = (80 + p.options.length * 36 + 28) + "px";
+  $("poStatus").textContent = open
+    ? (mine ? `You voted ${p.options[mine - 1]}. You can change your vote until ${fmtWhen(p.closes)}.` : "Pick an answer to vote. Everyone sees how many votes each answer has, not who voted.")
+    : "This poll has closed." + (mine ? ` You voted ${p.options[mine - 1]}.` : "");
+  $("poClose").style.display = amOfficer() && open ? "" : "none";
+  $("poRemove").style.display = amOfficer() ? "" : "none";
+  setView("polls", "detail");
+}
+$("poRows").onclick = ev => {
+  const c = ev.target.closest("[data-choice]");
+  if (c) $("poError").textContent = PO.vote(tabState.poCurrent, +c.dataset.choice) || "";
+};
+let pfDays = 3;
+$("pfOptions").innerHTML = [0, 1, 2, 3, 4, 5].map(i =>
+  `<input class="inp" style="left:${i % 2 * 337}px;top:${104 + Math.floor(i / 2) * 32}px;width:321px" placeholder="Answer ${i + 1}" maxlength="40">`).join("");
+function poForm() {
+  if (!amOfficer()) return;
+  $("pfQuestion").value = ""; [...$("pfOptions").children].forEach(el => el.value = "");
+  pfDays = 3; $("pfDays").textContent = PO_LENGTH_LABEL[pfDays]; $("pfError").textContent = "";
+  setView("polls", "form"); $("pfQuestion").focus();
+}
+$("poNew").onclick = () => poForm();
+$("poBack").onclick = () => poView("list");
+$("poExport").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) copyBox("Poll: " + p.question, f => exPoll(f, p.id)); };
+$("poClose").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) confirmPopup(`Close "${esc(p.question)}" now? Nobody can vote after that.`, () => PO.close(p.id)); };
+$("poRemove").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) confirmPopup("Remove this poll and its votes for everyone?", () => { PO.remove(p.id); poView("list"); }); };
+$("pfDays").onclick = () => { pfDays = nextIn(PO_LENGTHS, pfDays); $("pfDays").textContent = PO_LENGTH_LABEL[pfDays]; };
+$("pfCancel").onclick = () => poView("list");
+$("pfSave").onclick = () => {
+  const [p, err] = PO.save({ question: $("pfQuestion").value, options: [...$("pfOptions").children].map(el => el.value), days: pfDays });
+  if (!p) { $("pfError").textContent = err; return; }
+  poDetail(p.id);
+};
+
+// ============ OFFICER LOG tab (mirrors UI/Tabs/OfficerLog.lua) ============
+const logList = pagedList($("logList"), { rows: 15, columns: [["When", 8, 120, true], ["Who", 132, 110], ["What", 246, 410]], onScroll: () => logView() });
+function logView() {
+  if (!amOfficer()) { showTab("home"); return; }
+  setView("log", "main");
+  const s = $("logSearch").value, list = AU.list(s);
+  logList.setItems(list, (c, e) => { c[0].textContent = fmtWhen(e.at); c[1].textContent = e.who; c[2].textContent = AU.text(e); });
+  logList.empty.textContent = s.trim() ? "Nothing matches that search." : "Nothing yet. Changes show here as they reach you.";
+  logList.footer.textContent = `${list.length} change(s)` + logList.pageText();
+}
+$("logSearch").oninput = () => { logList.offset = 0; logView(); };
+$("logExport").onclick = () => { const s = $("logSearch").value.trim(); copyBox(s ? `Officer log matching "${s}"` : "Officer log", f => exLog(f, s)); };
+
 // ============ ROSTER ============
 const ROLE_FILTERS = ["all", "tank", "healer", "dps"], ROLE_FILTER_LABEL = { all: "All roles", tank: "Tanks", healer: "Healers", dps: "DPS" };
 let rRole = "all";
@@ -2366,6 +2599,15 @@ function exAttendance(fmt) {
 function exLoot(fmt, search) {
   return exTable(fmt, ["Date", "Item", "Who got it", "From", "Instance", "Difficulty", "Note"],
     LOOT.list(search).map(r => [fmtDate(r.at), r.item, r.player, r.source, r.instance, r.difficulty, r.note]));
+}
+function exLog(fmt, search) {
+  return exTable(fmt, ["When", "Who", "What"], amOfficer() ? AU.list(search).map(e => [fmtWhen(e.at), e.who, AU.text(e)]) : []);
+}
+function exPoll(fmt, id) {
+  const p = PO.get(id);
+  if (!p) return "";
+  const r = PO.results(id);
+  return p.question + "\n" + exTable(fmt, ["Answer", "Votes", "Share"], p.options.map((o, i) => [o, r.counts[i], r.total ? pct(r.counts[i], r.total) + "%" : ""]));
 }
 function exEvent(fmt, id) {
   const e = EV.get(id);
@@ -2679,9 +2921,26 @@ $("simAnnounce").onclick = () => {
   const [title, body] = SIM_ANNOUNCEMENTS[Math.floor(Math.random() * SIM_ANNOUNCEMENTS.length)];
   const id = "sim-" + now() + Math.floor(Math.random() * 999);
   db.announcements[id] = { title, body, pinned: false, author: "Collingwud", posted: now(), updated: now(), updatedBy: "Collingwud" };
+  AU.record("announcements", db.announcements[id], "added");
   save();
   if (db.settings.loginAnnouncements) print(TAG + `New announcement: <span style="color:#fff">${esc(title)}</span>. Type <span class="c-tech">/tln</span> to read it.`);
   refresh();
+};
+$("simVote").onclick = () => {
+  let p = PO.list().find(x => PO.isOpen(x));
+  if (!p) {
+    // No open poll: an officer starts one first.
+    const id = "sim-p" + now();
+    p = db.polls[id] = { id, question: "Shall we try Zul'Gurub on Wednesdays?", options: ["Yes", "No", "Every other week"],
+      opened: now(), closes: now() + 3 * DAY, author: "Collingwud", updated: now(), updatedBy: "Collingwud" };
+    AU.record("polls", p, "added");
+    if (db.settings.loginAnnouncements) print(TAG + `New poll: <span style="color:#fff">${esc(p.question)}</span>. Type <span class="c-tech">/tln polls</span> to vote.`);
+  }
+  const voters = db.roster.filter(m => m.key !== MEK && !db.pollvotes[p.id + ":" + m.key]);
+  if (!voters.length) { print(`(Demo) Everyone has voted in "${esc(p.question)}" already.`); save(); refresh(); return; }
+  const m = pick(voters), choice = 1 + Math.floor(Math.random() * p.options.length);
+  db.pollvotes[p.id + ":" + m.key] = { owner: m.key, name: m.name, poll: p.id, choice, closes: p.closes, updated: now(), updatedBy: m.name };
+  save(); print(`(Demo) ${esc(m.name)} voted in "${esc(p.question)}". See the Polls tab.`); refresh();
 };
 $("simOnline").onclick = () => {
   const off = db.roster.filter(m => !m.online && m.key !== MEK);
@@ -2771,6 +3030,8 @@ $("chatInput").addEventListener("keydown", ev => {
     if (!found.length) print(TAG + `Nobody in the guild has shared a recipe matching "${esc(arg)}". Members share recipes by opening their profession window.`);
     found.slice(0, 10).forEach(f => print(TAG + `<span class="c-tech">${esc(f.name)}</span> (${esc(f.prof)}): ${f.crafters.map(esc).join(", ")}`));
     if (found.length > 10) print(TAG + `...and ${found.length - 10} more. Search in the Professions tab to see them all.`);
+  } else if (cmd === "polls" || cmd === "poll") {
+    showTab("polls");
   } else if (cmd === "recruit") {
     if (!amOfficer()) print(TAG + "Recruitment is for officers.");
     else if (arg && RC.get(arg)) showTab("recruitment", "detail", key(arg));
@@ -2812,7 +3073,7 @@ $("chatInput").addEventListener("keydown", ev => {
      ["/tln list", "list everyone currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
      ["/tln loot [name]", "open the loot history, or list what someone has had recently"],
-     ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
+     ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"], ["/tln polls", "open guild polls"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
   }
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { ev.preventDefault(); $("chatInput").focus(); } });

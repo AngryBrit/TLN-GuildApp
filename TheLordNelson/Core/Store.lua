@@ -36,6 +36,22 @@ function Store.Register(name, def)
 end
 
 function Store.Def(name) return defs[name] end
+
+-- Listeners told about every change stored, local or incoming: fn(col, id, rec, previous).
+-- previous is the record as it was (nil if new). Used by the officer log.
+local recorders = {}
+function Store.OnRecorded(fn) recorders[#recorders + 1] = fn end
+
+local function Recorded(col, id, rec, previous)
+  for _, fn in ipairs(recorders) do pcall(fn, col, id, rec, previous) end
+end
+
+local function Copy(r)
+  if not r then return nil end
+  local c = {}
+  for k, v in pairs(r) do c[k] = v end
+  return c
+end
 function Store.DefByCode(code) return byCode[code] end
 
 function Store.All(col)
@@ -110,6 +126,7 @@ function Store.Put(col, id, rec)
   rec.updated = math.max(GetServerTime(), ((existing and existing.updated) or 0) + 1)
   rec.updatedBy = TLN.Me()
   all[id] = rec
+  Recorded(col, id, rec, existing)
   ns.Sync.Broadcast(def, id, rec)
   TLN.Changed()
   return rec
@@ -145,13 +162,20 @@ function Store.Apply(col, id, rec)
   if not rec then return false end
   if def.expired and def.expired(rec, GetServerTime()) then return false end
 
-  if def.apply then return def.apply(id, rec) end
+  if def.apply then
+    -- Custom merges change the stored record in place, so keep a copy of how it was.
+    local before = Copy(Store.All(col)[id])
+    local changed = def.apply(id, rec)
+    if changed then Recorded(col, id, Store.All(col)[id], before) end
+    return changed
+  end
 
   local all = Store.All(col)
   local existing = all[id]
   if existing and rec.updated <= (existing.updated or 0) then return false end
   if not Store.CanWrite(col, rec.updatedBy, rec, existing) then return false end
   all[id] = rec
+  Recorded(col, id, rec, existing)
   if def.onChange then def.onChange(id, rec, existing == nil, existing) end
   TLN.Changed()
   return true
