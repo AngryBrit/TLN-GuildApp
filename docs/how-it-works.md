@@ -87,7 +87,6 @@ Each module registers its collections with `Store.Register`:
 | `loot` | `lo` | Guild | Officers | 365 days |
 | `wishlist` | `wl` | Guild | The owner, one list each | 180 days after it last changed |
 | `groups` | `gf` | Guild | The owner, one post each | Until it expires (2 hours at most) |
-| `keystones` | `ks` | Guild | The owner, one key each | Until the weekly reset |
 | `attunements` | `at` | Guild | Officers | Until removed |
 | `recipes` | `rc` | Guild | The owner, one record per profession (`owner:profession`) | Until replaced by a new scan |
 | `requests` | `cr` | Guild | See below | 14 days once done, otherwise 45 |
@@ -155,8 +154,8 @@ messages and lets a record be cut into chunks anywhere.
 Modules can add their own one-letter kinds with `Sync.Handle`, and send them with `Sync.Whisper`.
 
 **The `Q` request has to fit in one message.** The game limits an addon message to 255 bytes, and
-`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 15 guild
-collections it's about 210 bytes, so there's room for three more. `test_store.lua` checks it with
+`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 14 guild
+collections it's about 196 bytes, so there's room for four more. `test_store.lua` checks it with
 every collection at its longest. Past that, the request would need splitting.
 
 **Live changes** go to the guild channel (or the officer channel for officer-only collections). A
@@ -221,10 +220,6 @@ capture might not fire in combat, but nothing errors.
   first date's day and hour, so a 20:00 raid stays at 20:00 across clock changes.
 - **Late sign-ups and standby** need no extra sign-up fields. A reply is late if its `updated` is
   after the event's cut-off (`closes` minutes before the start). Standby is the event's `bench` list.
-- **Keystones** come from `C_MythicPlus` and `C_ChallengeMode`, read 15 seconds after login, 5
-  seconds after a dungeon is completed, and 10 seconds after bag changes settle. The record is only
-  sent when it changes, and deleted when there's no key. A key expires at the weekly reset, from
-  `C_DateAndTime.GetSecondsUntilWeeklyReset`.
 - **Attunements** can only be checked for the player's own character, so each addon checks itself
   (`C_QuestLog.IsQuestFlaggedCompleted`, `C_Item.GetItemCount` for bags only, because raid entrances
   don't look in the bank, and `GetAchievementInfo`) and puts the ids it meets in its profile's `att`

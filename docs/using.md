@@ -57,8 +57,6 @@ Post what you're doing (a dungeon, a quest, a battleground) and which roles you 
 
 Click someone's post to **whisper** them or **ask to join**. Asking sends them a popup with your name, level, class and role, and an **Invite** button. You're told in chat when a guildie posts, unless you turn that off in Settings. Quick version from chat: `/tln lfg Deadmines, need a healer`.
 
-**Keystones** lists every guildie's Mythic+ keystone this week: the dungeon, its level and whose it is. Your own key is shared automatically when you log in, finish a dungeon or your bags change, and it drops off the list at the weekly reset. Click your own key to post a group for it; click someone else's to whisper them. Quick version from chat: `/tln keys`.
-
 **Officers** can close anyone's post.
 
 ## Roster
@@ -164,7 +162,6 @@ Under **Appearance**:
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
 | `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
-| `/tln keys` | List this week's guild keystones |
 | `/tln craft <recipe>` | Find guildies who can make something |
 | `/tln polls` | Open the guild's polls |
 | `/tln attune` | Show which raids this character is attuned to, and which check passed |

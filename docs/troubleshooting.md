@@ -89,17 +89,6 @@ Check **Settings** > **Quiet hours**. While quiet hours apply (between the two t
 dungeons and raids, whichever is ticked), sounds and on-screen alerts are skipped and only the chat
 line shows.
 
-## Group finder
-
-### No keys show under Keystones
-
-- A key is shared by its holder's addon, so only guildies running the addon appear.
-- Your own key is read 15 seconds after login, after you finish a dungeon, and after your bags
-  change. Wait a moment, or open your bags, then look again.
-- Keys are cleared at the weekly reset, so the list starts empty each week.
-- If nobody's key ever shows, Mythic+ may not be enabled on WoW Forever, so the game has nothing to
-  give the addon.
-
 ## Roster
 
 ### Someone's attunements show as Unknown

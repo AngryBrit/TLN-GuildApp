@@ -328,15 +328,8 @@
         <div class="tab" id="tab-groups">
           <div class="view" id="groups-list">
             <div class="abs muted" style="left:0;top:6px;width:420px">Guildies looking for people right now. Posts disappear when their time runs out.</div>
-            <button class="btn" id="gKeys" style="right:128px;top:0;width:90px">Keystones</button>
             <button class="btn primary" id="gPost" style="right:0;top:0;width:120px">Post a group</button>
             <div class="plist" id="groupsList" style="top:38px"></div>
-          </div>
-          <div class="view" id="groups-keys">
-            <div class="abs tech" style="left:0;top:0;font-size:16px">Keystones this week</div>
-            <div class="abs muted" style="left:0;top:24px;font-size:11px">Everyone's Mythic+ key, shared by the addon. Click yours to post a group for it, or someone else's to whisper them.</div>
-            <button class="btn" id="gkBack" style="right:0;top:0;width:70px">Back</button>
-            <div class="plist" id="keysList" style="top:50px"></div>
           </div>
           <div class="view" id="groups-detail">
             <div class="abs" style="left:0;top:0;font-size:20px"><span id="gTitle"></span><span class="tech" id="gKind" style="font-size:12px;margin-left:12px"></span></div>
@@ -694,7 +687,6 @@
         <button class="wide" id="simJoin">A guildie asks to join your group</button>
         <button class="wide" id="simBoss">A boss drops loot in your raid</button>
         <button class="wide" id="simTrash">Trash drops loot in your raid</button>
-        <button class="wide" id="simKey">A guildie gets a new keystone</button>
       </div>
       <p>Post your own group first to get a join request. As an officer, drops are collected for you to record from the Loot tab.</p>
     </section>
@@ -928,19 +920,16 @@ function seed() {
   ap("Keppel", 60, "Rogue", "Combat", "Whispered Hardyy", "declined", 15, "Left two guild dungeon runs halfway through.", "Hardyy");
   vt("Saumarez", "Hardyy", "yes"); vt("Saumarez", "Collingwud", "yes"); vt("Hoste", "Collingwud", "yes"); vt("Jervis", "Hardyy", "yes");
 
-  // Wishlists (item names stand in for links) and this week's keys.
+  // Wishlists (item names stand in for links).
   const wishlists = {};
   [["Pellew", ["Onslaught Girdle", "Eye of Sulfuras"]], ["Victorybell", ["Onslaught Girdle", "Talisman of Ephemeral Power"]],
    ["Duckworth", ["Robe of Volatile Power"]], ["Trafalgar", ["Talisman of Ephemeral Power", "Choker of Enlightenment"]]]
     .forEach(([name, items]) => wishlists[name.toLowerCase()] = { owner: name.toLowerCase(), name, items, updated: NOW - DAY, updatedBy: name });
-  const keystones = {};
-  [["Hardyy", "Mists of Tirna Scithe", 14], ["Collingwud", "The Necrotic Wake", 11], ["Trafalgar", "Halls of Atonement", 12],
-   ["Victorybell", "Theater of Pain", 9]].forEach(([name, dungeon, level]) => keystones[name.toLowerCase()] = { owner: name.toLowerCase(), name, dungeon, level, updated: NOW - 3600, updatedBy: name });
   // Polls: one open (you haven't voted yet) and one closed.
   const polls = {}, pollvotes = {};
   polls.p1 = { id: "p1", question: "Which night suits you best for Blackwing Lair?", options: ["Friday", "Saturday", "Sunday"],
     opened: NOW - DAY, closes: NOW + 2 * DAY, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" };
-  polls.p2 = { id: "p2", question: "Should we start a weekly Mythic+ night?", options: ["Yes", "No", "Only some weeks"],
+  polls.p2 = { id: "p2", question: "Should we start a weekly dungeon night?", options: ["Yes", "No", "Only some weeks"],
     opened: NOW - 12 * DAY, closes: NOW - 5 * DAY, author: "Collingwud", updated: NOW - 12 * DAY, updatedBy: "Collingwud" };
   const pv = (poll, name, choice) => pollvotes[poll + ":" + name.toLowerCase()] =
     { owner: name.toLowerCase(), name, poll, choice, closes: polls[poll].closes, updated: polls[poll].opened + 3600, updatedBy: name };
@@ -956,7 +945,7 @@ function seed() {
     au(20, "Collingwud", "recruits", "added", "Hoste"), au(6, "Victorybell", "requests", "added", "Flask of the Titans for Victorybell"),
     au(2, "Duckworth", "signups", "added", "Duckworth for Onyxia's Lair (Coming)")];
 
-  return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, keystones, loot, groups, recipes, requests, recruits, votes,
+  return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
     polls, pollvotes, audit, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true },
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1, theme: "nelson", minimap: true,
@@ -971,11 +960,11 @@ const UNITS = [
   { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v8") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v8", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v9") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v9", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
-db.series = db.series || {}; db.wishlists = db.wishlists || {}; db.keystones = db.keystones || {};
+db.series = db.series || {}; db.wishlists = db.wishlists || {};
 db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audit || []; db.attunements = db.attunements || {}; // settings added after the seed's shape was last bumped
 
 // ============ Helpers ============
@@ -1395,14 +1384,6 @@ const WL = {
   onLoot(r) { if (key(r.player) === MEK && WL.wants(ME, r.item)) { WL.remove(r.item); print(TAG + `Removed ${itemHtml(r)} from your wishlist.`); } },
 };
 
-// ============ Keystones logic (mirrors Modules/Keystones.lua) ============
-const KS = {
-  list: () => live(db.keystones).map(([, r]) => r).filter(r => r.updated >= now() - 7 * DAY)
-    .sort((a, b) => (b.level - a.level) || (a.dungeon < b.dungeon ? -1 : 1)),
-  mine: () => { const r = db.keystones[MEK]; return r && !r.deleted ? r : null; },
-  text: r => `+${r.level} ${r.dungeon}`,
-};
-
 function lootAddPending(item, player, source, instance, difficulty) {
   db.pendingLoot = db.pendingLoot || [];
   const cur = EV.list().find(e => EV.isNow(e));
@@ -1591,8 +1572,8 @@ const PO = {
 };
 
 // ============ Officer log (mirrors Modules/Audit.lua) ============
-// Demo collection names: wishlists and keystones are plural here. Profiles, recipes, keystones,
-// groups and poll votes aren't logged.
+// Demo collection names: wishlists is plural here. Profiles, recipes, groups and poll votes
+// aren't logged.
 const AU_KINDS = {
   announcements: ["announcement", r => r.title], events: ["event", r => r.title + ", " + fmtWhen(r.start || 0)],
   series: ["repeating event", r => r.title],
@@ -1704,7 +1685,7 @@ function refresh() {
   if (t === "events" && v === "list") eventsView("list");
   if (t === "events" && v === "detail") evDetail(tabState.evCurrent);
   if (t === "events" && v === "standby") standbyView(tabState.evCurrent);
-  if (t === "groups" && (v === "list" || v === "keys")) groupsView(v);
+  if (t === "groups" && v === "list") groupsView(v);
   if (t === "groups" && v === "detail") gfDetail(tabState.gCurrent);
   if (t === "loot" && (v === "list" || v === "pending" || v === "wishlist")) lootView(v);
   if (t === "loot" && v === "detail") lootDetail(tabState.lCurrent);
@@ -1971,7 +1952,6 @@ const groupsList = pagedList($("groupsList"), { rows: 15,
   columns: [["Who", 8, 110], ["Level and class", 122, 104, true], ["Doing", 230, 186], ["Needs", 420, 120], ["Time left", 546, 104, true]],
   onClick: r => gfDetail(r.id), onScroll: () => groupsView("list") });
 function groupsView(v) {
-  if (v === "keys") { keysView(); return; }
   setView("groups", v);
   if (v !== "list") return;
   const list = GF.list();
@@ -2030,34 +2010,6 @@ $("gClose").onclick = () => {
 $("gfKind").onclick = () => { gf.kind = nextIn(GF_KINDS, gf.kind); gfShow(); };
 $("gfMinutes").onclick = () => { gf.minutes = nextIn(GF_LENGTHS, gf.minutes); gfShow(); };
 $("gfCancel").onclick = () => groupsView("list");
-const keysList = pagedList($("keysList"), { rows: 14,
-  columns: [["Dungeon", 8, 240], ["Level", 252, 60], ["Who", 316, 200], ["Class", 520, 130, true]],
-  onClick: r => {
-    if (r.owner === MEK) confirmPopup(`Post a group in the group finder for your ${esc(KS.text(r))}?`, () => {
-      const [g, err] = GF.post({ activity: KS.text(r), kind: "dungeon", need: { tank: false, healer: false, dps: false }, note: "", minutes: 60 });
-      if (g) groupsView("list"); else print(TAG + esc(err)); });
-    else chat(`<span class="c-whisper">To [${esc(r.name)}]: </span>`, ""); // in game this opens a whisper
-  }, onScroll: () => keysView() });
-function keysView() {
-  const list = KS.list();
-  keysList.setItems(list, (c, r) => {
-    const p = PR.get(r.name), m = db.roster.find(x => x.key === r.owner);
-    c[0].textContent = r.dungeon; c[1].textContent = "+" + r.level;
-    c[2].innerHTML = (r.owner === MEK ? `<span class="tech">${esc(r.name)} (you)</span>` : esc(r.name)) + (p && p.main ? ` <span class="muted">(${esc(pretty(p.main))})</span>` : "");
-    c[3].textContent = m ? m.cls : "";
-  });
-  keysList.empty.textContent = "No keys shared yet. Keys show here when guildies have one.";
-  keysList.footer.textContent = `${list.length} key(s) this week` + keysList.pageText();
-  setView("groups", "keys");
-}
-$("gKeys").onclick = keysView;
-$("gkBack").onclick = () => groupsView("list");
-$("simKey").onclick = () => {
-  const DUNGEONS = ["Mists of Tirna Scithe", "The Necrotic Wake", "Halls of Atonement", "Theater of Pain", "Plaguefall", "Sanguine Depths"];
-  const m = pick(db.roster.filter(x => x.online && x.key !== MEK));
-  db.keystones[m.key] = { owner: m.key, name: m.name, dungeon: pick(DUNGEONS), level: 2 + Math.floor(Math.random() * 14), updated: now(), updatedBy: m.name };
-  save(); print(`(Demo) ${esc(m.name)}'s new key is on the board: ${esc(KS.text(db.keystones[m.key]))}. See Group finder, then Keystones.`); refresh();
-};
 $("gfSave").onclick = () => {
   const need = Object.fromEntries(EV_ROLES.map(x => [x, $("gfNeed-" + x).classList.contains("on")]));
   const [r, err] = GF.post({ activity: $("gfActivity").value, kind: gf.kind, need, note: $("gfNote").value, minutes: gf.minutes });

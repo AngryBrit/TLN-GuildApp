@@ -19,7 +19,7 @@ local function EventTitle(id)
 end
 
 -- What each collection is called in the log, and how a record is described.
--- Collections not listed here (profiles, recipes, keystones, groups, poll votes) aren't logged:
+-- Collections not listed here (profiles, recipes, groups, poll votes) aren't logged:
 -- they're filled in by the game or change too often to be useful.
 AU.KINDS = {
   announcements = { "announcement", function(r) return r.title end },

@@ -2,10 +2,9 @@
 
 An in-game addon for **WoW Forever** that brings the guild The Lord Nelson together in one window:
 announcements, polls, events with sign-ups and attendance (including repeating raids), a group
-finder with the guild's Mythic+ keys, a professions directory with crafting requests, loot history
-with wishlists, a roster with member profiles and raid attunements, recruitment and an officer log
-for officers, and a shared blacklist of players who ninja loot, grief, harass, camp people in PvP or
-scam.
+finder, a professions directory with crafting requests, loot history with wishlists, a roster with
+member profiles and raid attunements, recruitment and an officer log for officers, and a shared
+blacklist of players who ninja loot, grief, harass, camp people in PvP or scam.
 
 Everything syncs between guild members automatically, using the game's hidden addon messages. There's
 no website, server or account to set up.
@@ -42,7 +41,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Home | Who's online, your next three events, open groups, craft requests you can make, and announcements | Officers post announcements |
 | Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
 | Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
-| Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join. **Keystones** lists everyone's Mythic+ key this week | Everyone posts their own |
+| Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot and raid attunements | Everyone edits their own profile; officers choose which attunements are checked |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
 | Loot | Who got what, from which boss, instance and event. Your wishlist, and who wants a drop. Drops in your group can be collected for recording | Officers record loot, everyone keeps a wishlist |
@@ -68,7 +67,6 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
 | `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
-| `/tln keys` | List this week's guild keystones |
 | `/tln craft <recipe>` | Find guildies who can make something |
 | `/tln polls` | Open the guild's polls |
 | `/tln attune` | Show which raids this character is attuned to, and which check passed |

@@ -29,7 +29,10 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Removed
+
+- **Keystone board.** WoW Forever doesn't have Mythic+, so the Group finder's Keystones view and
+  `/tln keys` are gone.
 
 ## [2.7.0] - 2026-12-10
 ### Added
