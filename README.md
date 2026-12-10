@@ -13,8 +13,13 @@ no website, server or account to set up.
 
 ## Get it
 
-Download `TheLordNelson-<version>.zip` from the
-[latest release](https://github.com/AngryBrit/TLN-GuildApp/releases/latest).
+The easy way: install **The Lord Nelson** from
+[CurseForge](https://www.curseforge.com/projects/1865359) with the CurseForge app, on your WoW
+Forever install. The app keeps it up to date.
+
+Or download `TheLordNelson-<version>.zip` from the
+[latest release](https://github.com/AngryBrit/TLN-GuildApp/releases/latest) and install it by hand,
+as below.
 
 ## Install
 

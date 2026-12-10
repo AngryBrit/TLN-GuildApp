@@ -29,7 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **On CurseForge.** Install and update the addon with the CurseForge app, for WoW Forever.
 
 ## [2.7.1] - 2026-12-10
 ### Removed
