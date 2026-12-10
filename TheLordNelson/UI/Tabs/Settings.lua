@@ -141,7 +141,7 @@ UI.RegisterTab("settings", {
     Tab.lootFrame:SetPoint("TOPLEFT", 0, y)
     Tab.lootFrame:SetSize(658, 56)
     AddToggles(Tab.lootFrame, LOOT, 0)
-    Tab.quality = W.Cycle(Tab.lootFrame, TLN.Loot.QUALITIES, TLN.Loot.QUALITY_LABEL, 200, "Collect: ", function(q)
+    Tab.quality = W.Dropdown(Tab.lootFrame, TLN.Loot.QUALITIES, TLN.Loot.QUALITY_LABEL, 200, "Collect: ", function(q)
       TLN_DB.settings.lootQuality = q
     end)
     Tab.quality:SetPoint("TOPLEFT", 24, -26)

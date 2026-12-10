@@ -2764,7 +2764,7 @@ function renderSettings() {
   section("Blacklist warnings"); toggles(BL_SETTINGS); y += 10;
   if (amOfficer()) {
     section("Loot (officers)"); toggles([["lootCapture", "Collect good drops while I'm in a group, so I can record them"]]);
-    html += `<button class="btn" id="sQuality" style="left:24px;top:${y}px;width:200px">Collect: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 36;
+    html += `<button class="dd" id="sQuality" style="left:24px;top:${y}px;width:200px">Collect: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 36;
   }
   y = Math.max(y, 408); // below the quiet hours block too
   html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.7.1.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
@@ -2781,7 +2781,8 @@ function renderSettings() {
   const hours = [...Array(24).keys()], hourLabel = Object.fromEntries(hours.map(h => [h, pad(h) + ":00"]));
   $("sQFrom").onclick = () => openDropdown($("sQFrom"), hours, hourLabel, db.settings.quietFrom, v => { db.settings.quietFrom = v; save(); renderSettings(); });
   $("sQTo").onclick = () => openDropdown($("sQTo"), hours, hourLabel, db.settings.quietTo, v => { db.settings.quietTo = v; save(); renderSettings(); });
-  if ($("sQuality")) $("sQuality").onclick = () => { db.settings.lootQuality = nextIn([3, 4, 5], db.settings.lootQuality); save(); renderSettings(); };
+  if ($("sQuality")) $("sQuality").onclick = () => openDropdown($("sQuality"), [3, 4, 5], QUALITY_LABEL, db.settings.lootQuality,
+    v => { db.settings.lootQuality = v; save(); renderSettings(); });
 }
 
 // ============ Dropdowns (mirrors W.Dropdown in UI/Widgets.lua) ============
