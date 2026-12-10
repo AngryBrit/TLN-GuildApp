@@ -29,6 +29,10 @@ local function BuildMain(v)
   Tab.online:SetPoint("LEFT", Tab.role, "RIGHT", 12, 0)
   local mine = W.Button(v, "Edit my profile", 120, function() Tab:OpenForm() end, true)
   mine:SetPoint("TOPRIGHT", 0, 0)
+  local export = W.Button(v, "Export", 70, function()
+    TLN.Export.Show("Roster", function(fmt) return TLN.Export.Roster(fmt) end)
+  end)
+  export:SetPoint("RIGHT", mine, "LEFT", -8, 0)
 
   Tab.list = W.PagedList(v, {
     top = -38, rows = 15,

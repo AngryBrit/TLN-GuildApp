@@ -43,10 +43,13 @@ function Tab:Refresh()
     c:SetValue(TLN.SOUND_LABEL[key] and key or TLN.DEFAULTS[setting])
   end
   self.quality:SetValue(TLN.Loot.QUALITY_LABEL[TLN_DB.settings.lootQuality] and TLN_DB.settings.lootQuality or 4)
+  self.quietFrom:SetValue(tonumber(TLN_DB.settings.quietFrom) or 23)
+  self.quietTo:SetValue(tonumber(TLN_DB.settings.quietTo) or 8)
   local officer = TLN.IAmOfficer()
   self.lootHeading:SetShown(officer)
   self.lootFrame:SetShown(officer)
-  self.info:SetPoint("TOPLEFT", 0, officer and self.infoY or (self.infoY + 86))
+  -- below the left column, and below the quiet hours block on the right
+  self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 86), self.quietBottom))
   local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Get it from "
     .. TLN.DOWNLOAD .. ", then restart the game.|r\n") or ""
   self.info:SetText(update .. string.format(
@@ -98,6 +101,33 @@ UI.RegisterTab("settings", {
       play:SetPoint("LEFT", c, "RIGHT", 4, 0)
       Tab.sounds[kind.setting] = c
     end
+
+    -- Quiet hours, under Sounds: no sounds or screen alerts at these times
+    local q = CreateFrame("Frame", nil, frame)
+    q:SetPoint("TOPLEFT", 430, -258)
+    q:SetSize(228, 150)
+    Section(q, "Quiet hours", 0)
+    local function QuietToggle(key, label, y)
+      local t = W.Toggle(q, label, function(on) TLN_DB.settings[key] = on end)
+      t:SetPoint("TOPLEFT", 0, y)
+      Tab.toggles[key] = t
+    end
+    QuietToggle("quietHours", "Every day between", -24)
+    local hours, hourLabel = {}, {}
+    for h = 0, 23 do hours[#hours + 1] = h; hourLabel[h] = string.format("%02d:00", h) end
+    Tab.quietFrom = W.Cycle(q, hours, hourLabel, 86, nil, function(h) TLN_DB.settings.quietFrom = h end)
+    Tab.quietFrom:SetPoint("TOPLEFT", 24, -50)
+    local to = W.Label(q, 11, W.MUTED)
+    to:SetPoint("LEFT", Tab.quietFrom, "RIGHT", 6, 0)
+    to:SetText("and")
+    Tab.quietTo = W.Cycle(q, hours, hourLabel, 86, nil, function(h) TLN_DB.settings.quietTo = h end)
+    Tab.quietTo:SetPoint("LEFT", to, "RIGHT", 6, 0)
+    QuietToggle("quietCombat", "In combat", -78)
+    QuietToggle("quietInstance", "In dungeons and raids", -104)
+    local note = W.Label(q, 11, W.MUTED)
+    note:SetPoint("TOPLEFT", 0, -132)
+    note:SetText("Chat messages still show.")
+    Tab.quietBottom = -258 - 150
 
     y = Section(frame, "Blacklist warnings", y)
     y = AddToggles(frame, TLN.Blacklist.SETTINGS, y) - 10

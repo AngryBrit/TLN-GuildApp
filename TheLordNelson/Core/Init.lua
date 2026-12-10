@@ -23,6 +23,8 @@ TLN.DEFAULTS = {
   theme = "nelson", minimap = true, -- "nelson" (the guild's colours) or "game" (the game's own look)
   -- which sound each kind of alert plays (keys of TLN.SOUNDS); "sound" above turns them all off
   soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck",
+  -- quiet hours: no sounds or screen alerts between these hours (local time), in combat or instances
+  quietHours = false, quietFrom = 23, quietTo = 8, quietCombat = false, quietInstance = false,
   -- loot (officers)
   lootCapture = true, lootQuality = 4, -- 3 rare, 4 epic, 5 legendary
   officerRank = 1, -- guild rank index 0 = Guild Master; ranks <= this count as officers
@@ -76,10 +78,33 @@ function TLN.PlaySoundChoice(key)
   return true
 end
 
--- Plays the chosen sound for a kind of alert ("warning", "reminder" or "group"), if sounds are on.
+-- True when the hour h (0-23) falls in quiet hours running from `from` up to `to`, wrapping
+-- past midnight. The same hour for both means no quiet hours.
+function TLN.InQuietHours(h, from, to)
+  if from == to then return false end
+  if from < to then return h >= from and h < to end
+  return h >= from or h < to
+end
+
+-- True while alerts should be silent: quiet hours, or in combat or an instance if those are ticked.
+-- Chat lines still print; only sounds and on-screen warnings stop.
+function TLN.Quiet()
+  local s = TLN_DB and TLN_DB.settings
+  if not s then return false end
+  if s.quietCombat and InCombatLockdown and InCombatLockdown() then return true end
+  if s.quietInstance and IsInInstance and IsInInstance() then return true end
+  if s.quietHours then
+    local t = date("*t", GetServerTime())
+    if t and TLN.InQuietHours(t.hour, tonumber(s.quietFrom) or 23, tonumber(s.quietTo) or 8) then return true end
+  end
+  return false
+end
+
+-- Plays the chosen sound for a kind of alert ("warning", "reminder" or "group"), if sounds are on
+-- and it isn't quiet time.
 function TLN.PlayAlertSound(kind)
   local s = TLN_DB and TLN_DB.settings
-  if not s or not s.sound then return false end
+  if not s or not s.sound or TLN.Quiet() then return false end
   for _, k in ipairs(TLN.SOUND_KINDS) do
     if k.key == kind then
       -- a choice this client doesn't have falls back to the default for that kind

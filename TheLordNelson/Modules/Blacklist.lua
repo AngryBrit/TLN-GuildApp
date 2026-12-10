@@ -295,12 +295,12 @@ local lastAlert = {}
 local ALERT_COOLDOWN = 300
 
 -- Shows an on-screen and chat alert, with the sound chosen for its kind ("warning" or "reminder").
--- Used by other modules too (e.g. event reminders).
+-- Used by other modules too (e.g. event reminders). In quiet time only the chat line shows.
 function TLN.Notify(chatText, screenText, kind)
   if not TLN.Active() then return end
   print(TLN.TAG .. chatText)
   local s = TLN_DB.settings
-  if s.alerts and screenText and RaidNotice_AddMessage and RaidWarningFrame then
+  if s.alerts and screenText and not TLN.Quiet() and RaidNotice_AddMessage and RaidWarningFrame then
     RaidNotice_AddMessage(RaidWarningFrame, screenText, { r = 1, g = 1, b = 1 })
   end
   TLN.PlayAlertSound(kind or "warning")

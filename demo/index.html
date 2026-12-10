@@ -225,6 +225,7 @@
             <div class="plist" id="eventsList" style="top:38px"></div>
           </div>
           <div class="view" id="events-detail">
+            <button class="btn" id="evExport" style="right:0;top:0;width:110px">Export line-up</button>
             <div class="abs" style="left:0;top:0;font-size:20px"><span id="evTitle"></span><span class="tech" id="evState" style="font-size:12px;margin-left:12px"></span></div>
             <div class="abs muted" id="evMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
             <div class="abs" id="evDesc" style="left:0;top:54px;width:650px;max-height:46px;overflow:hidden;white-space:pre-wrap;line-height:1.3"></div>
@@ -318,6 +319,7 @@
             <input class="inp" id="rSearch" style="left:0;top:0;width:200px" placeholder="Search name, class, profession" maxlength="40">
             <button class="btn" id="rRole" style="left:208px;top:0;width:110px"></button>
             <div class="tog" id="rOnline" style="left:330px;top:4px"><div class="box"><i></i></div>Online only</div>
+            <button class="btn" id="rExport" style="right:128px;top:0;width:70px">Export</button>
             <button class="btn primary" id="rMine" style="right:0;top:0;width:120px">Edit my profile</button>
             <div class="plist" id="rosterList" style="top:38px"></div>
           </div>
@@ -356,6 +358,7 @@
         <div class="tab" id="tab-loot">
           <div class="view" id="loot-list">
             <input class="inp" id="lSearch" style="left:0;top:0;width:220px" placeholder="Search item, name or place" maxlength="40">
+            <button class="btn" id="lExport" style="left:228px;top:0;width:70px">Export</button>
             <button class="btn" id="lPending" style="right:118px;top:0;width:110px"></button>
             <button class="btn primary" id="lRecord" style="right:0;top:0;width:110px">Record loot</button>
             <div class="plist" id="lootList" style="top:38px"></div>
@@ -541,6 +544,15 @@
         </div>
 
         <!-- SETTINGS -->
+        <!-- COPY BOX (matches W.CopyBox; in game it's its own window) -->
+        <div class="abs" id="copyBox" style="display:none;left:39px;top:35px;width:580px;height:420px;background:var(--dark);border:1px solid var(--tech);z-index:5;box-shadow:0 0 0 4px rgba(0,0,0,.4)">
+          <div class="abs tech" id="cbTitle" style="left:18px;top:14px;font-size:16px"></div>
+          <div class="abs muted" style="left:18px;top:38px;font-size:11px">It's all selected. Press Ctrl+C to copy, then Esc to close.</div>
+          <textarea class="inp" id="cbText" readonly spellcheck="false" style="left:18px;top:58px;width:544px;height:300px;white-space:pre;overflow:auto;font-size:11px"></textarea>
+          <button class="btn" id="cbFormat" style="left:18px;bottom:18px;width:170px"></button>
+          <button class="btn" id="cbClose" style="right:18px;bottom:18px;width:80px">Close</button>
+        </div>
+
         <div class="tab" id="tab-settings"><div id="sBody"></div></div>
       </div>
     </div>
@@ -816,7 +828,8 @@ const UNITS = [
 
 let db = JSON.parse(localStorage.getItem("tln-demo-v6") || "null") || seed();
 const save = () => localStorage.setItem("tln-demo-v6", JSON.stringify(db));
-db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", ...db.settings }; // settings added after the seed's shape was last bumped
+db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
+  quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings }; // settings added after the seed's shape was last bumped
 
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
@@ -866,12 +879,12 @@ function playSound(key) {
 }
 // kind: "warning" (default), "reminder" or "group", like TLN.PlayAlertSound
 function beep(kind = "warning") {
-  if (!db.settings.sound || !inGuild()) return;
+  if (!db.settings.sound || !inGuild() || quiet()) return;
   const k = SOUND_KINDS.find(x => x[0] === kind);
   if (k) playSound(SOUND_LABEL[db.settings[k[1]]] ? db.settings[k[1]] : k[3]);
 }
 function raidWarning(html) {
-  if (!db.settings.alerts || !inGuild()) return;
+  if (!db.settings.alerts || !inGuild() || quiet()) return;
   const box = $("raidWarning"), d = document.createElement("div"); d.innerHTML = html; box.appendChild(d);
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => d.style.opacity = 0, 4000); setTimeout(() => d.remove(), 5200);
@@ -2088,6 +2101,62 @@ $("fSubmit").onclick = () => {
   blDetail(k);
 };
 
+// ============ Export (mirrors Modules/Export.lua and W.CopyBox) ============
+const EX_FORMAT_LABEL = { sheet: "For a spreadsheet", chat: "For Discord" };
+let copyBuild = null, copyFormat = "sheet";
+function exTable(fmt, header, rows) {
+  const cell = v => String(v ?? "").replace(/\|/g, "").replace(/[\r\n\t]/g, " ").trim();
+  if (fmt === "chat") return rows.map(r => r.map(cell).filter(Boolean).join(" - ")).join("\n");
+  return [header.map(cell).join("\t"), ...rows.map(r => header.map((_, i) => cell(r[i])).join("\t"))].join("\n");
+}
+function exRoster(fmt) {
+  const rows = [...db.roster].sort((a, b) => a.key < b.key ? -1 : 1).map(m => {
+    const p = PR.get(m.name), main = p && p.main ? pretty(p.main) : "";
+    return [m.name, m.rank, m.level, m.cls, p && p.role ? ROLE_LABEL[p.role] : "", main, PR.profsText(p), main ? "" : EV.attendanceText(m.name), m.seen];
+  });
+  return exTable(fmt, ["Name", "Rank", "Level", "Class", "Role", "Alt of", "Professions", "Attendance", "Last seen"], rows);
+}
+function exAttendance(fmt) {
+  const people = db.roster.filter(m => PR.mainKey(m.name) === m.key).map(m => { const [a, t] = EV.attendanceFor(m.name); return { name: m.name, a, t }; });
+  people.sort((x, y) => ((y.t ? y.a / y.t : -1) - (x.t ? x.a / x.t : -1)) || (x.name < y.name ? -1 : 1));
+  return exTable(fmt, ["Name", "Attended", "Events (last 60 days)", "Attendance"], people.map(p => [p.name, p.a, p.t, p.t ? Math.round(p.a / p.t * 100) + "%" : ""]));
+}
+function exLoot(fmt, search) {
+  return exTable(fmt, ["Date", "Item", "Who got it", "From", "Instance", "Difficulty", "Note"],
+    LOOT.list(search).map(r => [fmtDate(r.at), r.item, r.player, r.source, r.instance, r.difficulty, r.note]));
+}
+function exEvent(fmt, id) {
+  const e = EV.get(id);
+  if (!e) return "";
+  const s = EV.summary(id), present = new Set((e.attended || []).map(key)), rows = [];
+  ["accept", "tentative", "decline"].forEach(st => s[st].forEach(su => rows.push([su.name, SU_LABEL[st], ROLE_PLURAL[su.role], evFlags(e, su), su.note,
+    e.attendanceAt ? (present.has(su.owner) ? "Yes" : "No") : ""])));
+  return `${e.title}, ${fmtWhen(e.start)}\n` + exTable(fmt, ["Name", "Reply", "Role", "Flags", "Note", "Attended"], rows);
+}
+// Extra notes on a sign-up in the line-up (filled in by later features).
+function evFlags(e, su) { return ""; }
+function copyBox(title, build) {
+  if (!inGuild()) { print(TAG + NOT_MEMBER); return; }
+  if (!tln.classList.contains("open")) showTab(tabState.current); // in game it's its own window
+  copyBuild = build; $("cbTitle").textContent = title; $("copyBox").style.display = "block"; fillCopy();
+}
+function fillCopy() { $("cbFormat").textContent = EX_FORMAT_LABEL[copyFormat]; const t = $("cbText"); t.value = copyBuild(copyFormat); t.scrollTop = 0; t.focus(); t.select(); }
+$("cbFormat").onclick = () => { copyFormat = nextIn(["sheet", "chat"], copyFormat); fillCopy(); };
+$("cbClose").onclick = () => $("copyBox").style.display = "none";
+$("cbText").onkeydown = e => { if (e.key === "Escape") $("copyBox").style.display = "none"; };
+$("rExport").onclick = () => copyBox("Roster", exRoster);
+$("lExport").onclick = () => { const s = $("lSearch").value.trim(); copyBox(s ? `Loot matching "${s}"` : "Loot history", f => exLoot(f, s)); };
+$("evExport").onclick = () => { const e = EV.get(tabState.evCurrent); if (e) copyBox(e.title, f => exEvent(f, e.id)); };
+
+// ============ Quiet hours (mirrors TLN.Quiet): no sounds or screen warnings; chat still shows ============
+let inRaidInstance = false; // set by the demo's raid
+const inQuietHours = (h, from, to) => from === to ? false : from < to ? (h >= from && h < to) : (h >= from || h < to);
+function quiet() {
+  const s = db.settings;
+  if (s.quietInstance && inRaidInstance) return true;
+  return !!s.quietHours && inQuietHours(new Date().getHours(), s.quietFrom ?? 23, s.quietTo ?? 8);
+}
+
 // ============ SETTINGS ============
 function renderSettings() {
   let y = 0, html = "";
@@ -2101,12 +2170,21 @@ function renderSettings() {
     SOUND_KINDS.map(([, setting, label, def], i) => { const top = 124 + i * 44, v = SOUND_LABEL[db.settings[setting]] ? db.settings[setting] : def;
       return `<div class="abs muted" style="left:430px;top:${top}px;font-size:11px">${label}</div>
         <button class="btn sSound" data-s="${setting}" style="left:430px;top:${top + 14}px;width:160px">${SOUND_LABEL[v]}</button>
-        <button class="btn sPlay" data-s="${setting}" style="left:594px;top:${top + 14}px;width:46px">Play</button>`; }).join("");
+        <button class="btn sPlay" data-s="${setting}" style="left:594px;top:${top + 14}px;width:46px">Play</button>`; }).join("") +
+    `<div class="abs tech" style="left:430px;top:258px;font-size:13px">Quiet hours</div>
+    <div class="tog${db.settings.quietHours ? " on" : ""}" data-k="quietHours" style="left:430px;top:282px"><div class="box"><i></i></div>Every day between</div>
+    <button class="btn" id="sQFrom" style="left:454px;top:308px;width:86px">${pad(db.settings.quietFrom)}:00</button>
+    <div class="abs muted" style="left:546px;top:313px;font-size:11px">and</div>
+    <button class="btn" id="sQTo" style="left:572px;top:308px;width:86px">${pad(db.settings.quietTo)}:00</button>
+    <div class="tog${db.settings.quietCombat ? " on" : ""}" data-k="quietCombat" style="left:430px;top:336px"><div class="box"><i></i></div>In combat</div>
+    <div class="tog${db.settings.quietInstance ? " on" : ""}" data-k="quietInstance" style="left:430px;top:362px"><div class="box"><i></i></div>In dungeons and raids</div>
+    <div class="abs muted" style="left:430px;top:390px;font-size:11px">Chat messages still show.</div>`;
   section("Blacklist warnings"); toggles(BL_SETTINGS); y += 10;
   if (amOfficer()) {
     section("Loot (officers)"); toggles([["lootCapture", "Collect good drops while I'm in a group, so I can record them"]]);
     html += `<button class="btn" id="sQuality" style="left:24px;top:${y}px;width:200px">Collect: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 36;
   }
+  y = Math.max(y, 408); // below the quiet hours block too
   html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.6.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
@@ -2118,6 +2196,9 @@ function renderSettings() {
   });
   $("sBody").querySelectorAll(".sPlay").forEach(b => b.onclick = () => playSound(db.settings[b.dataset.s]));
   placeMinimapButton();
+  const hours = [...Array(24).keys()];
+  $("sQFrom").onclick = () => { db.settings.quietFrom = nextIn(hours, db.settings.quietFrom); save(); renderSettings(); };
+  $("sQTo").onclick = () => { db.settings.quietTo = nextIn(hours, db.settings.quietTo); save(); renderSettings(); };
   if ($("sQuality")) $("sQuality").onclick = () => { db.settings.lootQuality = nextIn([3, 4, 5], db.settings.lootQuality); save(); renderSettings(); };
 }
 
@@ -2268,7 +2349,7 @@ const SIM_TRASH = [["Molten Giant", "Core Hound Tooth"], ["Firelord", "Fire Rune
 const pick = list => list[Math.floor(Math.random() * list.length)];
 function simRaid() {
   if (group.length) return;
-  group = db.roster.filter(m => m.online && m.key !== MEK).map(m => m.name); inGroup = true;
+  group = db.roster.filter(m => m.online && m.key !== MEK).map(m => m.name); inGroup = true; inRaidInstance = true;
   print(`(Demo) You join a Molten Core raid with ${group.length} guildies.`);
 }
 // A drop in the demo's Molten Core raid. source: the boss, or the mob (only named if you looted it yourself).
@@ -2472,6 +2553,11 @@ $("chatInput").addEventListener("keydown", ev => {
     if (tabState.current === "settings") renderSettings();
     print(TAG + (db.settings.minimap ? "Minimap button shown." : "Minimap button hidden. Open the window with /tln, or from the AddOns button by the minimap."));
   }
+  else if (cmd === "export") {
+    const kinds = { roster: ["Roster", exRoster], attendance: ["Attendance", exAttendance], loot: ["Loot history", f => exLoot(f)] };
+    const k = kinds[arg.toLowerCase()];
+    if (k) copyBox(k[0], k[1]); else print(TAG + "Export what? Try <span class=\"c-tech\">/tln export roster</span>, attendance or loot.");
+  }
   else if (cmd === "officerrank") {
     const n = Number(arg);
     if (arg !== "" && Number.isInteger(n) && n >= 0 && n <= 9) { db.settings.officerRank = n; save(); print(TAG + `Guild ranks 0 to ${n} now count as officers.`); }
@@ -2479,7 +2565,7 @@ $("chatInput").addEventListener("keydown", ev => {
   } else {
     print(TAG + "commands");
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
-     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|game]", "switch between the guild's look and the game's own"], ["/tln minimap", "show or hide the minimap button"],
+     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|game]", "switch between the guild's look and the game's own"], ["/tln minimap", "show or hide the minimap button"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
      ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look someone up on the blacklist"],
      ["/tln list", "list everyone currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],

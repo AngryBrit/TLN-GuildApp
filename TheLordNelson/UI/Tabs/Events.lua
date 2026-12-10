@@ -75,6 +75,11 @@ local function BuildDetail(v)
   Tab.d = d
   d.title = W.Label(v, 20)
   d.title:SetPoint("TOPLEFT", 0, -2)
+  d.export = W.Button(v, "Export line-up", 110, function()
+    local e = EV.Get(Tab.current)
+    if e then TLN.Export.Show(e.title, function(fmt) return TLN.Export.Event(fmt, e.id) end) end
+  end)
+  d.export:SetPoint("TOPRIGHT", 0, 0)
   d.state = W.Label(v, 12, W.TECH)
   d.state:SetPoint("LEFT", d.title, "RIGHT", 12, -1)
   d.meta = W.Cell(v, 12, W.MUTED, 650)

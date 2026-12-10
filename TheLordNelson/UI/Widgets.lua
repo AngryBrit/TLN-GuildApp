@@ -497,6 +497,61 @@ function W.Confirm(text, onAccept)
   StaticPopup_Show("TLN_CONFIRM", text, nil, onAccept)
 end
 
+---------------------------------------------------------------------------
+-- Copy box: shows exported text, selected and ready for Ctrl+C
+---------------------------------------------------------------------------
+
+local copy
+
+-- build(format) returns the text; it's built again when the format changes.
+function W.CopyBox(title, build)
+  -- Built in the current theme; a theme change since last time builds it again.
+  if copy and copy.theme ~= W.theme then copy:Hide() copy = nil end
+  if not copy then
+    local EX = TLN.Export
+    copy = CreateFrame("Frame", "TLNCopyBox", UIParent, "BackdropTemplate")
+    copy.theme = W.theme
+    copy:SetSize(580, 420)
+    copy:SetPoint("CENTER")
+    copy:SetFrameStrata("DIALOG")
+    copy:EnableMouse(true)
+    copy:SetMovable(true)
+    copy:RegisterForDrag("LeftButton")
+    copy:SetScript("OnDragStart", copy.StartMoving)
+    copy:SetScript("OnDragStop", copy.StopMovingOrSizing)
+    W.PaintWindow(copy)
+    tinsert(UISpecialFrames, "TLNCopyBox") -- Esc closes it
+    copy.title = W.Label(copy, 16, TECH)
+    copy.title:SetPoint("TOPLEFT", 18, -16)
+    local hint = W.Label(copy, 11, W.MUTED)
+    hint:SetPoint("TOPLEFT", 18, -38)
+    hint:SetText("It's all selected. Press Ctrl+C to copy, then Esc to close.")
+    local box = W.MultiInput(copy, 544, 300, nil, 0)
+    box.box:SetPoint("TOPLEFT", 18, -58)
+    -- Read-only: typing puts the text back and selects it again.
+    box:HookScript("OnTextChanged", function(self, user)
+      if user then self:SetText(copy.text or "") self:HighlightText() end
+    end)
+    box:SetScript("OnEscapePressed", function() copy:Hide() end)
+    copy.box = box
+    copy.format = W.Cycle(copy, EX.FORMATS, EX.FORMAT_LABEL, 170, nil, function() copy:Fill() end)
+    copy.format:SetPoint("BOTTOMLEFT", 18, 18)
+    local close = W.Button(copy, "Close", 80, function() copy:Hide() end)
+    close:SetPoint("BOTTOMRIGHT", -18, 18)
+    function copy:Fill()
+      self.text = self.build(self.format.value) or ""
+      self.box:SetText(self.text)
+      self.box:SetCursorPosition(0)
+      self.box:SetFocus()
+      self.box:HighlightText()
+    end
+  end
+  copy.build = build
+  copy.title:SetText(title)
+  copy:Show()
+  copy:Fill()
+end
+
 -- Opens a whisper to someone in the chat box.
 function W.Whisper(name)
   local tell = ChatFrame_SendTell or (ChatFrameUtil and ChatFrameUtil.SendTell)

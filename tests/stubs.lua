@@ -151,6 +151,10 @@ SOUNDKIT = { RAID_WARNING = 8959, READY_CHECK = 8960, ALARM_CLOCK_WARNING_3 = 12
 PLAYED = {}
 function PlaySound(id, channel) PLAYED[#PLAYED + 1] = id end
 
+-- Combat: set IN_COMBAT to pretend to be fighting.
+IN_COMBAT = false
+function InCombatLockdown() return IN_COMBAT end
+
 -- Secret values: put a value in SECRETS to make issecretvalue report it as secret.
 SECRETS = {}
 function issecretvalue(v) return SECRETS[v] == true end

@@ -34,6 +34,12 @@ local function BuildList(v)
   Tab.record:SetPoint("TOPRIGHT", 0, 0)
   Tab.pendingBtn = W.Button(v, "Waiting (0)", 110, function() Tab:Show("pending") end)
   Tab.pendingBtn:SetPoint("RIGHT", Tab.record, "LEFT", -8, 0)
+  Tab.export = W.Button(v, "Export", 70, function()
+    local search = Tab.search:GetText()
+    TLN.Export.Show(search ~= "" and ("Loot matching \"" .. TLN.Clean(search, 40) .. "\"") or "Loot history",
+      function(fmt) return TLN.Export.Loot(fmt, search) end)
+  end)
+  Tab.export:SetPoint("LEFT", Tab.search, "RIGHT", 8, 0)
 
   Tab.list = W.PagedList(v, {
     top = -38, rows = 15,
