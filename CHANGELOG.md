@@ -32,8 +32,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 ### Changed
 
 - **On CurseForge.** Install and update the addon with the CurseForge app, for WoW Forever.
-- **The guild's anchor.** The minimap button and the AddOns list now show the guild's anchor badge
-  instead of a stock game icon.
+- **The guild's anchor.** The minimap button and the AddOns list now show the guild's anchor instead
+  of a stock game icon.
 
 ## [2.7.1] - 2026-12-10
 ### Removed
