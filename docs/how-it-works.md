@@ -41,6 +41,30 @@ An early, unpublished development build kept the blacklist in `TLN_DB.entries`. 
 exists, `Store.Init` moves it into `data.blacklist` and removes it, so test data from that build
 isn't lost.
 
+## Guild only
+
+The addon only runs on characters in The Lord Nelson. `TLN.GuildStatus()` in `Core/Init.lua`
+compares the player's guild name with `TLN.GUILD`, ignoring case and spaces at either end. It
+returns `member`, `outsider`, or `unknown` while the game is still loading the guild after login.
+
+- **Starting up.** The first time the character is a member this session (checked on `PLAYER_LOGIN`,
+  `PLAYER_GUILD_UPDATE` and `GUILD_ROSTER_UPDATE`), the addon starts syncing, runs each module's
+  login work, prints "Loaded" and shows the minimap button.
+- **Staying dormant.** Until then, the event dispatcher skips every handler except loading and the
+  guild checks. The send queue refuses messages, incoming messages are ignored, and alerts, tooltip
+  tags and chat tags are off. `/tln` and the AddOns menu explain why. Nothing is printed at login,
+  so alts in other guilds aren't nagged.
+- **Leaving.** If the character leaves or is removed from the guild while playing, the addon stops:
+  the window and minimap button hide, and queued messages are dropped. If they rejoin, it starts
+  again and catches up.
+- **Saved data is never wiped.** `TLN_DB` belongs to the whole account, so an alt outside the guild
+  mustn't destroy the main's data.
+
+This check runs in the player's own copy, so someone could remove it by editing the Lua. That
+doesn't reach the guild's data, though. Records only travel on the guild's own addon channel, and
+catch-up requests are only answered when they arrive there. Receivers check every sender against
+their own roster. Recruitment only goes to officers.
+
 ## Records and collections
 
 Every record carries `id`, `updated` (server time), `updatedBy`, `createdBy` and, once deleted,

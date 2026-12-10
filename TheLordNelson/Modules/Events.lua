@@ -303,7 +303,7 @@ end
 ---------------------------------------------------------------------------
 
 function EV.Check()
-  if not TLN_DB then return end
+  if not TLN_DB or not TLN.Active() then return end
   local now = GetServerTime()
   TLN_DB.reminded = TLN_DB.reminded or {}
   for _, e in ipairs(EV.Upcoming()) do

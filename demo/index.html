@@ -549,8 +549,8 @@
   <aside class="panel">
     <section>
       <h2>You are</h2>
-      <div class="seg"><button id="roleOfficer">An officer</button><button id="roleMember">A member</button></div>
-      <p>Officers post announcements and events, record loot, run recruitment, and confirm, clear and remove blacklist entries. Members sign up, post groups, ask for crafts, report players and edit their own profile.</p>
+      <div class="seg"><button id="roleOfficer">An officer</button><button id="roleMember">A member</button><button id="roleOutsider">Not in the guild</button></div>
+      <p>Officers post announcements and events, record loot, run recruitment, and confirm, clear and remove blacklist entries. Members sign up, post groups, ask for crafts, report players and edit their own profile. Anyone not in the guild, such as an alt in another guild, gets nothing from the addon.</p>
     </section>
     <section>
       <h2>Guild happenings</h2>
@@ -827,6 +827,9 @@ const now = () => Math.floor(Date.now() / 1000);
 const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "unknown date";
 const nextIn = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 const amOfficer = () => db.role === "officer";
+// Guild only (mirrors TLN.Active): a character outside The Lord Nelson gets nothing from the addon.
+const inGuild = () => db.role !== "outsider";
+const NOT_MEMBER = "This addon only works for members of The Lord Nelson.";
 const live = obj => Object.entries(obj).filter(([, r]) => !r.deleted);
 
 function toggleEl(el, on) { el.classList.toggle("on", !!on); }
@@ -863,12 +866,12 @@ function playSound(key) {
 }
 // kind: "warning" (default), "reminder" or "group", like TLN.PlayAlertSound
 function beep(kind = "warning") {
-  if (!db.settings.sound) return;
+  if (!db.settings.sound || !inGuild()) return;
   const k = SOUND_KINDS.find(x => x[0] === kind);
   if (k) playSound(SOUND_LABEL[db.settings[k[1]]] ? db.settings[k[1]] : k[3]);
 }
 function raidWarning(html) {
-  if (!db.settings.alerts) return;
+  if (!db.settings.alerts || !inGuild()) return;
   const box = $("raidWarning"), d = document.createElement("div"); d.innerHTML = html; box.appendChild(d);
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => d.style.opacity = 0, 4000); setTimeout(() => d.remove(), 5200);
@@ -886,6 +889,7 @@ const BL = {
 };
 const lastAlert = {};
 function alertPlayer(name, what, force) {
+  if (!inGuild()) return;
   const e = BL.find(name);
   if (!BL.flagged(e)) return;
   const tk = key(name) + "|" + what, t = Date.now() / 1000;
@@ -1272,6 +1276,7 @@ function updateRail() {
   $("tlnRole").textContent = "The Lord Nelson  ·  " + (amOfficer() ? "Officer" : "Member");
 }
 function showTab(k, view, arg) {
+  if (!inGuild()) return;
   const def = TABS.find(t => t.key === k);
   if (def && def.visible && !def.visible()) k = "home";
   tabState.current = k;
@@ -1322,7 +1327,7 @@ function refresh() {
   if (t === "blacklist" && v === "detail") blDetail(tabState.blCurrent);
   updateRail(); fillSimPlayers();
 }
-function toggleWindow() { if (tln.classList.contains("open")) tln.classList.remove("open"); else showTab(tabState.current); }
+function toggleWindow() { if (!inGuild()) { print(TAG + NOT_MEMBER); return; } if (tln.classList.contains("open")) tln.classList.remove("open"); else showTab(tabState.current); }
 
 // ============ Paged list (mirrors W.PagedList) ============
 function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave }) {
@@ -2137,7 +2142,7 @@ function applyTheme(key) {
 // Angle in degrees, anticlockwise from the minimap's right-hand edge, as in the addon.
 function placeMinimapButton() {
   const b = $("mmBtn"), mm = $("minimap");
-  b.style.display = db.settings.minimap ? "grid" : "none";
+  b.style.display = db.settings.minimap && inGuild() ? "grid" : "none";
   const r = mm.offsetWidth / 2 + 10, a = (db.minimapAngle ?? 200) * Math.PI / 180;
   b.style.left = (mm.offsetLeft + mm.offsetWidth / 2 + Math.cos(a) * r) + "px";
   b.style.top = (mm.offsetTop + mm.offsetHeight / 2 - Math.sin(a) * r) + "px";
@@ -2185,7 +2190,7 @@ UNITS.forEach(u => {
 function showTooltip(u) {
   let html = `<div class="n" style="color:${u.hostile ? "#ff4040" : "#fff"}">${esc(u.name)}</div>` + (u.guild ? `<div style="color:#40ff40">&lt;${esc(u.guild)}&gt;</div>` : "") + `<div>Level ${u.level} ${esc(u.cls)} (Player)</div>`;
   const e = BL.find(u.name);
-  if (db.settings.tooltip && e && e.status !== "cleared")
+  if (db.settings.tooltip && inGuild() && e && e.status !== "cleared")
     html += `<div class="gap"></div><div class="c-tech">${SEV_ICON[e.severity]}${e.status === "review" ? "Reported to The Lord Nelson" : "The Lord Nelson blacklist"}: ${SEV_LABEL[e.severity]}</div><div>${esc(BL.reasonsText(e.reasons))}</div>`;
   $("tooltip").innerHTML = html; $("tooltip").style.display = "block";
 }
@@ -2198,7 +2203,7 @@ $("spawnBtn").onclick = () => {
 };
 
 // ============ Simulations ============
-const chatTag = n => { const e = BL.find(n); return db.settings.chatTag && e && e.status !== "cleared" ? SEV_ICON[e.severity] + '<span class="c-tech">[Blacklist]</span> ' : ""; };
+const chatTag = n => { const e = BL.find(n); return db.settings.chatTag && inGuild() && e && e.status !== "cleared" ? SEV_ICON[e.severity] + '<span class="c-tech">[Blacklist]</span> ' : ""; };
 function fillSimPlayers() {
   const sel = $("simPlayer"), cur = sel.value;
   sel.innerHTML = live(db.blacklist).map(([, e]) => e.name).sort().map(n => `<option>${esc(n)}</option>`).join("") + "<option>Friendlybob (not listed)</option>";
@@ -2409,6 +2414,7 @@ $("chatInput").addEventListener("keydown", ev => {
   const m = input.match(/^\/(\S+)\s*(\S*)/);
   if (!m || m[1].toLowerCase() !== "tln") { print("Type '/help' for a listing of a few commands."); return; }
   const cmd = m[2].toLowerCase(), arg = input.replace(/^\/tln\s*\S*\s*/i, "").trim();
+  if (!inGuild()) { print(TAG + NOT_MEMBER); return; }
   if (cmd === "") toggleWindow();
   else if (cmd === "add" || cmd === "report") showTab("blacklist", "form", arg || null);
   else if (cmd === "check") {
@@ -2484,14 +2490,30 @@ $("chatInput").addEventListener("keydown", ev => {
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { ev.preventDefault(); $("chatInput").focus(); } });
 
 // ============ Control panel ============
-function setRole(role) {
+function setRole(role, starting) {
+  const wasIn = inGuild();
   db.role = role; save();
-  toggleEl($("roleOfficer"), role === "officer"); toggleEl($("roleMember"), role === "member");
+  toggleEl($("roleOfficer"), role === "officer"); toggleEl($("roleMember"), role === "member"); toggleEl($("roleOutsider"), role === "outsider");
+  placeMinimapButton(); // hidden outside the guild
+  if (!inGuild()) {
+    tln.classList.remove("open");
+    if (wasIn && !starting) print(TAG + "You're no longer in The Lord Nelson, so the guild addon has stopped.");
+    return;
+  }
+  if (!wasIn && !starting) print(TAG + "Welcome back to The Lord Nelson. The guild addon is running again.");
   if (tln.classList.contains("open")) showTab(tabState.current); // showTab moves members off Recruitment
   updateRail();
 }
 $("roleOfficer").onclick = () => setRole("officer");
 $("roleMember").onclick = () => setRole("member");
+$("roleOutsider").onclick = () => setRole("outsider");
+// Outside the guild the addon is dormant, so the simulations have nothing to show.
+document.querySelector("aside.panel").addEventListener("click", ev => {
+  if (!inGuild() && ev.target.id && ev.target.id.startsWith("sim")) {
+    ev.stopPropagation();
+    print("(Demo) You're playing a character outside The Lord Nelson, so the addon stays quiet. Switch to an officer or member.");
+  }
+}, true);
 $("resetBtn").onclick = () => { db = seed(); save(); placeWindow(); fillSimPlayers(); setRole(db.role); showTab("home"); print(TAG + "Demo data reset."); };
 
 // ============ Scale to fit ============
@@ -2500,10 +2522,10 @@ function fit() { scale = Math.min(1, document.querySelector(".stage-wrap").clien
 addEventListener("resize", fit);
 
 // ============ Start ============
-fit(); buildRail(); placeWindow(); fillSimPlayers(); setRole(db.role);
-print(TAG + 'Loaded. Type <span class="c-tech">/tln</span> to open the guild window.');
+fit(); buildRail(); placeWindow(); fillSimPlayers(); setRole(db.role, true);
+if (inGuild()) print(TAG + 'Loaded. Type <span class="c-tech">/tln</span> to open the guild window.');
 const unreadAtLogin = AN.unreadCount();
-if (unreadAtLogin && db.settings.loginAnnouncements) print(TAG + `${unreadAtLogin} unread announcement(s). Type <span class="c-tech">/tln</span> to read them.`);
+if (inGuild() && unreadAtLogin && db.settings.loginAnnouncements) print(TAG + `${unreadAtLogin} unread announcement(s). Type <span class="c-tech">/tln</span> to read them.`);
 // demo/index.html#roster opens straight on a tab
 const startTab = location.hash.slice(1);
 showTab(TABS.some(t => t.key === startTab) ? startTab : "home");

@@ -18,6 +18,16 @@ The addon isn't loaded.
 4. **Restart the game** if you added the folder while it was running. `/reload` doesn't find new
    addons, only changed ones.
 
+### It says it "only works for members of The Lord Nelson"
+
+The addon only runs on characters in the guild.
+
+- **Is this character in the guild?** Alts in other guilds, or in none, can't use it.
+- **Just logged in?** The game takes a few seconds to load your guild. If `/tln` says it's still
+  checking, try again in a moment.
+- **Has the guild been renamed?** The addon looks for the exact name in `TLN.GUILD` in
+  `Core/Init.lua` (capitals don't matter). A renamed guild needs an update.
+
 ### A Lua error appears when logging in or opening a tab
 
 Note the file and line in the error, and the version from **Settings**. Then:

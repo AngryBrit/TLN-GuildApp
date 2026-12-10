@@ -48,6 +48,13 @@ local function SendResult(ok, r)
 end
 
 local function Pump()
+  if not TLN.Active() then
+    -- Left the guild with messages still waiting: they're for the old guild, so drop them.
+    wipe(high)
+    wipe(low)
+    pumping = false
+    return
+  end
   local q = (#high > 0) and high or low
   local item = q[1]
   if not item then pumping = false return end
@@ -61,6 +68,7 @@ local function Pump()
 end
 
 local function Enqueue(msg, channel, target, bulk)
+  if not TLN.Active() then return end -- only members of the guild send anything
   local q = bulk and low or high
   if #high + #low >= MAX_QUEUE then return end
   q[#q + 1] = { msg = msg, channel = channel, target = target }
@@ -157,8 +165,8 @@ end
 
 local awaiting = {}
 function Sync.Request(manual)
-  if not IsInGuild() then
-    if manual then TLN.Print("You're not in a guild, so there's nobody to sync with.") end
+  if not TLN.Active() then
+    if manual then TLN.Print(TLN.InactiveMessage()) end
     return
   end
   awaiting.Q = true
@@ -218,7 +226,7 @@ local function OnRecord(payload, channel, sender)
 end
 
 function Sync.OnAddonMessage(prefix, msg, channel, sender)
-  if prefix ~= PREFIX or not TLN_DB then return end
+  if prefix ~= PREFIX or not TLN_DB or not TLN.Active() then return end
   if TLN.IsSecret(msg) or TLN.IsSecret(sender) or type(msg) ~= "string" then return end
   local sk, me = TLN.Key(sender), TLN.MyKey()
   if not sk or sk == me then return end

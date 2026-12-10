@@ -297,6 +297,7 @@ local ALERT_COOLDOWN = 300
 -- Shows an on-screen and chat alert, with the sound chosen for its kind ("warning" or "reminder").
 -- Used by other modules too (e.g. event reminders).
 function TLN.Notify(chatText, screenText, kind)
+  if not TLN.Active() then return end
   print(TLN.TAG .. chatText)
   local s = TLN_DB.settings
   if s.alerts and screenText and RaidNotice_AddMessage and RaidWarningFrame then
@@ -365,7 +366,7 @@ local function ScanGroup()
 end
 
 local function OnTooltip(tooltip)
-  if tooltip ~= GameTooltip or not TLN_DB or not TLN_DB.settings.tooltip then return end
+  if tooltip ~= GameTooltip or not TLN_DB or not TLN.Active() or not TLN_DB.settings.tooltip then return end
   local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
   if not ok then return end
   local name = TLN.SafeUnitName(unit)
@@ -384,7 +385,7 @@ local CHAT_EVENTS = {
 }
 
 local function ChatFilter(_, _, msg, author, ...)
-  if not TLN_DB or not TLN_DB.settings.chatTag then return false end
+  if not TLN_DB or not TLN.Active() or not TLN_DB.settings.chatTag then return false end
   if TLN.IsSecret(msg) or TLN.IsSecret(author) or type(msg) ~= "string" then return false end
   local e = BL.Find(author)
   if not e or e.status == "cleared" then return false end

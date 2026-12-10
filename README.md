@@ -79,6 +79,9 @@ data**.
 
 ## Good to know
 
+- **Only for The Lord Nelson.** The addon only runs on characters in the guild. On any other
+  character, including your own alts in another guild or no guild, it does nothing: no window, no
+  syncing, no alerts. Your saved data is kept for when you're back on a guild character.
 - **Names only, no realms.** WoW Forever doesn't tell addons which realm a player is on, so players
   are matched by character name.
 - **Officers are a rank setting.** Guild ranks 0 to `/tln officerrank` count as officers, checked by

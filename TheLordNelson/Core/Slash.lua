@@ -37,6 +37,7 @@ end)
 
 SLASH_THELORDNELSON1 = "/tln"
 SlashCmdList.THELORDNELSON = function(input)
+  if not TLN.Active() then TLN.Print(TLN.InactiveMessage()) return end
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = strlower(cmd or "")
   if cmd == "" then
@@ -50,13 +51,14 @@ end
 
 -- Addon compartment (the addons button by the minimap)
 function TheLordNelson_OnCompartmentClick()
+  if not TLN.Active() then TLN.Print(TLN.InactiveMessage()) return end
   ns.UI.Toggle()
 end
 
 function TheLordNelson_OnCompartmentEnter(_, button)
   GameTooltip:SetOwner(button or UIParent, "ANCHOR_LEFT")
   GameTooltip:AddLine("The Lord Nelson", 50/255, 160/255, 177/255)
-  GameTooltip:AddLine("Guild window. Click to open.", 1, 1, 1)
+  GameTooltip:AddLine(TLN.Active() and "Guild window. Click to open." or ("Only for members of " .. TLN.GUILD .. "."), 1, 1, 1)
   GameTooltip:Show()
 end
 

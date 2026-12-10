@@ -51,6 +51,10 @@ for the store, write rules and sync protocol.
   write rule. Permission is checked by the receiver against its own roster. Live records must come
   from their `updatedBy`; whispered catch-up records are relays and are checked against the claimed
   author.
+- **Guild only.** The addon runs only on characters in `TLN.GUILD`. `TLN.Active()` is the switch.
+  `TLN.On` events are skipped automatically while dormant, but anything else (hooks, tooltip or
+  chat filters, tickers, delayed timers) must check `TLN.Active()` itself. Never wipe `TLN_DB` when
+  dormant: it's shared by every character on the account.
 - **Officer-only collections** (`channel = "OFFICER"`) are never sent to, kept by or answered for
   non-officers. Keep it that way for anything new and sensitive.
 - **The protocol is the public contract.** Prefix `TLN`, message kinds, wire codes and record

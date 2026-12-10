@@ -29,7 +29,13 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **Only for members of The Lord Nelson.** The addon now only runs on characters in the guild. On any other character, including alts in another guild or none, there's no window, minimap button, syncing or alerts, and `/tln` explains why. If you leave or are removed from the guild while playing, it stops straight away. Saved data is kept for your guild characters.
+
+### Security
+
+- **Alts in other guilds could share this guild's data.** Saved data belongs to the whole account. An alt in another guild that also ran the addon could answer that guild's sync requests with The Lord Nelson's records, and could see them in its own window. It now stays dormant outside the guild.
 
 ## [2.5.0] - 2026-12-10
 ### Added

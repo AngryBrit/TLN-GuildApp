@@ -75,7 +75,7 @@ end
 
 function AN.OnLogin()
   C_Timer.After(25, function()
-    if not TLN_DB.settings.loginAnnouncements then return end
+    if not TLN.Active() or not TLN_DB.settings.loginAnnouncements then return end
     local n = AN.UnreadCount()
     if n > 0 then
       TLN.Print(n .. " unread announcement(s). Type " .. TLN.TECH .. "/tln|r to read them.")

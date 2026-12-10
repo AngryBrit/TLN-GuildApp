@@ -149,6 +149,7 @@ end
 
 -- Shows a tab. Extra arguments go to the tab's OnShow (e.g. a view name and record).
 function UI.Show(key, ...)
+  if not TLN.Active() then return end -- only for members of the guild (see Core/Init.lua)
   UI.Build()
   local def = tabs[key]
   if not def or not Visible(def) then def = tabs.home end
@@ -163,6 +164,7 @@ function UI.Show(key, ...)
 end
 
 function UI.Toggle()
+  if not TLN.Active() then TLN.Print(TLN.InactiveMessage()) return end
   UI.Build()
   if UI.frame:IsShown() then
     UI.frame:Hide()

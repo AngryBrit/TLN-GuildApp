@@ -81,8 +81,15 @@ function SetMe(name, rank) ME, MY_RANK = name, rank end
 function UnitName(u) if u == "player" then return ME end end
 function UnitClass(u) if u == "player" then return "Warrior", "WARRIOR" end end
 function UnitLevel(u) if u == "player" then return 60 end end
-function IsInGuild() return true end
-function GetGuildInfo(u) if u == "player" then return "The Lord Nelson", "Rank", MY_RANK end end
+-- Set GUILD_NAME to pretend to be in another guild, nil for no guild, or "" for "not loaded yet".
+GUILD_NAME = "The Lord Nelson"
+function IsInGuild() return GUILD_NAME ~= nil end
+function GetGuildInfo(u)
+  if u == "player" and GUILD_NAME then
+    if GUILD_NAME == "" then return nil end
+    return GUILD_NAME, "Rank", MY_RANK
+  end
+end
 function GetNumGuildMembers() return #ROSTER end
 function GetGuildRosterInfo(i)
   local r = ROSTER[i]

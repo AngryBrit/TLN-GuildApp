@@ -5,6 +5,8 @@ same in the [browser demo](../demo/index.html), which is a safe place to try it 
 
 ## Opening it
 
+The addon only works on characters in The Lord Nelson. On any other character, `/tln` just says so, and nothing is shown, sent or shared. Your saved data stays put for your guild characters.
+
 Open it with `/tln`, the minimap button, or the AddOns button by the minimap. Use the tabs down the left side. Drag the minimap button to move it round the minimap's edge.
 
 ## Home

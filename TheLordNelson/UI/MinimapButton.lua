@@ -90,7 +90,7 @@ end
 -- Shows or hides the button to match the setting.
 function MB.Update()
   if not TLN_DB then return end
-  if TLN_DB.settings.minimap then
+  if TLN_DB.settings.minimap and TLN.Active() then -- only on characters in the guild
     MB.Build()
     if MB.button then MB.button:Show() end
   elseif MB.button then
@@ -103,7 +103,7 @@ function MB.SetShown(on)
   MB.Update()
 end
 
-TLN.On("PLAYER_LOGIN", function() MB.Update() end)
+-- Shown when the addon starts up for a guild member (TLN.UpdateGuildStatus in Core/Init.lua).
 
 TLN.AddCommand({ "minimap" }, "minimap", "show or hide the minimap button", function()
   MB.SetShown(not TLN_DB.settings.minimap)

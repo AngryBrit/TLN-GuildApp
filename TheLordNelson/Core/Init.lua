@@ -310,7 +310,12 @@ function TLN.On(event, fn)
   list[#list + 1] = fn
 end
 
+-- Events that run whatever the guild: loading, and working out which guild we're in.
+-- Everything else only runs for members of The Lord Nelson (see TLN.Active below).
+local ALWAYS = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_GUILD_UPDATE = true, GUILD_ROSTER_UPDATE = true }
+
 frame:SetScript("OnEvent", function(_, event, ...)
+  if not ALWAYS[event] and not TLN.Active() then return end
   for _, fn in ipairs(handlers[event] or {}) do
     local ok, err = pcall(fn, ...)
     if not ok and geterrorhandler then geterrorhandler()(err) end
@@ -333,16 +338,76 @@ TLN.On("ADDON_LOADED", function(name)
   end
 end)
 
-TLN.On("PLAYER_LOGIN", function()
-  ns.Sync.Init()
-  if IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
-  for _, mod in ipairs(TLN.modules) do
-    if mod.OnLogin then mod.OnLogin() end
+---------------------------------------------------------------------------
+-- Guild only: the addon runs on characters in The Lord Nelson and stays dormant on any other
+-- (no window, nothing sent or answered, no alerts). Saved data belongs to the whole account, so
+-- it's kept for when you're back on a guild character.
+---------------------------------------------------------------------------
+
+local active, activatedOnce = false, false
+
+local function Trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+
+-- "member", "outsider", or "unknown" while the game is still loading the guild's name after login.
+function TLN.GuildStatus()
+  if not IsInGuild() then return "outsider" end
+  local name = TLN.Safe(GetGuildInfo, "player")
+  if type(name) ~= "string" or name == "" then return "unknown" end
+  return strlower(Trim(name)) == strlower(TLN.GUILD) and "member" or "outsider"
+end
+
+function TLN.Active() return active end
+
+-- The message for anything tried while the addon is dormant.
+function TLN.InactiveMessage()
+  if TLN.GuildStatus() == "unknown" then return "Still checking your guild. Try again in a moment." end
+  return "This addon only works for members of " .. TLN.GUILD .. "."
+end
+
+-- Starts everything up: syncing, each module's login work, the minimap button.
+local function Activate()
+  active = true
+  if activatedOnce then
+    -- Back in the guild after leaving it this session: catch up again.
+    TLN.Print("Welcome back to " .. TLN.GUILD .. ". The guild addon is running again.")
+    ns.Sync.Request(false)
+  else
+    activatedOnce = true
+    ns.Sync.Init()
+    for _, mod in ipairs(TLN.modules) do
+      if mod.OnLogin then mod.OnLogin() end
+    end
+    TLN.Print("Loaded. Type " .. TLN.TECH .. "/tln|r to open the guild window.")
   end
-  TLN.Print("Loaded. Type " .. TLN.TECH .. "/tln|r to open the guild window.")
+  if ns.MinimapButton then ns.MinimapButton.Update() end
+  TLN.Changed()
+end
+
+local function Deactivate()
+  active = false
+  if ns.UI and ns.UI.frame then ns.UI.frame:Hide() end
+  if ns.MinimapButton then ns.MinimapButton.Update() end
+  TLN.Print("You're no longer in " .. TLN.GUILD .. ", so the guild addon has stopped.")
+end
+
+-- Checks the guild and turns the addon on or off to match.
+function TLN.UpdateGuildStatus()
+  local status = TLN.GuildStatus()
+  if status == "member" and not active then Activate()
+  elseif status == "outsider" and active then Deactivate() end
+end
+
+TLN.On("PLAYER_LOGIN", function()
+  if IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
+  TLN.UpdateGuildStatus()
+end)
+
+TLN.On("PLAYER_GUILD_UPDATE", function()
+  TLN.UpdateGuildStatus()
 end)
 
 TLN.On("GUILD_ROSTER_UPDATE", function()
   TLN.UpdateRoster()
+  TLN.UpdateGuildStatus()
   TLN.Changed()
 end)
