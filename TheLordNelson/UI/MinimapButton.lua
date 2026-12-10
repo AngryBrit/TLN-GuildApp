@@ -57,13 +57,14 @@ function MB.Build()
   b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
   -- The standard round minimap-button look: dark disc, icon, then the tracking border on top.
+  -- The ring's opening is about 24px across; the round icon fills it, so no dark edge shows.
   local bg = b:CreateTexture(nil, "BACKGROUND")
   bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-  bg:SetSize(20, 20)
+  bg:SetSize(24, 24)
   bg:SetPoint("CENTER")
   local icon = b:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(ICON)
-  icon:SetSize(20, 20)
+  icon:SetSize(24, 24)
   icon:SetPoint("CENTER")
   local border = b:CreateTexture(nil, "OVERLAY")
   border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
