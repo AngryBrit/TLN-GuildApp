@@ -161,15 +161,15 @@ C_MythicPlus = {
 C_ChallengeMode = { GetMapUIInfo = function(id) return DUNGEON_NAMES[id] end }
 C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return RESET_IN end }
 
--- Attunements: add ids to QUESTS_DONE, ITEMS_HELD and ACHIEVEMENTS_DONE. QUEST_LOG lists
+-- Attunements: add ids to QUESTS_DONE, ITEMS_HELD (bags), ITEMS_BANKED and ACHIEVEMENTS_DONE. QUEST_LOG lists
 -- { questID, title } in the quest log.
-QUESTS_DONE, ITEMS_HELD, ACHIEVEMENTS_DONE, QUEST_LOG = {}, {}, {}, {}
+QUESTS_DONE, ITEMS_HELD, ITEMS_BANKED, ACHIEVEMENTS_DONE, QUEST_LOG = {}, {}, {}, {}, {}
 C_QuestLog = {
   IsQuestFlaggedCompleted = function(id) return QUESTS_DONE[id] == true end,
   GetNumQuestLogEntries = function() return #QUEST_LOG end,
   GetInfo = function(i) local q = QUEST_LOG[i] return q and { questID = q[1], title = q[2], isHeader = false } end,
 }
-C_Item = { GetItemCount = function(id, bank) return ITEMS_HELD[id] or 0 end }
+C_Item = { GetItemCount = function(id, bank) return (ITEMS_HELD[id] or 0) + (bank and ITEMS_BANKED[id] or 0) end }
 function GetAchievementInfo(id) return id, "Achievement " .. id, 10, ACHIEVEMENTS_DONE[id] == true end
 
 -- Combat: set IN_COMBAT to pretend to be fighting.

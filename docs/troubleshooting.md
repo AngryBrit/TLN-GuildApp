@@ -109,7 +109,10 @@ that player logs in on that character with the addon.
 
 ### Someone is attuned but shows as not attuned
 
-The quest, item or achievement ids for that raid may differ on WoW Forever. Ask them to type
+For Onyxia's Lair, the Drakefire Amulet has to be in their bags, not their bank: the entrance
+won't let them in otherwise either. `/tln attune` tells them if it's in the bank.
+
+For a raid an officer added, the quest, item or achievement ids may be wrong. Ask them to type
 `/tln attune`: it shows which check passed, or what was checked. They can find the right quest with
 `/tln attune quests`, which lists the quests in their log with their ids. An officer can then fix the
 raid's checks under **Roster** > **Attunements**. Everyone's status updates within a few seconds of

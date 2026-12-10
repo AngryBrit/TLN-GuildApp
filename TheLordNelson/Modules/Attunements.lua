@@ -2,10 +2,10 @@
 -- Attunements: which raids each character can enter, checked automatically.
 --
 -- A client can only check its own character, so each member's addon checks itself (completed
--- quests, items in bags or bank, achievements) and shares the result on its profile (the `att`
--- field). Officers decide what's checked: the Classic raids are built in, and they can edit those
--- or add WoW Forever's own raids in game. A character is attuned if any one check passes, so
--- Alliance and Horde quests can sit side by side.
+-- quests, items carried in bags, achievements) and shares the result on its profile (the `att`
+-- field). Officers decide what's checked: Onyxia's Lair is built in, and they can edit it or add
+-- raids as WoW Forever releases them. A character is attuned if any one check passes, so Alliance
+-- and Horde quests can sit side by side.
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -16,13 +16,13 @@ local COL = "attunements"
 
 AT.MAX_QUESTS, AT.MAX_ITEMS = 20, 10
 
--- Built in, with the standard Classic ids. A record in the collection with the same id replaces
--- one of these; a removed record (tombstone) hides it.
+-- Built in. Of WoW Forever's launch raids (The Barrow Deeps, Hyjal Summit and Onyxia's Lair), only
+-- Onyxia's Lair needs an attunement: every raider must carry a Drakefire Amulet (item 16309) in
+-- their bags. Finishing the quest chain isn't enough on its own, so only the amulet is checked.
+-- A record in the collection with the same id replaces a built-in one; a removed record
+-- (tombstone) hides it.
 AT.DEFAULTS = {
-  { id = "std-mc", name = "Molten Core", short = "MC", quests = "7848", items = "", achievement = 0, order = 10 },
-  { id = "std-ony", name = "Onyxia's Lair", short = "Ony", quests = "6502,6602", items = "16309", achievement = 0, order = 20 },
-  { id = "std-bwl", name = "Blackwing Lair", short = "BWL", quests = "7761", items = "", achievement = 0, order = 30 },
-  { id = "std-naxx", name = "Naxxramas", short = "Naxx", quests = "9121,9122,9123", items = "", achievement = 0, order = 40 },
+  { id = "std-ony", name = "Onyxia's Lair", short = "Ony", quests = "", items = "16309", achievement = 0, order = 10 },
 }
 local DEFAULT_BY_ID = {}
 for _, d in ipairs(AT.DEFAULTS) do DEFAULT_BY_ID[d.id] = d end
@@ -154,10 +154,19 @@ local function QuestDone(id)
   return fn and TLN.Safe(fn, id) == true
 end
 
-local function HaveItem(id)
+-- Carried in bags: raid entrances look in your bags, not your bank.
+local function ItemCount(id, includeBank)
   local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
-  local n = fn and TLN.Safe(fn, id, true)
-  return type(n) == "number" and n > 0
+  local n = fn and TLN.Safe(fn, id, includeBank)
+  return type(n) == "number" and n or 0
+end
+local function HaveItem(id) return ItemCount(id, false) > 0 end
+
+-- An item the attunement needs that's in my bank but not my bags, or nil.
+function AT.InBank(a)
+  for _, id in ipairs(AT.Ids(a.items)) do
+    if ItemCount(id, false) == 0 and ItemCount(id, true) > 0 then return id end
+  end
 end
 
 local function AchievementDone(id)
@@ -277,6 +286,8 @@ local function PrintMine()
     local how, id = AT.Check(a)
     if how then
       TLN.Print("  " .. TLN.TECH .. a.name .. "|r: yes (" .. how .. " " .. id .. ")")
+    elseif AT.InBank(a) then
+      TLN.Print("  " .. TLN.TECH .. a.name .. "|r: no. Item " .. AT.InBank(a) .. " is in your bank: carry it in your bags to get in.")
     else
       TLN.Print("  " .. TLN.TECH .. a.name .. "|r: no. Checks " .. AT.ChecksText(a) .. ".")
     end

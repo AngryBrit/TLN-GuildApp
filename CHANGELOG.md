@@ -40,9 +40,9 @@ Bullets under any other heading aren't picked up, so anything you want published
   (later replies are marked late), and put people on standby, who count as attending but aren't
   invited with everyone else.
 - **Raid attunements, checked automatically.** Each member's addon checks its own character for a
-  completed quest, an item or an achievement and shares the result. Molten Core, Onyxia's Lair,
-  Blackwing Lair and Naxxramas are built in, and officers can change them or add WoW Forever's own
-  raids in game. The roster gets an Attuned column and filter; events can say which attunement they
+  completed quest, an item carried in their bags or an achievement, and shares the result. Onyxia's
+  Lair is built in (the Drakefire Amulet, which every raider must carry), and officers can change it
+  or add raids in game as WoW Forever releases them. The roster gets an Attuned column and filter; events can say which attunement they
   need, and the line-up marks anyone without it. `/tln attune` and `/tln attune quests` help find the
   right quest ids.
 - **Loot wishlist.** Keep a list of up to 40 items you want. Officers see who wants a drop, best

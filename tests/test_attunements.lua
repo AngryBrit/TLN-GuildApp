@@ -5,68 +5,74 @@ Boot({})
 RunTimers()
 local TLN, AT, PR, EV, Store = ns.TLN, ns.TLN.Attunements, ns.TLN.Profiles, ns.TLN.Events, ns.Store
 local DAY = 86400
+local AMULET = 16309
 
--- Built in
-check(#AT.List() == 4 and AT.List()[1].name == "Molten Core" and AT.Get("std-naxx").short == "Naxx",
-  "the four Classic raids are built in")
+-- Built in: only Onyxia's Lair needs an attunement in WoW Forever, the Drakefire Amulet in your bags
+check(#AT.List() == 1 and AT.Get("std-ony").items == "16309" and AT.Get("std-ony").quests == "",
+  "Onyxia's Lair is built in, checked by the amulet")
 
--- Checking my own character, by quest or item
+-- Checking my own character
 SetMe("Memberlass", 4)
-QUESTS_DONE[7848] = true
-ITEMS_HELD[16309] = 1
-check(AT.MineText() == "std-mc,std-ony", "attuned by a quest, and by holding an item")
+ITEMS_HELD[AMULET] = 1
+check(AT.MineText() == "std-ony", "attuned by carrying the amulet")
 PR.RefreshFromGame()
-check(PR.Mine().att == "std-mc,std-ony", "the result is shared on my profile")
-check(AT.Status("Memberlass", "std-mc") == true and AT.Status("Memberlass", "std-bwl") == false, "status read from the profile")
-check(AT.ShortText("Memberlass") == "MC, Ony", "short names for the roster")
-ITEMS_HELD[16309] = nil
-QUESTS_DONE[6602] = true
-check(AT.Check(AT.Get("std-ony")) == "quest", "the Horde quest counts as well as the Alliance one")
-QUESTS_DONE[6602] = nil
-ITEMS_HELD[16309] = 1
+check(PR.Mine().att == "std-ony" and AT.Status("Memberlass", "std-ony") == true, "the result is shared on my profile")
+check(AT.ShortText("Memberlass") == "Ony", "short names for the roster")
+
+-- In the bank doesn't count: the entrance looks in your bags
+ITEMS_HELD[AMULET], ITEMS_BANKED[AMULET] = nil, 1
+check(AT.Check(AT.Get("std-ony")) == nil and AT.InBank(AT.Get("std-ony")) == AMULET, "an amulet in the bank doesn't count")
+ClearPrints()
+SlashCmdList.THELORDNELSON("attune")
+check(Printed("Onyxia's Lair.*no%. Item 16309 is in your bank"), "/tln attune says it's in the bank")
+ITEMS_HELD[AMULET], ITEMS_BANKED[AMULET] = 1, nil
+
+-- Members can't change what's checked
+local r, err = AT.Save("std-ony", { name = "Onyxia's Lair", items = "1" })
+check(r == nil and err:find("officers"), "members can't edit attunements")
+Receive(ns, "attunements", "std-ony", { name = "Onyxia's Lair", items = "1", updated = NOW, updatedBy = "Memberlass" },
+  "GUILD", "Memberlass-")
+check(AT.Get("std-ony").items == "16309", "an attunement from a member is refused")
+
+-- Officers add a raid as WoW Forever releases it: Alliance and Horde quests side by side
+SetMe("Officerguy", 1)
+check(select(2, AT.Save(nil, { name = "Nothing" })) == "Add a quest, an item or an achievement to check.", "something to check is needed")
+local raid = AT.Save(nil, { name = "Spring Raid", short = "SR", quests = "90001, 90002 90001 x", items = "", achievement = "" })
+check(raid and raid.quests == "90001,90002" and #AT.List() == 2 and AT.List()[2].id == raid.id, "a new raid goes at the end")
+check(AT.ChecksText(raid) == "quest 90001, or quest 90002", "what's checked, in words")
 
 -- Only shared when it changes, and checked again after a quest
+SetMe("Memberlass", 4)
 RunTimers()
 ClearSent()
 PR.RefreshFromGame()
 RunTimers()
 check(#SentRecords(ns) == 0, "nothing sent when nothing changed")
-QUESTS_DONE[7761] = true
-FireEvent("QUEST_TURNED_IN", 7761)
+QUESTS_DONE[90002] = true
+FireEvent("QUEST_TURNED_IN", 90002)
 RunTimers()
 local sent = SentRecords(ns)
-check(PR.Mine().att == "std-bwl,std-mc,std-ony" and #sent == 1 and sent[1].code == "pr", "a turned-in quest is checked and shared")
+check(AT.Status("Memberlass", raid.id) == true and #sent == 1 and sent[1].code == "pr",
+  "a turned-in quest is checked and shared (the Horde quest counts as well as the Alliance one)")
 
--- Members can't change what's checked
-local r, err = AT.Save("std-mc", { name = "Molten Core", quests = "1" })
-check(r == nil and err:find("officers"), "members can't edit attunements")
-Receive(ns, "attunements", "std-mc", { name = "Molten Core", quests = "1", updated = NOW, updatedBy = "Memberlass" },
-  "GUILD", "Memberlass-")
-check(AT.Get("std-mc").quests == "7848", "an attunement from a member is refused")
-
--- Officers override a built-in one
+-- Officers override the built-in one, hide it and bring it back
 SetMe("Officerguy", 1)
-check(select(2, AT.Save(nil, { name = "Nothing" })) == "Add a quest, an item or an achievement to check.", "something to check is needed")
-r = AT.Save("std-mc", { name = "Molten Core", short = "MC", quests = "99999, 7848 99999 x", items = "", achievement = "" })
-check(r and AT.Get("std-mc").quests == "99999,7848" and #AT.List() == 4, "an officer's version replaces the built-in one")
-check(AT.Get("std-mc").order == 10, "and keeps its place")
+r = AT.Save("std-ony", { name = "Onyxia's Lair", short = "Ony", items = "16309, 99999", quests = "", achievement = "" })
+check(r and AT.Get("std-ony").items == "16309,99999" and AT.Get("std-ony").order == 10 and #AT.List() == 2,
+  "an officer's version replaces the built-in one and keeps its place")
+AT.Remove("std-ony")
+check(#AT.List() == 1 and AT.Get("std-ony") == nil and #AT.Hidden() == 1, "removing a built-in one hides it")
+check(AT.RestoreBuiltIn() == 1 and #AT.List() == 2 and AT.Get("std-ony").items == "16309", "and it can be brought back")
 
--- And hide one, then bring it back
-AT.Remove("std-naxx")
-check(#AT.List() == 3 and AT.Get("std-naxx") == nil and #AT.Hidden() == 1, "removing a built-in one hides it")
-check(AT.RestoreBuiltIn() == 1 and #AT.List() == 4, "and it can be brought back")
-
--- A raid of WoW Forever's own
-r = AT.Save(nil, { name = "Onyxia's Lair (Forever)", short = "", quests = "", items = "", achievement = "5000" })
-check(r and r.short == "OLF" and AT.List()[5].id == r.id, "a new raid goes at the end, with its initials as the short name")
-check(AT.ChecksText(AT.Get("std-ony")) == "quest 6502, or quest 6602, or item 16309", "what's checked, in words")
+-- Initials as the short name
+r = AT.Save(nil, { name = "Ruby's Sanctum Hall", short = "", achievement = "5000" })
+check(r and r.short == "RSH", "the raid's initials when no short name is given")
 
 -- A new definition from another officer is checked straight away
 SetMe("Memberlass", 4)
 ACHIEVEMENTS_DONE[5001] = true
 RunTimers()
-ClearSent()
-Receive(ns, "attunements", "fresh", { name = "Ruby Sanctum", short = "RS", quests = "", items = "", achievement = 5001, order = 60,
+Receive(ns, "attunements", "fresh", { name = "Summer Raid", short = "SuR", quests = "", items = "", achievement = 5001, order = 60,
   updated = NOW + 5, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
 RunTimers()
 check(AT.Status("Memberlass", "fresh") == true, "attuned by an achievement, checked when the definition arrives")
@@ -78,18 +84,18 @@ Receive(ns, "attunements", "nameless", { name = "", quests = "1", updated = NOW,
 check(Store.All("attunements").nameless == nil, "a definition needs a name")
 
 -- Other people's profiles
-check(AT.Status("Altylass", "std-mc") == nil and AT.ShortText("Altylass") == nil, "no profile means unknown")
+check(AT.Status("Altylass", "std-ony") == nil and AT.ShortText("Altylass") == nil, "no profile means unknown")
 Receive(ns, "profiles", "altylass", { owner = "Altylass", name = "Altylass", class = "Mage", level = 60,
   updated = NOW, updatedBy = "Altylass" }, "GUILD", "Altylass-")
-check(AT.Status("Altylass", "std-mc") == nil, "a profile from before attunements were checked is unknown, not no")
-Receive(ns, "profiles", "altylass", { owner = "Altylass", name = "Altylass", class = "Mage", level = 60, att = "std-mc,,bad id!,std-mc",
+check(AT.Status("Altylass", "std-ony") == nil, "a profile from before attunements were checked is unknown, not no")
+Receive(ns, "profiles", "altylass", { owner = "Altylass", name = "Altylass", class = "Mage", level = 60, att = "fresh,,bad id!,fresh",
   updated = NOW + 1, updatedBy = "Altylass" }, "GUILD", "Altylass-")
-check(PR.Get("Altylass").att == "std-mc" and AT.Status("Altylass", "std-bwl") == false, "shared attunements are tidied")
+check(PR.Get("Altylass").att == "fresh" and AT.Status("Altylass", "std-ony") == false, "shared attunements are tidied")
 
 -- Events that need an attunement
 SetMe("Officerguy", 1)
-local e = EV.Save(nil, { title = "Blackwing Lair", kind = "raid", start = NOW + DAY, duration = 180, need = {}, attune = "std-bwl" })
-check(e and e.attune == "std-bwl", "an event can need an attunement")
+local e = EV.Save(nil, { title = "Onyxia", kind = "raid", start = NOW + DAY, duration = 90, need = {}, attune = "std-ony" })
+check(e and e.attune == "std-ony", "an event can need an attunement")
 local function signup(name, status)
   Receive(ns, "signups", e.id .. ":" .. name:lower(), { owner = name, name = name, event = e.id, status = status, role = "dps",
     start = e.start, updated = NOW, updatedBy = name }, "GUILD", name .. "-")
@@ -104,18 +110,20 @@ check(TLN.Export.Event("sheet", e.id):find("Altylass\tComing\tDPS\tNot attuned")
 
 -- Signing up without it warns you
 SetMe("Memberlass", 4)
-QUESTS_DONE[7761] = nil
+ITEMS_HELD[AMULET] = nil
 ClearPrints()
 EV.SignUp(e.id, "accept")
-check(Printed("not attuned to Blackwing Lair yet"), "signing up without the attunement warns you")
+check(Printed("not attuned to Onyxia's Lair yet"), "signing up without the attunement warns you")
 ClearPrints()
 EV.SignUp(e.id, "decline")
 check(not Printed("not attuned"), "but not when you can't come")
+ITEMS_HELD[AMULET] = 1
 
 -- Chat commands
 ClearPrints()
 SlashCmdList.THELORDNELSON("attune")
-check(Printed("Molten Core.*yes %(quest 7848%)") and Printed("Blackwing Lair.*no%. Checks quest 7761"), "/tln attune shows how each one passes")
+check(Printed("Onyxia's Lair.*yes %(item 16309%)") and Printed("Ruby's Sanctum Hall.*no%. Checks achievement 5000"),
+  "/tln attune shows how each one passes")
 QUEST_LOG = { { 8730, "Nefarius's Corruption" } }
 ClearPrints()
 SlashCmdList.THELORDNELSON("attune quests")

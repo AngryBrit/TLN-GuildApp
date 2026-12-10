@@ -336,7 +336,7 @@ local function BuildAttune(v)
   local intro = W.Label(v, 12, W.MUTED)
   intro:SetPoint("TOPLEFT", 0, -2)
   intro:SetWidth(658)
-  intro:SetText("Each member's addon checks their own character for a completed quest, an item in their bags or bank, "
+  intro:SetText("Each member's addon checks their own character for a completed quest, an item in their bags, "
     .. "or an achievement. Any one is enough. Click a raid to change what's checked.")
   Tab.attList = W.PagedList(v, {
     top = -44, rows = 12, height = 356,
@@ -391,7 +391,7 @@ local function BuildAttuneForm(v)
   f.quests = W.Input(v, 658, "e.g. 7761", 200)
   f.quests:SetPoint("TOPLEFT", 0, -104)
   W.AcceptLinks(f.quests, { quest = true }, AddId(AT.MAX_QUESTS))
-  W.FieldLabel(v, "Items: holding any one counts, bank included", 0, -142)
+  W.FieldLabel(v, "Items: carrying any one in your bags counts", 0, -142)
   f.items = W.Input(v, 400, "e.g. 16309", 120)
   f.items:SetPoint("TOPLEFT", 0, -158)
   W.AcceptLinks(f.items, { item = true }, AddId(AT.MAX_ITEMS))

@@ -69,9 +69,9 @@ The whole guild, with alts grouped under their mains, and each main's attendance
 
 ### Raid attunements
 
-Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, for example "MC, Ony, BWL". A character shows *Unknown* until its player logs in with the addon. The **Not attuned** filter lists everyone who isn't attuned to a raid (or isn't known to be).
+Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, for example "Ony". A character shows *Unknown* until its player logs in with the addon. The **Not attuned** filter lists everyone who isn't attuned to a raid (or isn't known to be).
 
-A character counts as attuned if any one of the raid's checks passes: a completed quest, an item in their bags or bank, or an achievement. Molten Core, Onyxia's Lair, Blackwing Lair and Naxxramas are built in, using the standard quest ids.
+A character counts as attuned if any one of the raid's checks passes: a completed quest, an item carried in their bags, or an achievement. Of WoW Forever's launch raids, only Onyxia's Lair needs an attunement, so it's the one built in: every raider must carry a Drakefire Amulet in their bags (it doesn't need to be equipped). An amulet left in the bank doesn't count, and `/tln attune` says so. The Barrow Deeps and Hyjal Summit need nothing to enter.
 
 **Attunements** shows what's checked for each raid, and whether your character has it. **Officers** can change a raid's checks, **Add a raid** for WoW Forever's own content, or remove one (built-in raids can be brought back). In the form, click a box and shift-click a quest from your quest log, an item or an achievement to add its id. `/tln attune quests` lists the quests in your log with their ids, and `/tln attune` shows which check passed for your character, which helps confirm the ids are right.
 

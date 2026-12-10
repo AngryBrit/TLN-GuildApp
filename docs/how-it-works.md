@@ -226,10 +226,12 @@ capture might not fire in combat, but nothing errors.
   sent when it changes, and deleted when there's no key. A key expires at the weekly reset, from
   `C_DateAndTime.GetSecondsUntilWeeklyReset`.
 - **Attunements** can only be checked for the player's own character, so each addon checks itself
-  (`C_QuestLog.IsQuestFlaggedCompleted`, `C_Item.GetItemCount` including the bank, and
-  `GetAchievementInfo`) and puts the ids it meets in its profile's `att` field. A profile without
-  `att` is "unknown", not "no". The four built-in raids live in the code with ids starting `std-`; a
-  record in `attunements` with the same id replaces one, and a tombstone hides it. The check runs
+  (`C_QuestLog.IsQuestFlaggedCompleted`, `C_Item.GetItemCount` for bags only, because raid entrances
+  don't look in the bank, and `GetAchievementInfo`) and puts the ids it meets in its profile's `att`
+  field. A profile without `att` is "unknown", not "no". Built-in raids live in the code with ids
+  starting `std-`. There's one: of WoW Forever's launch raids, only Onyxia's Lair needs an
+  attunement, a Drakefire Amulet (item 16309) carried by every raider, so only the amulet is checked.
+  A record in `attunements` with the same id replaces a built-in one, and a tombstone hides it. The check runs
   with the profile refresh, 5 seconds after a quest is turned in or an achievement earned, after bag
   changes if any raid checks an item, and when the definitions change.
 - **Polls** show counts, not names, but votes are ordinary guild records, so they aren't secret.

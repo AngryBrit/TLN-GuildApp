@@ -382,7 +382,7 @@
             <button class="btn" id="rAttune" style="right:0;bottom:0;width:100px">Attunements</button>
           </div>
           <div class="view" id="roster-attune">
-            <div class="abs muted" style="left:0;top:0;width:658px">Each member's addon checks their own character for a completed quest, an item in their bags or bank, or an achievement. Any one is enough. Click a raid to change what's checked.</div>
+            <div class="abs muted" style="left:0;top:0;width:658px">Each member's addon checks their own character for a completed quest, an item in their bags, or an achievement. Any one is enough. Click a raid to change what's checked.</div>
             <div class="plist" id="atList" style="top:44px;height:356px;bottom:auto"></div>
             <button class="btn" id="atBack" style="left:0;bottom:0;width:70px">Back</button>
             <button class="btn" id="atRestore" style="right:108px;bottom:0;width:180px">Bring back built-in raids</button>
@@ -396,7 +396,7 @@
             <input class="inp" id="afShort" style="left:316px;top:50px;width:90px" placeholder="e.g. BWL" maxlength="8">
             <div class="lbl" style="left:0;top:88px">Quests: any one completed counts (ids, separated by commas)</div>
             <input class="inp" id="afQuests" style="left:0;top:104px;width:658px" placeholder="e.g. 7761" maxlength="200">
-            <div class="lbl" style="left:0;top:142px">Items: holding any one counts, bank included</div>
+            <div class="lbl" style="left:0;top:142px">Items: carrying any one in your bags counts</div>
             <input class="inp" id="afItems" style="left:0;top:158px;width:400px" placeholder="e.g. 16309" maxlength="120">
             <div class="lbl" style="left:416px;top:142px">Achievement</div>
             <input class="inp" id="afAch" style="left:416px;top:158px;width:120px" placeholder="id" maxlength="10">
@@ -834,8 +834,8 @@ function seed() {
     prof("Emmabank", "Emmaham", "", "", "", "Bank alt.", [], 30),
   ].forEach(p => profiles[p.owner] = p);
   // Attunements each member's addon found on their character (Emmabank's copy hasn't checked yet).
-  Object.entries({ hardyy: "std-bwl,std-mc,std-ony", trafalgar: "std-bwl,std-mc,std-ony", collingwud: "std-mc,std-ony", emmaham: "std-mc",
-    victorybell: "std-bwl,std-mc,std-ony", duckworth: "std-mc,std-ony", pellew: "", nelsonsalt: "", hardyheals: "std-mc" })
+  Object.entries({ hardyy: "std-ony", trafalgar: "std-ony", collingwud: "std-ony", emmaham: "", victorybell: "std-ony",
+    duckworth: "std-ony", pellew: "", nelsonsalt: "", hardyheals: "" })
     .forEach(([k, att]) => { if (profiles[k]) profiles[k].att = att; });
 
   const at = (days, hour, min = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, min, 0, 0); return Math.floor(d / 1000); };
@@ -847,7 +847,7 @@ function seed() {
     status, role, note, start: events[eventId].start, updated: NOW - 3600, updatedBy: name };
   ev("e1", "Molten Core", "raid", at(1, 20), 180, { tank: 2, healer: 5, dps: 18 },
     "Bring fire resistance gear and potions. Meet at the Blackrock Mountain stone at 7:45pm.", "Hardyy");
-  events.e1.closes = 120; events.e1.bench = []; events.e1.attune = "std-mc";
+  events.e1.closes = 120; events.e1.bench = [];
   // A weekly raid: its dates are made by officers' clients (evTopUp) when the demo starts.
   const series = { s1: { title: "Onyxia's Lair", kind: "raid", first: at(2, 19), every: 7, duration: 90, need: { tank: 1, healer: 8, dps: 30 },
     desc: "Our weekly Onyxia. Bring fire resistance and stay out of the whelp eggs.", closes: 1440, attune: "std-ony", ended: false, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" } };
@@ -1117,11 +1117,9 @@ const PR = {
 // ============ Attunements logic (mirrors Modules/Attunements.lua) ============
 // Each member's addon checks its own character and shares the result on its profile (p.att).
 // The demo can't look at a character, so your own status is your profile's.
+// Only Onyxia's Lair needs an attunement in WoW Forever: the Drakefire Amulet, carried in your bags.
 const AT_DEFAULTS = [
-  { id: "std-mc", name: "Molten Core", short: "MC", quests: "7848", items: "", achievement: 0, order: 10 },
-  { id: "std-ony", name: "Onyxia's Lair", short: "Ony", quests: "6502,6602", items: "16309", achievement: 0, order: 20 },
-  { id: "std-bwl", name: "Blackwing Lair", short: "BWL", quests: "7761", items: "", achievement: 0, order: 30 },
-  { id: "std-naxx", name: "Naxxramas", short: "Naxx", quests: "9121,9122,9123", items: "", achievement: 0, order: 40 },
+  { id: "std-ony", name: "Onyxia's Lair", short: "Ony", quests: "", items: "16309", achievement: 0, order: 10 },
 ];
 const AT = {
   list() {
@@ -3169,7 +3167,8 @@ $("chatInput").addEventListener("keydown", ev => {
     } else {
       print(TAG + "Your attunements on this character:");
       AT.list().forEach(a => print(`&nbsp;&nbsp;<span class="c-tech">${esc(a.name)}</span>: ` + (AT.status(ME, a.id)
-        ? `yes (quest ${AT.ids(a.quests)[0] || a.achievement})` : `no. Checks ${esc(AT.checksText(a))}.`)));
+        ? `yes (${AT.ids(a.items).length ? "item " + AT.ids(a.items)[0] : AT.ids(a.quests).length ? "quest " + AT.ids(a.quests)[0] : "achievement " + a.achievement})`
+        : `no. Checks ${esc(AT.checksText(a))}.`)));
     }
   } else if (cmd === "polls" || cmd === "poll") {
     showTab("polls");
