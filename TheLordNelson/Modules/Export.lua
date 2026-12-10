@@ -60,10 +60,12 @@ function EX.Roster(fmt)
     rows[#rows + 1] = {
       m.name, m.rank, m.level > 0 and m.level or "", m.class,
       p and p.role ~= "" and PR.ROLE_LABEL[p.role] or "", main,
-      PR.ProfsText(p), main == "" and EV.AttendanceText(m.name) or "", m.seen,
+      PR.ProfsText(p), main == "" and EV.AttendanceText(m.name) or "", TLN.Attunements.ShortText(m.name) or (fmt == "sheet" and "Unknown" or ""),
+      m.seen,
     }
   end
-  return EX.Table(fmt, { "Name", "Rank", "Level", "Class", "Role", "Alt of", "Professions", "Attendance", "Last seen" }, rows)
+  return EX.Table(fmt, { "Name", "Rank", "Level", "Class", "Role", "Alt of", "Professions", "Attendance", "Attuned",
+    "Last seen" }, rows)
 end
 
 -- Each main's attendance over the last `days` days, alts included; best first.

@@ -239,15 +239,15 @@
           <div class="view" id="polls-form">
             <div class="abs tech" style="left:0;top:0;font-size:16px">Start a poll</div>
             <div class="lbl" style="left:0;top:34px">Question</div>
-            <input class="inp" id="pfQuestion" style="left:0;top:50px;width:658px" placeholder="e.g. Which night suits you for Blackwing Lair?" maxlength="120">
+            <input class="inp" id="pofQuestion" style="left:0;top:50px;width:658px" placeholder="e.g. Which night suits you for Blackwing Lair?" maxlength="120">
             <div class="lbl" style="left:0;top:88px">Answers (2 to 6; leave the rest blank)</div>
-            <div id="pfOptions"></div>
+            <div id="pofOptions"></div>
             <div class="lbl" style="left:0;top:206px">Closes in</div>
-            <button class="btn" id="pfDays" style="left:0;top:222px;width:120px"></button>
+            <button class="btn" id="pofDays" style="left:0;top:222px;width:120px"></button>
             <div class="abs muted" style="left:0;top:262px;width:658px">Everyone sees how many votes each answer has, not who voted. Votes are shared with the guild like sign-ups, so they aren't secret. You can't change the answers once the poll starts.</div>
-            <button class="btn primary" id="pfSave" style="left:0;bottom:0;width:100px">Start poll</button>
-            <button class="btn" id="pfCancel" style="left:108px;bottom:0;width:80px">Cancel</button>
-            <div class="abs" id="pfError" style="left:200px;bottom:6px"></div>
+            <button class="btn primary" id="pofSave" style="left:0;bottom:0;width:100px">Start poll</button>
+            <button class="btn" id="pofCancel" style="left:108px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="pofError" style="left:200px;bottom:6px"></div>
           </div>
         </div>
 
@@ -313,6 +313,8 @@
             <input class="inp" id="efDps" style="left:250px;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:302px;top:162px">DPS</div>
             <div class="lbl" style="left:390px;top:142px">Sign-ups close</div>
             <button class="btn" id="efCloses" style="left:390px;top:158px;width:130px"></button>
+            <div class="lbl" style="left:530px;top:142px">Needs attunement</div>
+            <button class="btn" id="efAttune" style="left:530px;top:158px;width:128px"></button>
             <div class="lbl" style="left:0;top:196px">Details</div>
             <textarea class="inp" id="efDesc" style="left:0;top:212px;width:658px;height:200px" placeholder="What to bring, where to meet, anything else" maxlength="500"></textarea>
             <button class="btn primary" id="efSave" style="left:0;bottom:0;width:120px">Create event</button>
@@ -370,12 +372,39 @@
         <!-- ROSTER -->
         <div class="tab" id="tab-roster">
           <div class="view" id="roster-main">
-            <input class="inp" id="rSearch" style="left:0;top:0;width:200px" placeholder="Search name, class, profession" maxlength="40">
-            <button class="btn" id="rRole" style="left:208px;top:0;width:110px"></button>
-            <div class="tog" id="rOnline" style="left:330px;top:4px"><div class="box"><i></i></div>Online only</div>
-            <button class="btn" id="rExport" style="right:128px;top:0;width:70px">Export</button>
+            <input class="inp" id="rSearch" style="left:0;top:0;width:170px" placeholder="Search name, class, profession" maxlength="40">
+            <button class="btn" id="rRole" style="left:178px;top:0;width:100px"></button>
+            <button class="btn" id="rAtt" style="left:286px;top:0;width:124px"></button>
+            <div class="tog" id="rOnline" style="left:422px;top:4px"><div class="box"><i></i></div>Online only</div>
             <button class="btn primary" id="rMine" style="right:0;top:0;width:120px">Edit my profile</button>
             <div class="plist" id="rosterList" style="top:38px"></div>
+            <button class="btn" id="rExport" style="right:108px;bottom:0;width:70px">Export</button>
+            <button class="btn" id="rAttune" style="right:0;bottom:0;width:100px">Attunements</button>
+          </div>
+          <div class="view" id="roster-attune">
+            <div class="abs muted" style="left:0;top:0;width:658px">Each member's addon checks their own character for a completed quest, an item in their bags or bank, or an achievement. Any one is enough. Click a raid to change what's checked.</div>
+            <div class="plist" id="atList" style="top:44px;height:356px;bottom:auto"></div>
+            <button class="btn" id="atBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn" id="atRestore" style="right:108px;bottom:0;width:180px">Bring back built-in raids</button>
+            <button class="btn primary" id="atAdd" style="right:0;bottom:0;width:100px">Add a raid</button>
+          </div>
+          <div class="view" id="roster-attuneForm">
+            <div class="abs tech" id="afHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Raid</div>
+            <input class="inp" id="afName" style="left:0;top:50px;width:300px" placeholder="e.g. Blackwing Lair" maxlength="40">
+            <div class="lbl" style="left:316px;top:34px">Short name</div>
+            <input class="inp" id="afShort" style="left:316px;top:50px;width:90px" placeholder="e.g. BWL" maxlength="8">
+            <div class="lbl" style="left:0;top:88px">Quests: any one completed counts (ids, separated by commas)</div>
+            <input class="inp" id="afQuests" style="left:0;top:104px;width:658px" placeholder="e.g. 7761" maxlength="200">
+            <div class="lbl" style="left:0;top:142px">Items: holding any one counts, bank included</div>
+            <input class="inp" id="afItems" style="left:0;top:158px;width:400px" placeholder="e.g. 16309" maxlength="120">
+            <div class="lbl" style="left:416px;top:142px">Achievement</div>
+            <input class="inp" id="afAch" style="left:416px;top:158px;width:120px" placeholder="id" maxlength="10">
+            <div class="abs muted" style="left:0;top:198px;width:658px">Click in a box, then shift-click a quest in your quest log, an item or an achievement to add its id. Type <span class="tech">/tln attune quests</span> to list the ids of the quests in your log, and <span class="tech">/tln attune</span> to see which check passes for you.</div>
+            <button class="btn primary" id="afSave" style="left:0;bottom:0;width:100px">Save</button>
+            <button class="btn" id="afCancel" style="left:108px;bottom:0;width:80px">Cancel</button>
+            <button class="btn" id="afRemove" style="right:0;bottom:0;width:80px">Remove</button>
+            <div class="abs" id="afError" style="left:200px;bottom:6px"></div>
           </div>
           <div class="view" id="roster-detail">
             <div class="abs" id="pName" style="left:0;top:0;font-size:20px"></div>
@@ -646,7 +675,7 @@
       <div class="grid">
         <button class="wide" id="simAnnounce">An officer posts an announcement</button>
         <button class="wide" id="simOnline">A guildie comes online</button>
-        <button class="wide" id="simVote">A guildie votes in a poll</button>
+        <button class="wide" id="simPollVote">A guildie votes in a poll</button>
       </div>
     </section>
     <section>
@@ -804,6 +833,10 @@ function seed() {
     prof("Hardyheals", "Hardyy", "healer", "Holy", "", "", [["Herbalism", 200], ["Alchemy", 190]], 9),
     prof("Emmabank", "Emmaham", "", "", "", "Bank alt.", [], 30),
   ].forEach(p => profiles[p.owner] = p);
+  // Attunements each member's addon found on their character (Emmabank's copy hasn't checked yet).
+  Object.entries({ hardyy: "std-bwl,std-mc,std-ony", trafalgar: "std-bwl,std-mc,std-ony", collingwud: "std-mc,std-ony", emmaham: "std-mc",
+    victorybell: "std-bwl,std-mc,std-ony", duckworth: "std-mc,std-ony", pellew: "", nelsonsalt: "", hardyheals: "std-mc" })
+    .forEach(([k, att]) => { if (profiles[k]) profiles[k].att = att; });
 
   const at = (days, hour, min = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, min, 0, 0); return Math.floor(d / 1000); };
   const events = {}, signups = {};
@@ -814,10 +847,10 @@ function seed() {
     status, role, note, start: events[eventId].start, updated: NOW - 3600, updatedBy: name };
   ev("e1", "Molten Core", "raid", at(1, 20), 180, { tank: 2, healer: 5, dps: 18 },
     "Bring fire resistance gear and potions. Meet at the Blackrock Mountain stone at 7:45pm.", "Hardyy");
-  events.e1.closes = 120; events.e1.bench = [];
+  events.e1.closes = 120; events.e1.bench = []; events.e1.attune = "std-mc";
   // A weekly raid: its dates are made by officers' clients (evTopUp) when the demo starts.
   const series = { s1: { title: "Onyxia's Lair", kind: "raid", first: at(2, 19), every: 7, duration: 90, need: { tank: 1, healer: 8, dps: 30 },
-    desc: "Our weekly Onyxia. Bring fire resistance and stay out of the whelp eggs.", closes: 1440, ended: false, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" } };
+    desc: "Our weekly Onyxia. Bring fire resistance and stay out of the whelp eggs.", closes: 1440, attune: "std-ony", ended: false, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" } };
   su("e1", "Hardyy", "accept", "tank"); su("e1", "Emmaham", "accept", "tank"); su("e1", "Collingwud", "accept", "healer");
   su("e1", "Victorybell", "accept", "dps"); su("e1", "Pellew", "accept", "dps", "might be 10 mins late");
   su("e1", "Duckworth", "tentative", "dps"); su("e1", "Codrington", "decline", "dps", "work trip");
@@ -924,7 +957,7 @@ function seed() {
     au(2, "Duckworth", "signups", "added", "Duckworth for Onyxia's Lair (Coming)")];
 
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, keystones, loot, groups, recipes, requests, recruits, votes,
-    polls, pollvotes, audit, pendingLoot: [], seen: { a1: true, a3: true },
+    polls, pollvotes, audit, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true },
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1, theme: "nelson", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck" },
@@ -943,7 +976,7 @@ const save = () => localStorage.setItem("tln-demo-v8", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {}; db.keystones = db.keystones || {};
-db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audit || []; // settings added after the seed's shape was last bumped
+db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audit || []; db.attunements = db.attunements || {}; // settings added after the seed's shape was last bumped
 
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
@@ -1081,6 +1114,46 @@ const PR = {
   profsText: p => p && p.profs && p.profs.length ? p.profs.map(x => x.s ? `${x.n} ${x.s}` : x.n).join(", ") : "",
 };
 
+// ============ Attunements logic (mirrors Modules/Attunements.lua) ============
+// Each member's addon checks its own character and shares the result on its profile (p.att).
+// The demo can't look at a character, so your own status is your profile's.
+const AT_DEFAULTS = [
+  { id: "std-mc", name: "Molten Core", short: "MC", quests: "7848", items: "", achievement: 0, order: 10 },
+  { id: "std-ony", name: "Onyxia's Lair", short: "Ony", quests: "6502,6602", items: "16309", achievement: 0, order: 20 },
+  { id: "std-bwl", name: "Blackwing Lair", short: "BWL", quests: "7761", items: "", achievement: 0, order: 30 },
+  { id: "std-naxx", name: "Naxxramas", short: "Naxx", quests: "9121,9122,9123", items: "", achievement: 0, order: 40 },
+];
+const AT = {
+  list() {
+    const all = db.attunements;
+    return AT_DEFAULTS.filter(d => !all[d.id]).concat(Object.values(all).filter(r => !r.deleted))
+      .sort((a, b) => a.order - b.order || (a.name < b.name ? -1 : 1));
+  },
+  get(id) { if (!id) return null; const r = db.attunements[id]; if (r) return r.deleted ? null : r; return AT_DEFAULTS.find(d => d.id === id) || null; },
+  hidden: () => AT_DEFAULTS.filter(d => db.attunements[d.id] && db.attunements[d.id].deleted),
+  idList(v, max) { return [...new Set((String(v || "").match(/\d+/g) || []).map(Number).filter(n => n > 0))].slice(0, max).join(","); },
+  ids: csv => (String(csv || "").match(/\d+/g) || []).map(Number),
+  checksText: a => [...AT.ids(a.quests).map(i => "quest " + i), ...AT.ids(a.items).map(i => "item " + i), ...(a.achievement ? ["achievement " + a.achievement] : [])].join(", or "),
+  status(name, id) { const p = PR.get(name); if (!p || p.att == null) return null; return p.att.split(",").includes(id); },
+  shortText(name) { const p = PR.get(name); if (!p || p.att == null) return null; return AT.list().filter(a => AT.status(name, a.id)).map(a => a.short).join(", "); },
+  shortOf: (short, name) => (short || "").trim().slice(0, 8) || name.replace(/'/g, "").split(/\W+/).filter(Boolean).map(w => w[0].toUpperCase()).join("").slice(0, 4),
+  save(id, f) {
+    if (!amOfficer()) return [null, "Only officers can change attunements."];
+    const name = f.name.trim().slice(0, 40);
+    if (!name) return [null, "Give the raid's name."];
+    const quests = AT.idList(f.quests, 20), items = AT.idList(f.items, 10), achievement = Math.max(0, parseInt(f.achievement) || 0);
+    if (!quests && !items && !achievement) return [null, "Add a quest, an item or an achievement to check."];
+    const ex = AT.get(id);
+    id = id || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
+    const order = ex ? ex.order : Math.max(0, ...AT.list().map(a => a.order)) + 10;
+    const r = db.attunements[id] = { ...(db.attunements[id] || {}), id, name, short: AT.shortOf(f.short, name), quests, items, achievement, order };
+    delete r.deleted; touch(r);
+    return [r];
+  },
+  remove(id) { const a = AT.get(id); if (!a || !officerOnly()) return; const r = db.attunements[id] = { ...a, deleted: true }; touch(r); },
+  restore() { AT.hidden().forEach(d => { const r = db.attunements[d.id]; Object.assign(r, d); delete r.deleted; touch(r); }); },
+};
+
 // ============ Events logic (mirrors Modules/Events.lua) ============
 const KINDS = ["raid", "dungeon", "pvp", "social"], KIND_LABEL = { raid: "Raid", dungeon: "Dungeon", pvp: "PvP", social: "Social" };
 const SU_LABEL = { accept: "Coming", tentative: "Maybe", decline: "Can't come" };
@@ -1135,6 +1208,8 @@ const EV = {
   attendanceText(name) { const [a, t] = EV.attendanceFor(name); return t ? Math.round(a / t * 100) + "%" : ""; },
 };
 let group = []; // other members in my group
+// Needs an attunement, and this character's shared profile says they don't have it (unknown isn't flagged).
+const evNotAttuned = (e, name) => !!(e && e.attune && AT.get(e.attune) && AT.status(name, e.attune) === false);
 function evSignUp(id, status, role) {
   const e = EV.get(id);
   if (!e) return;
@@ -1145,6 +1220,8 @@ function evSignUp(id, status, role) {
   touch(s);
   const closes = EV.closesAt(e);
   if (closes !== null && now() > closes) print(TAG + `Sign-ups for ${esc(e.title)} closed at ${hm(closes)}, so your reply is marked late.`);
+  const a = status !== "decline" && AT.get(e.attune);
+  if (a && AT.status(ME, a.id) === false) print(TAG + `You're not attuned to ${esc(a.name)} yet. Type <span class="c-tech">/tln attune</span> to see what's needed.`);
 }
 function evSetStandby(id, name, on) {
   const e = db.events[id];
@@ -1168,7 +1245,7 @@ function seriesDates(sid, s, from, to) {
   while (start <= to) { if (start >= from) out[sid + ":" + ymd(start)] = start; start = seriesStart(s, ++n); }
   return out;
 }
-const dateFields = (s, start, sid) => ({ title: s.title, kind: s.kind, start, duration: s.duration, desc: s.desc, need: { ...s.need }, closes: s.closes, series: sid });
+const dateFields = (s, start, sid) => ({ title: s.title, kind: s.kind, start, duration: s.duration, desc: s.desc, need: { ...s.need }, closes: s.closes, series: sid, attune: s.attune || "" });
 function evTopUp() {
   if (!amOfficer() || !inGuild()) return 0;
   let made = 0;
@@ -1187,7 +1264,7 @@ function evSaveSeries(sid, f, fromStart) {
   const ex = sid && db.series[sid];
   sid = sid || ("trafalgar-" + now().toString(16) + Math.floor(Math.random() * 999));
   const s = db.series[sid] = { ...(ex || { author: ME }), title: f.title, kind: f.kind, first: f.start, every: f.every || (ex && ex.every) || 7,
-    duration: f.duration, desc: f.desc, need: f.need, closes: f.closes, ended: false };
+    duration: f.duration, desc: f.desc, need: f.need, closes: f.closes, attune: f.attune || "", ended: false };
   touch(s);
   if (ex) {
     const from = Math.min(fromStart || now(), f.start), dates = seriesDates(sid, s, from, now() + 28 * DAY);
@@ -1525,6 +1602,7 @@ const AU_KINDS = {
   loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
   recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
   blacklist: ["blacklist entry", r => r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
+  attunements: ["attunement", r => r.name],
 };
 const AU_ACTION = { added: "Added", changed: "Changed", removed: "Removed" };
 const AU = {
@@ -1609,7 +1687,8 @@ function showTab(k, view, arg) {
   }
   if (k === "polls") { if (view === "detail") poDetail(arg); else if (view === "form") poForm(); else if (tabState.views.polls === "detail") poDetail(tabState.poCurrent); else poView("list"); }
   if (k === "log") logView();
-  if (k === "roster") { if (view === "detail") rosterDetail(arg); else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
+  if (k === "roster") { if (view === "detail") rosterDetail(arg); else if (view === "attune" || tabState.views.roster === "attune" || tabState.views.roster === "attuneForm") attuneView();
+    else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
   if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
   if (k === "settings") renderSettings();
   updateRail();
@@ -1639,6 +1718,7 @@ function refresh() {
   if (t === "polls" && v === "detail") poDetail(tabState.poCurrent);
   if (t === "log") logView();
   if (t === "roster" && v === "main") rosterView("main");
+  if (t === "roster" && v === "attune") attuneView();
   if (t === "roster" && v === "detail") rosterDetail(tabState.rCurrent);
   if (t === "blacklist" && v === "list") blView("list");
   if (t === "blacklist" && v === "detail") blDetail(tabState.blCurrent);
@@ -1781,11 +1861,13 @@ function evDetail(id) {
   const series = e.series && db.series[e.series] && !db.series[e.series].deleted ? db.series[e.series] : null, closes = EV.closesAt(e);
   $("evMeta").textContent = `${fmtLong(e.start)} to ${hm(EV.ends(e))}  ·  ${KIND_LABEL[e.kind]}`
     + (series && !series.ended ? `  ·  Repeats ${REPEAT_LABEL[series.every].toLowerCase()}` : "")
-    + (closes !== null ? `  ·  Sign-ups close ${DS[new Date(closes * 1000).getDay()]} ${hm(closes)}` : "") + `  ·  Posted by ${e.author}`;
+    + (closes !== null ? `  ·  Sign-ups close ${DS[new Date(closes * 1000).getDay()]} ${hm(closes)}` : "")
+    + (AT.get(e.attune) ? `  ·  Needs ${AT.get(e.attune).short}` : "") + `  ·  Posted by ${e.author}`;
   $("evDesc").innerHTML = e.desc ? esc(e.desc) : '<span class="muted">No description.</span>';
   const s = EV.summary(id);
   const names = l => l.length ? l.map(x => esc(x.name) + (x.note ? ` <span class="muted">(${esc(x.note)})</span>` : "")
-    + (EV.isLate(e, x) ? ' <span class="muted">(late)</span>' : "")).join(", ") : '<span class="muted">Nobody yet</span>';
+    + (EV.isLate(e, x) ? ' <span class="muted">(late)</span>' : "")
+    + (x.status !== "decline" && evNotAttuned(e, x.name) ? ' <span class="muted">(not attuned)</span>' : "")).join(", ") : '<span class="muted">Nobody yet</span>';
   let html = EV_ROLES.map(r => {
     const l = s.accept.filter(x => x.role === r), need = e.need[r] || 0;
     return `<div style="margin-bottom:6px"><span class="tech">${ROLE_PLURAL[r]}&nbsp; ${need ? `${l.length} of ${need}` : l.length}</span>&nbsp;&nbsp; ${names(l)}</div>`;
@@ -1809,6 +1891,7 @@ let ef = {};
 function evForm(id) {
   const e = id && EV.get(id);
   ef = { id: e ? id : null, kind: e ? e.kind : "raid", duration: e ? e.duration : 180, closes: e && e.closes ? e.closes : 0, every: 0,
+    attune: e && AT.get(e.attune) ? e.attune : "",
     series: e && e.series && db.series[e.series] ? e.series : null, originalStart: e ? e.start : null, apply: "one" };
   document.querySelectorAll(".efRepeat").forEach(x => x.style.display = e ? "none" : "");
   $("efApply").style.display = ef.series ? "" : "none";
@@ -1821,7 +1904,8 @@ function evForm(id) {
   efShow(); setView("events", "form");
   if (!e) $("efTitle").focus();
 }
-function efShow() { $("efEvery").textContent = REPEAT_LABEL[ef.every]; $("efCloses").textContent = CLOSES_LABEL[ef.closes];
+const efAttuneLabel = id => { const a = AT.get(id); return a ? (a.name.length <= 16 ? a.name : a.short) : "Nothing"; };
+function efShow() { $("efEvery").textContent = REPEAT_LABEL[ef.every]; $("efCloses").textContent = CLOSES_LABEL[ef.closes]; $("efAttune").textContent = efAttuneLabel(ef.attune);
   $("efApply").textContent = ef.apply === "later" ? "Change this and later dates" : "Change this date only"; $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efTime").textContent = hm(ef.start); }
 $("eShow").onclick = () => { eShow = eShow === "past" ? "upcoming" : "past"; eventsList.offset = 0; eventsView("list"); };
 $("eCreate").onclick = () => evForm();
@@ -1842,6 +1926,7 @@ $("efKind").onclick = () => { ef.kind = nextIn(KINDS, ef.kind); efShow(); };
 $("efDur").onclick = () => { ef.duration = nextIn(DURATIONS, ef.duration); efShow(); };
 $("efEvery").onclick = () => { ef.every = nextIn(REPEATS, ef.every); efShow(); };
 $("efCloses").onclick = () => { ef.closes = nextIn(CLOSES, ef.closes); efShow(); };
+$("efAttune").onclick = () => { ef.attune = nextIn(["", ...AT.list().map(a => a.id)], ef.attune); efShow(); };
 $("efApply").onclick = () => { ef.apply = ef.apply === "later" ? "one" : "later"; efShow(); };
 $("evStop").onclick = () => { const e = EV.get(tabState.evCurrent);
   if (e && e.series) confirmPopup(`Stop ${esc(e.title)} repeating? Dates that haven't started yet are removed.`, () => { evStopSeries(e.series); evDetail(tabState.evCurrent); }); };
@@ -1874,7 +1959,7 @@ $("efSave").onclick = () => {
   if (!title) { $("efError").textContent = "Give the event a title."; return; }
   if (ef.start < now() - DAY) { $("efError").textContent = "Pick a start time that hasn't passed."; return; }
   const n = id => Math.max(0, Math.min(40, parseInt($(id).value) || 0));
-  const fields = { title, kind: ef.kind, start: ef.start, duration: ef.duration, desc: $("efDesc").value.trim(), closes: ef.closes,
+  const fields = { title, kind: ef.kind, start: ef.start, duration: ef.duration, desc: $("efDesc").value.trim(), closes: ef.closes, attune: ef.attune,
     need: { tank: n("efTank"), healer: n("efHealer"), dps: n("efDps") } };
   if (!ef.id && ef.every) { evDetail(evSaveSeries(null, { ...fields, every: ef.every })); return; }
   if (ef.series && ef.apply === "later") { const first = evSaveSeries(ef.series, fields, ef.originalStart); evDetail(EV.get(first) ? first : null); return; }
@@ -2343,25 +2428,25 @@ $("poRows").onclick = ev => {
   const c = ev.target.closest("[data-choice]");
   if (c) $("poError").textContent = PO.vote(tabState.poCurrent, +c.dataset.choice) || "";
 };
-let pfDays = 3;
-$("pfOptions").innerHTML = [0, 1, 2, 3, 4, 5].map(i =>
+let pofDays = 3;
+$("pofOptions").innerHTML = [0, 1, 2, 3, 4, 5].map(i =>
   `<input class="inp" style="left:${i % 2 * 337}px;top:${104 + Math.floor(i / 2) * 32}px;width:321px" placeholder="Answer ${i + 1}" maxlength="40">`).join("");
 function poForm() {
   if (!amOfficer()) return;
-  $("pfQuestion").value = ""; [...$("pfOptions").children].forEach(el => el.value = "");
-  pfDays = 3; $("pfDays").textContent = PO_LENGTH_LABEL[pfDays]; $("pfError").textContent = "";
-  setView("polls", "form"); $("pfQuestion").focus();
+  $("pofQuestion").value = ""; [...$("pofOptions").children].forEach(el => el.value = "");
+  pofDays = 3; $("pofDays").textContent = PO_LENGTH_LABEL[pofDays]; $("pofError").textContent = "";
+  setView("polls", "form"); $("pofQuestion").focus();
 }
 $("poNew").onclick = () => poForm();
 $("poBack").onclick = () => poView("list");
 $("poExport").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) copyBox("Poll: " + p.question, f => exPoll(f, p.id)); };
 $("poClose").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) confirmPopup(`Close "${esc(p.question)}" now? Nobody can vote after that.`, () => PO.close(p.id)); };
 $("poRemove").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) confirmPopup("Remove this poll and its votes for everyone?", () => { PO.remove(p.id); poView("list"); }); };
-$("pfDays").onclick = () => { pfDays = nextIn(PO_LENGTHS, pfDays); $("pfDays").textContent = PO_LENGTH_LABEL[pfDays]; };
-$("pfCancel").onclick = () => poView("list");
-$("pfSave").onclick = () => {
-  const [p, err] = PO.save({ question: $("pfQuestion").value, options: [...$("pfOptions").children].map(el => el.value), days: pfDays });
-  if (!p) { $("pfError").textContent = err; return; }
+$("pofDays").onclick = () => { pofDays = nextIn(PO_LENGTHS, pofDays); $("pofDays").textContent = PO_LENGTH_LABEL[pofDays]; };
+$("pofCancel").onclick = () => poView("list");
+$("pofSave").onclick = () => {
+  const [p, err] = PO.save({ question: $("pofQuestion").value, options: [...$("pofOptions").children].map(el => el.value), days: pofDays });
+  if (!p) { $("pofError").textContent = err; return; }
   poDetail(p.id);
 };
 
@@ -2380,14 +2465,17 @@ $("logExport").onclick = () => { const s = $("logSearch").value.trim(); copyBox(
 
 // ============ ROSTER ============
 const ROLE_FILTERS = ["all", "tank", "healer", "dps"], ROLE_FILTER_LABEL = { all: "All roles", tank: "Tanks", healer: "Healers", dps: "DPS" };
-let rRole = "all";
+let rRole = "all", rAtt = "any";
 const rosterList = pagedList($("rosterList"), { rows: 15,
-  columns: [["Name", 8, 122], ["Rank", 134, 90, true], ["Level and class", 228, 104, true], ["Role", 336, 58], ["Professions", 398, 122, true], ["Attends", 524, 50], ["Last seen", 578, 76, true]],
+  columns: [["Name", 8, 110], ["Rank", 122, 78, true], ["Level and class", 204, 94, true], ["Role", 302, 44], ["Professions", 350, 100, true],
+    ["Attuned", 454, 88], ["Attends", 546, 46], ["Last seen", 596, 60, true]],
   onClick: it => rosterDetail(it.m.key), onScroll: () => rosterView("main") });
 function rosterView(v) {
   setView("roster", v);
   if (v !== "main") return;
   $("rRole").textContent = ROLE_FILTER_LABEL[rRole];
+  if (rAtt !== "any" && !AT.get(rAtt)) rAtt = "any";
+  $("rAtt").textContent = rAtt === "any" ? "Any attunement" : "Not attuned: " + AT.get(rAtt).short;
   const q = $("rSearch").value.toLowerCase(), onlineOnly = $("rOnline").classList.contains("on");
   const byKey = Object.fromEntries(db.roster.map(m => [m.key, m]));
   const groups = {}, order = [];
@@ -2402,6 +2490,7 @@ function rosterView(v) {
     const p = PR.get(m.name);
     if (onlineOnly && !m.online) return false;
     if (rRole !== "all" && !(p && p.role === rRole)) return false;
+    if (rAtt !== "any" && AT.status(m.name, rAtt) === true) return false; // shows no and unknown
     if (!q) return true;
     const has = s => s && s.toLowerCase().includes(q);
     return has(m.name) || has(m.cls) || has(m.rank) || has(m.zone) || (p && (has(p.spec) || has(p.main) || has(PR.profsText(p))));
@@ -2416,8 +2505,10 @@ function rosterView(v) {
     c[0].innerHTML = it.alt ? `&nbsp;&nbsp;&nbsp;<span class="muted">${esc(m.name)}</span>` : esc(m.name);
     c[1].textContent = m.rank; c[2].textContent = `${m.level} ${m.cls}`;
     c[3].textContent = p && p.role ? ROLE_LABEL[p.role] : ""; c[4].textContent = PR.profsText(p);
-    c[5].textContent = it.alt ? "" : EV.attendanceText(m.name);
-    c[6].textContent = m.seen; if (m.online) c[6].style.color = "var(--tech)";
+    const att = AT.shortText(m.name);
+    c[5].innerHTML = att === null ? '<span class="muted">Unknown</span>' : esc(att);
+    c[6].textContent = it.alt ? "" : EV.attendanceText(m.name);
+    c[7].textContent = m.seen; if (m.online) c[7].style.color = "var(--tech)";
   });
   rosterList.empty.textContent = "Nobody matches.";
   rosterList.footer.textContent = `${db.roster.length} members  ·  ${db.roster.filter(m => m.online).length} online` + rosterList.pageText();
@@ -2437,6 +2528,9 @@ function rosterDetail(k) {
     if (!p.main && alts.length) html += field("Alts", alts.join(", "));
     html += field("Available", p.availability) + field("Professions", PR.profsText(p)) + field("About", p.about);
   }
+  const atts = AT.list().map(a => { const st = AT.status(m ? m.name : p.name, a.id);
+    return `${esc(a.name)}: ${st === true ? '<span class="tech">yes</span>' : st === false ? "no" : '<span class="muted">unknown</span>'}`; });
+  if (atts.length) html += `<div style="margin-bottom:12px"><span class="tech">Attunements</span>&nbsp; ${atts.join("&nbsp;&nbsp;&nbsp;")}</div>`;
   const [att, tot] = EV.attendanceFor(m ? m.name : p.name);
   if (tot) html += field("Attendance", `${att} of ${tot} events in the last 60 days (${Math.round(att / tot * 100)}%), alts included`);
   const loot = LOOT.forPlayer(m ? m.name : p.name);
@@ -2461,6 +2555,42 @@ function rosterForm() {
 }
 $("rSearch").oninput = () => { rosterList.offset = 0; rosterView("main"); };
 $("rRole").onclick = () => { rRole = nextIn(ROLE_FILTERS, rRole); rosterList.offset = 0; rosterView("main"); };
+$("rAtt").onclick = () => { rAtt = nextIn(["any", ...AT.list().map(a => a.id)], rAtt); rosterList.offset = 0; rosterView("main"); };
+const atList = pagedList($("atList"), { rows: 12, columns: [["Raid", 8, 170], ["Short", 182, 56], ["What's checked", 242, 340, true], ["You", 586, 70]],
+  onClick: a => { if (amOfficer()) attuneForm(a.id); }, onScroll: () => attuneView() });
+function attuneView() {
+  const list = AT.list();
+  atList.setItems(list, (c, a) => { c[0].textContent = a.name; c[1].textContent = a.short; c[2].textContent = AT.checksText(a);
+    c[3].innerHTML = AT.status(ME, a.id) ? '<span class="tech">Attuned</span>' : "Not yet"; });
+  atList.empty.textContent = "No raids are checked. Officers can add one.";
+  atList.footer.textContent = amOfficer() ? "Click a raid to change it." : "Only officers can change these.";
+  $("atAdd").style.display = amOfficer() ? "" : "none";
+  $("atRestore").style.display = amOfficer() && AT.hidden().length ? "" : "none";
+  setView("roster", "attune");
+}
+let afEditing = null;
+function attuneForm(id) {
+  if (!amOfficer()) return;
+  const a = id && AT.get(id);
+  afEditing = a ? a.id : null;
+  $("afHeading").textContent = a ? "Change " + a.name : "Add a raid";
+  $("afName").value = a ? a.name : ""; $("afShort").value = a ? a.short : ""; $("afQuests").value = a ? a.quests : "";
+  $("afItems").value = a ? a.items : ""; $("afAch").value = a && a.achievement ? a.achievement : "";
+  $("afRemove").style.display = a ? "" : "none"; $("afError").textContent = "";
+  setView("roster", "attuneForm");
+  if (!a) $("afName").focus();
+}
+$("rAttune").onclick = () => attuneView();
+$("atBack").onclick = () => rosterView("main");
+$("atAdd").onclick = () => attuneForm();
+$("atRestore").onclick = () => AT.restore();
+$("afCancel").onclick = () => attuneView();
+$("afSave").onclick = () => {
+  const [r, err] = AT.save(afEditing, { name: $("afName").value, short: $("afShort").value, quests: $("afQuests").value, items: $("afItems").value, achievement: $("afAch").value });
+  if (!r) { $("afError").textContent = err; return; }
+  attuneView();
+};
+$("afRemove").onclick = () => { const a = AT.get(afEditing); if (a) confirmPopup(`Stop checking ${esc(a.name)} for everyone?`, () => { AT.remove(a.id); attuneView(); }); };
 makeToggle($("rOnline"), () => { rosterList.offset = 0; rosterView("main"); });
 $("rMine").onclick = $("pEdit").onclick = rosterForm;
 $("pBack").onclick = () => rosterView("main");
@@ -2587,9 +2717,11 @@ function exTable(fmt, header, rows) {
 function exRoster(fmt) {
   const rows = [...db.roster].sort((a, b) => a.key < b.key ? -1 : 1).map(m => {
     const p = PR.get(m.name), main = p && p.main ? pretty(p.main) : "";
-    return [m.name, m.rank, m.level, m.cls, p && p.role ? ROLE_LABEL[p.role] : "", main, PR.profsText(p), main ? "" : EV.attendanceText(m.name), m.seen];
+    const att = AT.shortText(m.name);
+    return [m.name, m.rank, m.level, m.cls, p && p.role ? ROLE_LABEL[p.role] : "", main, PR.profsText(p), main ? "" : EV.attendanceText(m.name),
+      att === null ? (fmt === "sheet" ? "Unknown" : "") : att, m.seen];
   });
-  return exTable(fmt, ["Name", "Rank", "Level", "Class", "Role", "Alt of", "Professions", "Attendance", "Last seen"], rows);
+  return exTable(fmt, ["Name", "Rank", "Level", "Class", "Role", "Alt of", "Professions", "Attendance", "Attuned", "Last seen"], rows);
 }
 function exAttendance(fmt) {
   const people = db.roster.filter(m => PR.mainKey(m.name) === m.key).map(m => { const [a, t] = EV.attendanceFor(m.name); return { name: m.name, a, t }; });
@@ -2618,7 +2750,7 @@ function exEvent(fmt, id) {
   return `${e.title}, ${fmtWhen(e.start)}\n` + exTable(fmt, ["Name", "Reply", "Role", "Flags", "Note", "Attended"], rows);
 }
 // Short notes on a sign-up for the line-up and exports (mirrors EV.LineUpFlags).
-function evFlags(e, su) { return [EV.onStandby(e, su.name) && "Standby", EV.isLate(e, su) && "Late"].filter(Boolean).join(", "); }
+function evFlags(e, su) { return [EV.onStandby(e, su.name) && "Standby", EV.isLate(e, su) && "Late", su.status !== "decline" && evNotAttuned(e, su.name) && "Not attuned"].filter(Boolean).join(", "); }
 function copyBox(title, build) {
   if (!inGuild()) { print(TAG + NOT_MEMBER); return; }
   if (!tln.classList.contains("open")) showTab(tabState.current); // in game it's its own window
@@ -2926,7 +3058,7 @@ $("simAnnounce").onclick = () => {
   if (db.settings.loginAnnouncements) print(TAG + `New announcement: <span style="color:#fff">${esc(title)}</span>. Type <span class="c-tech">/tln</span> to read it.`);
   refresh();
 };
-$("simVote").onclick = () => {
+$("simPollVote").onclick = () => {
   let p = PO.list().find(x => PO.isOpen(x));
   if (!p) {
     // No open poll: an officer starts one first.
@@ -3030,6 +3162,15 @@ $("chatInput").addEventListener("keydown", ev => {
     if (!found.length) print(TAG + `Nobody in the guild has shared a recipe matching "${esc(arg)}". Members share recipes by opening their profession window.`);
     found.slice(0, 10).forEach(f => print(TAG + `<span class="c-tech">${esc(f.name)}</span> (${esc(f.prof)}): ${f.crafters.map(esc).join(", ")}`));
     if (found.length > 10) print(TAG + `...and ${found.length - 10} more. Search in the Professions tab to see them all.`);
+  } else if (cmd === "attune" || cmd === "attunements") {
+    if (arg.toLowerCase() === "quests") {
+      print(TAG + "Quests in your log, with their ids:");
+      [[8730, "Nefarius's Corruption"], [7787, "Rise, Thunderfury!"]].forEach(([id, t]) => print(`&nbsp;&nbsp;<span class="c-tech">${id}</span>&nbsp; ${esc(t)}`));
+    } else {
+      print(TAG + "Your attunements on this character:");
+      AT.list().forEach(a => print(`&nbsp;&nbsp;<span class="c-tech">${esc(a.name)}</span>: ` + (AT.status(ME, a.id)
+        ? `yes (quest ${AT.ids(a.quests)[0] || a.achievement})` : `no. Checks ${esc(AT.checksText(a))}.`)));
+    }
   } else if (cmd === "polls" || cmd === "poll") {
     showTab("polls");
   } else if (cmd === "recruit") {
@@ -3073,7 +3214,7 @@ $("chatInput").addEventListener("keydown", ev => {
      ["/tln list", "list everyone currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
      ["/tln loot [name]", "open the loot history, or list what someone has had recently"],
-     ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"], ["/tln polls", "open guild polls"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
+     ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"], ["/tln polls", "open guild polls"], ["/tln attune [quests]", "your raid attunements, or the ids of the quests in your log"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
   }
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { ev.preventDefault(); $("chatInput").focus(); } });

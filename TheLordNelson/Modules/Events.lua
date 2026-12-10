@@ -63,7 +63,7 @@ local function SanitizeEvent(r)
     need = { tank = Count(need.tank), healer = Count(need.healer), dps = Count(need.dps) },
     attended = NameList(r.attended), attendanceAt = tonumber(r.attendanceAt), attendanceBy = TLN.Clean(r.attendanceBy, 48),
     bench = NameList(r.bench, 40), closes = EV.CLOSES_LABEL[tonumber(r.closes)] and tonumber(r.closes) or 0,
-    series = TLN.Clean(r.series, 60),
+    series = TLN.Clean(r.series, 60), attune = TLN.Clean(r.attune, 48),
     author = TLN.Clean(r.author, 48),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
@@ -93,7 +93,7 @@ local function SanitizeSeries(r)
     id = r.id, title = title, kind = EV.KIND_LABEL[r.kind] and r.kind or "raid", first = first, every = every,
     duration = math.max(15, math.min(720, tonumber(r.duration) or 180)), desc = TLN.CleanBlock(r.desc, 500),
     need = { tank = Count(need.tank), healer = Count(need.healer), dps = Count(need.dps) },
-    closes = EV.CLOSES_LABEL[tonumber(r.closes)] and tonumber(r.closes) or 0,
+    closes = EV.CLOSES_LABEL[tonumber(r.closes)] and tonumber(r.closes) or 0, attune = TLN.Clean(r.attune, 48),
     ended = r.ended == true, author = TLN.Clean(r.author, 48),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
@@ -165,20 +165,29 @@ function EV.OnStandby(e, name)
   return false
 end
 
--- Short notes on a sign-up for the line-up and exports: "Standby", "Late".
+-- True if the event needs an attunement and this character's shared profile says they don't have it.
+-- (No profile, or one from before attunements were checked, counts as unknown, not "no".)
+function EV.NotAttuned(e, name)
+  local AT = TLN.Attunements
+  if not e or (e.attune or "") == "" or not AT or not AT.Get(e.attune) then return false end
+  return AT.Status(name, e.attune) == false
+end
+
+-- Short notes on a sign-up for the line-up and exports: "Standby", "Late", "Not attuned".
 function EV.LineUpFlags(e, su)
   local flags = {}
   if EV.OnStandby(e, su.name) then flags[#flags + 1] = "Standby" end
   if EV.IsLate(e, su) then flags[#flags + 1] = "Late" end
+  if su.status ~= "decline" and EV.NotAttuned(e, su.name) then flags[#flags + 1] = "Not attuned" end
   return table.concat(flags, ", ")
 end
 
 -- { accept = n, tentative = n, decline = n, roles = { tank = n, … }, byStatus = { accept = {signups} … },
---   standby = {signups}, late = {signups} }. Counts and roles leave out anyone on standby.
+--   standby = {signups}, late = {signups}, notAttuned = {signups} }. Counts and roles leave out anyone on standby.
 function EV.Summary(eventId)
   local e = EV.Get(eventId)
   local s = { accept = 0, tentative = 0, decline = 0, roles = { tank = 0, healer = 0, dps = 0 },
-    byStatus = { accept = {}, tentative = {}, decline = {} }, standby = {}, late = {} }
+    byStatus = { accept = {}, tentative = {}, decline = {} }, standby = {}, late = {}, notAttuned = {} }
   for _, su in ipairs(EV.SignUps(eventId)) do
     if su.status ~= "decline" and EV.OnStandby(e, su.name) then
       table.insert(s.standby, su)
@@ -188,11 +197,13 @@ function EV.Summary(eventId)
       if su.status == "accept" then s.roles[su.role] = s.roles[su.role] + 1 end
     end
     if EV.IsLate(e, su) then table.insert(s.late, su) end
+    if su.status ~= "decline" and EV.NotAttuned(e, su.name) then table.insert(s.notAttuned, su) end
   end
   local function ByName(a, b) return a.owner < b.owner end
   for _, list in pairs(s.byStatus) do table.sort(list, ByName) end
   table.sort(s.standby, ByName)
   table.sort(s.late, ByName)
+  table.sort(s.notAttuned, ByName)
   return s
 end
 
@@ -291,7 +302,8 @@ end
 -- Changes
 ---------------------------------------------------------------------------
 
--- Officers create (id nil) or edit an event. fields: title, kind, start, duration, desc, need, closes.
+-- Officers create (id nil) or edit an event. fields: title, kind, start, duration, desc, need, closes,
+-- attune (an attunement id, or "" for none).
 function EV.Save(id, fields)
   if not TLN.IAmOfficer() then return nil, "Only officers can create events." end
   local title = TLN.Clean(fields.title, 60)
@@ -306,6 +318,7 @@ function EV.Save(id, fields)
   e.need = { tank = Count(fields.need and fields.need.tank), healer = Count(fields.need and fields.need.healer),
     dps = Count(fields.need and fields.need.dps) }
   e.closes = EV.CLOSES_LABEL[tonumber(fields.closes)] and tonumber(fields.closes) or 0
+  e.attune = TLN.Clean(fields.attune, 48)
   e.author = e.author or TLN.Me()
   e.attended = e.attended or {}
   e.bench = e.bench or {}
@@ -373,7 +386,8 @@ end
 
 local function DateFields(s, start, sid)
   return { title = s.title, kind = s.kind, start = start, duration = s.duration, desc = s.desc,
-    need = { tank = s.need.tank, healer = s.need.healer, dps = s.need.dps }, closes = s.closes, series = sid }
+    need = { tank = s.need.tank, healer = s.need.healer, dps = s.need.dps }, closes = s.closes, series = sid,
+    attune = s.attune or "" }
 end
 
 -- Officers: creates the missing upcoming dates of every running series. Returns how many it made.
@@ -411,6 +425,7 @@ function EV.SaveSeries(id, fields, fromStart)
   s.need = { tank = Count(fields.need and fields.need.tank), healer = Count(fields.need and fields.need.healer),
     dps = Count(fields.need and fields.need.dps) }
   s.closes = EV.CLOSES_LABEL[tonumber(fields.closes)] and tonumber(fields.closes) or 0
+  s.attune = TLN.Clean(fields.attune, 48)
   s.ended = false
   s.author = s.author or TLN.Me()
   local sid = existing and id or Store.NewId()
@@ -472,6 +487,11 @@ function EV.SignUp(eventId, status, role, note)
   })
   if r and closes and GetServerTime() > closes then
     TLN.Print("Sign-ups for " .. e.title .. " closed at " .. date("%H:%M", closes) .. ", so your reply is marked late.")
+  end
+  local AT = TLN.Attunements
+  local a = r and r.status ~= "decline" and (e.attune or "") ~= "" and AT and AT.Get(e.attune)
+  if a and not AT.Check(a) then
+    TLN.Print("You're not attuned to " .. a.name .. " yet. Type " .. TLN.TECH .. "/tln attune|r to see what's needed.")
   end
   return r
 end

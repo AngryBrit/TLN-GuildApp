@@ -163,7 +163,8 @@ local function Names(list, e)
   local t = {}
   for _, su in ipairs(list) do
     local late = e and EV.IsLate(e, su) and " |cffb8c4ce(late)|r" or ""
-    t[#t + 1] = su.name .. (su.note ~= "" and (" |cffb8c4ce(" .. su.note .. ")|r") or "") .. late
+    local att = e and su.status ~= "decline" and EV.NotAttuned(e, su.name) and " |cffb8c4ce(not attuned)|r" or ""
+    t[#t + 1] = su.name .. (su.note ~= "" and (" |cffb8c4ce(" .. su.note .. ")|r") or "") .. late .. att
   end
   return #t > 0 and table.concat(t, ", ") or "|cffb8c4ceNobody yet|r"
 end
@@ -177,10 +178,12 @@ function Tab:ShowDetail(id)
   d.state:SetText(e.cancelled and "Cancelled" or (EV.IsNow(e) and "Happening now" or EV.KIND_LABEL[e.kind]))
   local series = EV.Series(e.series)
   local closes = EV.ClosesAt(e)
+  local needs = TLN.Attunements.Get(e.attune)
   d.meta:SetText(date("%A %d %B, %H:%M", e.start) .. " to " .. date("%H:%M", EV.Ends(e))
     .. "  ·  " .. EV.KIND_LABEL[e.kind]
     .. (series and not series.ended and ("  ·  Repeats " .. strlower(EV.REPEAT_LABEL[series.every])) or "")
     .. (closes and ("  ·  Sign-ups close " .. date("%a %H:%M", closes)) or "")
+    .. (needs and ("  ·  Needs " .. needs.short) or "")
     .. "  ·  Posted by " .. (e.author or "?"))
   d.desc:SetText(e.desc ~= "" and e.desc or "|cffb8c4ceNo description.|r")
 
@@ -327,6 +330,11 @@ local function BuildForm(v)
   W.FieldLabel(v, "Sign-ups close", 390, -142)
   f.closes = W.Cycle(v, EV.CLOSES, EV.CLOSES_LABEL, 130)
   f.closes:SetPoint("TOPLEFT", 390, -158)
+  -- Attunement needed: filled in from the attunements in use when the form opens.
+  W.FieldLabel(v, "Needs attunement", 530, -142)
+  f.attuneValues, f.attuneLabels = { "" }, { [""] = "Nothing" }
+  f.attune = W.Cycle(v, f.attuneValues, f.attuneLabels, 128)
+  f.attune:SetPoint("TOPLEFT", 530, -158)
 
   W.FieldLabel(v, "Details", 0, -196)
   f.desc = W.MultiInput(v, 658, 200, "What to bring, where to meet, anything else", 500)
@@ -337,7 +345,7 @@ local function BuildForm(v)
   f.save = W.Button(v, "Create event", 120, function()
     local fields = {
       title = f.title:GetText(), kind = f.kind.value, start = f.start, duration = f.duration.value,
-      desc = f.desc:GetText(), closes = f.closes.value,
+      desc = f.desc:GetText(), closes = f.closes.value, attune = f.attune.value,
       need = { tank = tonumber(f.tank:GetText()), healer = tonumber(f.healer:GetText()), dps = tonumber(f.dps:GetText()) },
     }
     local e, err
@@ -388,6 +396,14 @@ function Tab:OpenForm(id)
   f.dps:SetText(e and e.need.dps > 0 and e.need.dps or "")
   f.desc:SetText(e and e.desc or "")
   f.closes:SetValue(e and EV.CLOSES_LABEL[e.closes] and e.closes or 0)
+  wipe(f.attuneValues)
+  f.attuneValues[1] = ""
+  for _, a in ipairs(TLN.Attunements.List()) do
+    f.attuneValues[#f.attuneValues + 1] = a.id
+    f.attuneLabels[a.id] = #a.name <= 16 and a.name or a.short
+  end
+  local needs = e and TLN.Attunements.Get(e.attune)
+  f.attune:SetValue(needs and needs.id or "")
   f.every:SetValue(0)
   f.everyLabel:SetShown(not e)
   f.every:SetShown(not e)

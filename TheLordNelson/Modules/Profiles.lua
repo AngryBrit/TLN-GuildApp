@@ -12,6 +12,21 @@ local COL = "profiles"
 PR.ROLES = { "", "tank", "healer", "dps" }
 PR.ROLE_LABEL = { [""] = "Not set", tank = "Tank", healer = "Healer", dps = "DPS" }
 
+-- Attunements a character has, as a sorted comma list of attunement ids. nil means not checked yet.
+function PR.CleanAtt(v)
+  if type(v) ~= "string" then return nil end
+  local ids, seen = {}, {}
+  for id in v:gmatch("[^,]+") do
+    id = TLN.Clean(id, 48)
+    if id:match("^[%w%-_:]+$") and not seen[id] and #ids < 30 then
+      seen[id] = true
+      ids[#ids + 1] = id
+    end
+  end
+  table.sort(ids)
+  return table.concat(ids, ",")
+end
+
 local function Sanitize(r)
   local owner = TLN.Key(r.owner)
   if not owner or owner ~= r.id then return nil end
@@ -28,7 +43,7 @@ local function Sanitize(r)
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)),
     main = TLN.Pretty(TLN.Clean(r.main, 48)), role = PR.ROLE_LABEL[r.role] and r.role or "",
     spec = TLN.Clean(r.spec, 40), availability = TLN.Clean(r.availability, 80), about = TLN.Clean(r.about, 200),
-    class = TLN.Clean(r.class, 30), level = tonumber(r.level) or 0, profs = profs,
+    class = TLN.Clean(r.class, 30), level = tonumber(r.level) or 0, profs = profs, att = PR.CleanAtt(r.att),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -130,15 +145,17 @@ function PR.SaveMine(fields)
   return Store.Put(COL, me, p)
 end
 
--- Refreshes class, level and professions from the game; only shares it if something changed.
+-- Refreshes class, level, professions and attunements from the game; only shares it if something changed.
 function PR.RefreshFromGame()
   if not IsInGuild() then return end
   local current = PR.Mine()
   local class = TLN.Safe(UnitClass, "player") or ""
   local level = TLN.Safe(UnitLevel, "player") or 0
   local profs = ReadProfessions()
-  if current and current.class == class and current.level == level and Same(current.profs or {}, profs) then return end
-  PR.SaveMine({ class = class, level = level, profs = profs })
+  local att = TLN.Attunements and TLN.Attunements.MineText() or (current and current.att)
+  if current and current.class == class and current.level == level and Same(current.profs or {}, profs)
+    and current.att == att then return end
+  PR.SaveMine({ class = class, level = level, profs = profs, att = att })
 end
 
 local refreshTimer

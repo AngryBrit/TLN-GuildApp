@@ -460,15 +460,19 @@ function W.HideTooltip() GameTooltip:Hide() end
 local linkBoxes = {}
 
 -- While this edit box has focus, shift-clicking an item (bags, chat, loot window) puts its link in it.
-function W.AcceptLinks(box)
-  linkBoxes[box] = true
+-- kinds: which links it takes, e.g. { quest = true, achievement = true } (default: items).
+-- onLink(box, kind, id, link): optional, to do something else with it, such as add the id to a list.
+function W.AcceptLinks(box, kinds, onLink)
+  linkBoxes[box] = { kinds = kinds or { item = true }, onLink = onLink }
 end
 
 local function OnInsertLink(link)
-  if type(link) ~= "string" or not link:find("|Hitem:", 1, true) then return end
-  for box in pairs(linkBoxes) do
-    if box:IsVisible() and box:HasFocus() then
-      box:SetText(link)
+  if type(link) ~= "string" then return end
+  local kind, id = link:match("|H(%a+):(%d+)")
+  if not kind then return end
+  for box, opts in pairs(linkBoxes) do
+    if opts.kinds[kind] and box:IsVisible() and box:HasFocus() then
+      if opts.onLink then opts.onLink(box, kind, tonumber(id), link) else box:SetText(link) end
       if box.onChange then box.onChange(box) end
       return
     end

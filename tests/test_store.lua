@@ -124,3 +124,23 @@ Store.All("announcements").pinnedold = { id = "pinnedold", title = "Rules", pinn
 Store.Prune()
 check(Store.All("announcements").stale == nil, "old announcements are pruned")
 check(Store.All("announcements").pinnedold ~= nil, "pinned announcements are kept")
+
+-- The catch-up request lists every guild collection's latest change in one addon message, which
+-- the game limits to 255 bytes. Check it still fits with every collection at its longest.
+local Store = ns.Store
+local guildCols = 0
+for name, def in pairs(Store.defs) do
+  if def.channel == "GUILD" then
+    guildCols = guildCols + 1
+    Store.All(name).sizecheck = { id = "sizecheck", updated = 9999999999 }
+  end
+end
+RunTimers()
+ClearSent()
+ns.Sync.Request(false)
+RunTimers()
+local q
+for _, m in ipairs(SENT) do if m.msg:sub(1, 1) == "Q" then q = m.msg end end
+check(q and #q <= 255, "the catch-up request fits in one message (" .. (q and #q or 0) .. " bytes, "
+  .. guildCols .. " collections)")
+for name in pairs(Store.defs) do Store.All(name).sizecheck = nil end
