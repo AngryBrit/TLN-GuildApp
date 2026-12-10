@@ -29,8 +29,9 @@ for the store, write rules and sync protocol.
 .\release.ps1 -Version 2.4.0 -CurseForgeOnly   # retry just the CurseForge upload
 ```
 
-The CurseForge upload needs `## X-Curse-Project-ID:` in the TOC and the `CURSEFORGE_API_TOKEN`
-environment variable; without them it's skipped with a warning. Never commit the token.
+The CurseForge upload needs `## X-Curse-Project-ID:` in the TOC and `CURSEFORGE_API_TOKEN`, as an
+environment variable or in `.env` (git-ignored; see `.env.example`). Without them it's skipped with
+a warning. Never commit the token, and never read `.env` out loud.
 
 ## Layout
 

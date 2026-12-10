@@ -4,6 +4,9 @@ node_modules/
 # Build output (build.ps1 writes here)
 dist/
 
+# Secrets: the CurseForge API token (copy .env.example to .env)
+.env
+
 # Local Claude Code settings
 .claude/settings.local.json
 

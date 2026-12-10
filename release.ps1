@@ -20,8 +20,8 @@
       7. Commits, tags vX.Y.Z, pushes, and creates or updates the GitHub release with the zip and
          its .sha256 checksum attached.
       8. Uploads the zip to CurseForge for WoW Forever, with the release notes as its changelog.
-         Needs the CURSEFORGE_API_TOKEN environment variable and "## X-Curse-Project-ID:" in the
-         TOC; without them this step is skipped with a warning.
+         Needs CURSEFORGE_API_TOKEN (an environment variable, or a line in .env) and
+         "## X-Curse-Project-ID:" in the TOC; without them this step is skipped with a warning.
 
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -DryRun
@@ -304,10 +304,24 @@ function Invoke-CheckedNative {
 }
 
 # --- CurseForge -------------------------------------------------------------------------
-# The token comes from the CURSEFORGE_API_TOKEN environment variable and is never printed. The
-# project id comes from the TOC's "## X-Curse-Project-ID:" line.
+# The token comes from the CURSEFORGE_API_TOKEN environment variable, or failing that from .env
+# (which git ignores; see .env.example), and is never printed. The project id comes from the TOC's
+# "## X-Curse-Project-ID:" line.
 
 $CurseApi = "https://wow.curseforge.com/api"
+
+function Get-DotEnvValue {
+    # Reads NAME=value from .env. Blank lines and # comments are skipped, and quotes around the
+    # value are dropped. Returns "" if there's no file or no such line.
+    param([string]$Name)
+    if (-not (Test-Path ".env")) { return "" }
+    foreach ($line in (Read-FileUtf8 ".env") -split "`r?`n") {
+        if ($line -match "^\s*$([regex]::Escape($Name))\s*=\s*(.*?)\s*$") {
+            return ($matches[1] -replace '^"(.*)"$', '$1' -replace "^'(.*)'$", '$1')
+        }
+    }
+    return ""
+}
 
 function Get-CurseProjectId {
     $toc = Read-FileUtf8 "TheLordNelson/TheLordNelson.toc"
@@ -411,9 +425,10 @@ Write-Note "version  $currentVersion -> $targetVersion  (tag $tag)"
 if ($DryRun) { Write-Warn "dry run: nothing will be written, built, committed or published." }
 
 $curseToken = "$env:CURSEFORGE_API_TOKEN".Trim()
+if (-not $curseToken) { $curseToken = (Get-DotEnvValue "CURSEFORGE_API_TOKEN").Trim() }
 $curseProject = Get-CurseProjectId
 $curseMissing = @()
-if (-not $curseToken) { $curseMissing += "the CURSEFORGE_API_TOKEN environment variable" }
+if (-not $curseToken) { $curseMissing += "CURSEFORGE_API_TOKEN (an environment variable or a line in .env)" }
 if (-not $curseProject) { $curseMissing += "'## X-Curse-Project-ID:' in the TOC" }
 
 if ($CurseForgeOnly) {

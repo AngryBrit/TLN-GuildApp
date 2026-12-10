@@ -126,14 +126,18 @@ The release uploads to CurseForge once both of these are in place:
 
 - **The project id** in the TOC, as `## X-Curse-Project-ID: 123456`. It's shown on the project's
   CurseForge page.
-- **An API token** in the `CURSEFORGE_API_TOKEN` environment variable. Create one under API tokens in
-  your CurseForge account, then set it once for your Windows user and open a new terminal:
+- **An API token**, created under API tokens in your CurseForge account. Put it in either place:
+  - **A `.env` file** in the repo folder. Copy [.env.example](../.env.example) to `.env` and fill in
+    `CURSEFORGE_API_TOKEN=`. Git ignores `.env`, and the zip only holds the addon folder, so it isn't
+    published.
+  - **An environment variable** for your Windows user. Then open a new terminal:
 
-  ```powershell
-  [Environment]::SetEnvironmentVariable('CURSEFORGE_API_TOKEN', '<token>', 'User')
-  ```
+    ```powershell
+    [Environment]::SetEnvironmentVariable('CURSEFORGE_API_TOKEN', '<token>', 'User')
+    ```
 
-  Never put the token in the repo. Anyone with it can publish files to the project.
+  If both are set, the environment variable wins. Never commit the token: anyone with it can publish
+  files to the project. If it leaks, delete it on CurseForge and make a new one.
 
 The script asks CurseForge for its WoW Forever game versions and tags the file for the newest. A
 version with a suffix, such as `2.8.0-rc1`, goes up as a beta. `-DryRun` shows the version it picked
