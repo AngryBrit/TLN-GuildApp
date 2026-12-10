@@ -32,6 +32,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 ### Changed
 
 - **On CurseForge.** Install and update the addon with the CurseForge app, for WoW Forever.
+- **The guild's anchor.** The minimap button and the AddOns list now show a blue anchor, the same
+  as the preview, instead of a stock game icon.
 
 ## [2.7.1] - 2026-12-10
 ### Removed

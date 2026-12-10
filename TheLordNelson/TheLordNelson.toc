@@ -5,7 +5,7 @@
 ## Version: 2.7.1
 ## X-Curse-Project-ID: 1865359
 ## SavedVariables: TLN_DB
-## IconTexture: Interface\Icons\Achievement_GuildPerk_EverybodysFriend
+## IconTexture: Interface\AddOns\TheLordNelson\Media\anchor
 ## AddonCompartmentFunc: TheLordNelson_OnCompartmentClick
 ## AddonCompartmentFuncOnEnter: TheLordNelson_OnCompartmentEnter
 ## AddonCompartmentFuncOnLeave: TheLordNelson_OnCompartmentLeave

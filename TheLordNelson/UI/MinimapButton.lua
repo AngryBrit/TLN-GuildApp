@@ -9,7 +9,8 @@ local W = ns.W
 local MB = {}
 ns.MinimapButton = MB
 
-local ICON = "Interface\\Icons\\Achievement_GuildPerk_EverybodysFriend" -- same as the TOC's icon
+-- The guild's anchor, shipped with the addon (drawn by tools/make_icon.py). The TOC's icon is the same.
+local ICON = "Interface\\AddOns\\" .. ADDON .. "\\Media\\anchor"
 local DEFAULT_ANGLE = 200 -- degrees, measured anticlockwise from the right; 200 is lower left
 
 -- Where on the minimap's edge the button sits for an angle in degrees.
@@ -62,9 +63,8 @@ function MB.Build()
   bg:SetPoint("CENTER")
   local icon = b:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(ICON)
-  icon:SetSize(18, 18)
+  icon:SetSize(20, 20)
   icon:SetPoint("CENTER")
-  icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   local border = b:CreateTexture(nil, "OVERLAY")
   border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
   border:SetSize(53, 53)

@@ -125,11 +125,13 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 | `TheLordNelson/Core/` | Start-up, the shared record store and its write rules, the message format, guild sync, slash commands. |
 | `TheLordNelson/Modules/` | One file per feature: blacklist, announcements, profiles, events, loot, group finder, professions, recruitment. |
 | `TheLordNelson/UI/` | Widgets, the main window, and one file per tab. |
+| `TheLordNelson/Media/` | The guild's anchor icon. |
 | `demo/index.html` | The browser demo. |
 | `tests/` | The test runner and the logic tests, run in a Lua VM with WoW API stubs. |
 | `build.ps1` | Packages the addon into `dist\TheLordNelson-<version>.zip`. |
 | `dev.ps1` | Developer shortcuts: demo, test, build, install into the game. |
 | `release.ps1` | Cuts a release. |
+| `tools/make_icon.py` | Draws the anchor icon for the game, the demo and CurseForge. |
 
 ## Develop and test
 
