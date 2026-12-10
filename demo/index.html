@@ -2751,7 +2751,7 @@ function renderSettings() {
     html += `<button class="btn" id="sQuality" style="left:24px;top:${y}px;width:200px">Collect: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 36;
   }
   y = Math.max(y, 408); // below the quiet hours block too
-  html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.7.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
+  html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.7.1.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
   $("sTheme").onclick = () => {

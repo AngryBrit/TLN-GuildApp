@@ -7,7 +7,7 @@ local TLN = {}
 ns.TLN = TLN
 TheLordNelson = TLN
 
-TLN.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "2.7.0"
+TLN.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "2.7.1"
 TLN.GUILD = "The Lord Nelson"
 TLN.DOWNLOAD = "github.com/AngryBrit/TLN-GuildApp/releases"
 TLN.TAG = "|cff32a0b1The Lord Nelson:|r "
