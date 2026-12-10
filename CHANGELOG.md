@@ -29,6 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.7.0] - 2026-12-10
 ### Added
 
 - **Polls.** Officers ask a question with two to six answers; everyone votes and can change their
@@ -121,5 +124,6 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/AngryBrit/TLN-GuildApp/releases/tag/v2.6.0
