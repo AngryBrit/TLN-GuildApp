@@ -100,6 +100,8 @@ In order, it:
 6. Fills [RELEASE_NOTES_TEMPLATE.md](../RELEASE_NOTES_TEMPLATE.md) from the changelog section.
 7. Commits "Release X.Y.Z", tags `vX.Y.Z`, pushes both, and creates the GitHub release with the zip
    and its checksum attached.
+8. Uploads the zip to CurseForge for WoW Forever, with the version's changelog section. This step is
+   skipped, with a warning, until CurseForge is set up (see below).
 
 Useful switches:
 
@@ -109,8 +111,34 @@ Useful switches:
 | `-ReleaseNotesOnly` | Regenerates and republishes the notes for an existing release. |
 | `-NoPush` | Commits and tags locally only. |
 | `-NoGitHub` | Pushes the tag but doesn't create a GitHub release. |
+| `-NoCurseForge` | Doesn't upload to CurseForge. |
+| `-CurseForgeOnly` | Uploads an existing release's zip from `dist\` to CurseForge and does nothing else. Use it if the upload failed after everything else succeeded. |
+| `-CurseGameVersion 1.60.1` | Tags the CurseForge file for this WoW Forever version instead of the newest one. |
 | `-SkipTests` | Skips the tests. Only for emergencies; it's recorded in the notes. |
 | `-AllowDirty` | Releases with uncommitted changes. Avoid. |
+
+### CurseForge
+
+The addon is published on [CurseForge](https://www.curseforge.com/wow) for **WoW Forever** only, since
+it only switches on in the guild. The project page text is in [curseforge.md](curseforge.md).
+
+The release uploads to CurseForge once both of these are in place:
+
+- **The project id** in the TOC, as `## X-Curse-Project-ID: 123456`. It's shown on the project's
+  CurseForge page.
+- **An API token** in the `CURSEFORGE_API_TOKEN` environment variable. Create one under API tokens in
+  your CurseForge account, then set it once for your Windows user and open a new terminal:
+
+  ```powershell
+  [Environment]::SetEnvironmentVariable('CURSEFORGE_API_TOKEN', '<token>', 'User')
+  ```
+
+  Never put the token in the repo. Anyone with it can publish files to the project.
+
+The script asks CurseForge for its WoW Forever game versions and tags the file for the newest. A
+version with a suffix, such as `2.8.0-rc1`, goes up as a beta. `-DryRun` shows the version it picked
+and the changelog it would send, and uploads nothing. CurseForge takes a few minutes to process a
+file before the app offers it.
 
 **Choosing the version.** Follow [semantic versioning](https://semver.org/). The addon's contract is
 its **sync protocol** (the `TLN` prefix, message kinds, collection wire codes and record fields) and

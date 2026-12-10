@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Cuts a release of The Lord Nelson guild addon: checks, version, changelog, zip, tag, GitHub release.
+    Cuts a release of The Lord Nelson guild addon: checks, version, changelog, zip, tag, GitHub release,
+    CurseForge upload.
 
 .DESCRIPTION
     Follows the same release shape as the other C:\dev projects.
@@ -18,6 +19,9 @@
       6. Fills RELEASE_NOTES_TEMPLATE.md from the changelog section.
       7. Commits, tags vX.Y.Z, pushes, and creates or updates the GitHub release with the zip and
          its .sha256 checksum attached.
+      8. Uploads the zip to CurseForge for WoW Forever, with the release notes as its changelog.
+         Needs the CURSEFORGE_API_TOKEN environment variable and "## X-Curse-Project-ID:" in the
+         TOC; without them this step is skipped with a warning.
 
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -DryRun
@@ -30,6 +34,10 @@
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -ReleaseNotesOnly
     Regenerates and republishes the notes for an existing release.
+
+.EXAMPLE
+    .\release.ps1 -Version 2.4.0 -CurseForgeOnly
+    Uploads an existing release's zip from dist\ to CurseForge, for when that step failed.
 #>
 param(
     [string]$Version = "",
@@ -40,6 +48,9 @@ param(
     [switch]$SkipTests,
     [switch]$NoPush,
     [switch]$NoGitHub,
+    [switch]$NoCurseForge,
+    [switch]$CurseForgeOnly,
+    [string]$CurseGameVersion = "",
     [switch]$DryRun
 )
 
@@ -292,6 +303,81 @@ function Invoke-CheckedNative {
     if ($LASTEXITCODE -ne 0) { throw $ErrorMessage }
 }
 
+# --- CurseForge -------------------------------------------------------------------------
+# The token comes from the CURSEFORGE_API_TOKEN environment variable and is never printed. The
+# project id comes from the TOC's "## X-Curse-Project-ID:" line.
+
+$CurseApi = "https://wow.curseforge.com/api"
+
+function Get-CurseProjectId {
+    $toc = Read-FileUtf8 "TheLordNelson/TheLordNelson.toc"
+    if ($toc -match '(?m)^## X-Curse-Project-ID:\s*(\d+)') { return $matches[1] }
+    return ""
+}
+
+function Get-CurseGameVersion {
+    # Finds the WoW Forever game version on CurseForge: the one named -CurseGameVersion if given,
+    # otherwise the newest. Returns an object with id and name.
+    param([string]$Token, [string]$WantName)
+    $headers = @{ "X-Api-Token" = $Token }
+    $types = @(Invoke-RestMethod -Uri "$CurseApi/game/version-types" -Headers $headers -ErrorAction Stop)
+    $forever = @($types | Where-Object { "$($_.name) $($_.slug)" -match 'forever' })
+    if ($forever.Count -ne 1) {
+        throw "Couldn't pick out WoW Forever from CurseForge's game version types ($($types.name -join ', '))."
+    }
+    $versions = @(Invoke-RestMethod -Uri "$CurseApi/game/versions" -Headers $headers -ErrorAction Stop |
+        Where-Object { $_.gameVersionTypeID -eq $forever[0].id })
+    if ($WantName) {
+        $pick = @($versions | Where-Object { $_.name -eq $WantName })
+        if ($pick.Count -eq 0) { throw "CurseForge has no WoW Forever version called $WantName ($($versions.name -join ', '))." }
+        return $pick[0]
+    }
+    if ($versions.Count -eq 0) { throw "CurseForge lists no WoW Forever game versions." }
+    # newest first: by version number where the name parses, then by id
+    return $versions | Sort-Object -Descending -Property @(
+        @{ Expression = { $v = $null; if ([version]::TryParse($_.name, [ref]$v)) { $v } else { [version]"0.0" } } },
+        @{ Expression = { [int]$_.id } }) | Select-Object -First 1
+}
+
+function Publish-CurseForge {
+    # Uploads the zip with this version's CHANGELOG section as its changelog. (The GitHub notes talk
+    # about checksums and assets, which don't apply there.) In a dry run it shows what it would send.
+    # Throws on failure.
+    param([string]$Token, [string]$ProjectId, [string]$TargetVersion, [string]$ChangelogText)
+    $zip = "dist/TheLordNelson-$TargetVersion.zip"
+    if (-not $DryRun -and -not (Test-Path $zip)) { throw "Expected build output not found: $zip" }
+    $gameVersion = Get-CurseGameVersion -Token $Token -WantName $CurseGameVersion
+    Write-Note "Project $ProjectId, game version WoW Forever $($gameVersion.name) (id $($gameVersion.id))."
+
+    $section = (Get-ChangelogVersionSectionLines -Text $ChangelogText -TargetVersion $TargetVersion) -join "`n"
+    $changelog = "## The Lord Nelson $TargetVersion`n`n$($section.Trim())`n`n" +
+        "Full history: https://github.com/$resolvedRepoSlug/blob/main/CHANGELOG.md"
+    $metadata = [ordered]@{
+        changelog     = $changelog
+        changelogType = "markdown"
+        displayName   = "The Lord Nelson $TargetVersion"
+        gameVersions  = @([int]$gameVersion.id)
+        releaseType   = if ($TargetVersion -match '-') { "beta" } else { "release" }
+    }
+    if ($DryRun) {
+        Write-Host "[dry-run] Would upload $zip to CurseForge as '$($metadata.displayName)' ($($metadata.releaseType)), with this changelog:" -ForegroundColor Yellow
+        ($changelog -split "`n") | ForEach-Object { Write-Note $_ }
+        return
+    }
+
+    # The metadata goes through a file so its quotes survive the trip to curl on any PowerShell.
+    $metaPath = Join-Path ([System.IO.Path]::GetTempPath()) "tln_curseforge_$TargetVersion.json"
+    [System.IO.File]::WriteAllText($metaPath, ($metadata | ConvertTo-Json -Compress -Depth 4), [System.Text.UTF8Encoding]::new($false))
+    $ErrorActionPreference = 'Continue'
+    $response = & curl.exe -sS --fail-with-body -H "X-Api-Token: $Token" `
+        -F "metadata=<$metaPath" -F "file=@$zip" "$CurseApi/projects/$ProjectId/upload-file" 2>&1
+    $code = $LASTEXITCODE
+    Remove-Item $metaPath -ErrorAction SilentlyContinue
+    if ($code -ne 0) { throw "CurseForge upload failed: $response" }
+    $fileId = try { ($response | Out-String | ConvertFrom-Json).id } catch { $null }
+    Write-Note "Uploaded to CurseForge$(if ($fileId) { " as file $fileId" }). It shows once CurseForge has processed it."
+}
+
 # --- main ------------------------------------------------------------------------------
 
 Assert-Command -Name git
@@ -320,6 +406,23 @@ Write-Host "$ProductName release" -ForegroundColor Green
 Write-Note "repo     $resolvedRepoSlug (branch $resolvedBranch)"
 Write-Note "version  $currentVersion -> $targetVersion  (tag $tag)"
 if ($DryRun) { Write-Warn "dry run: nothing will be written, built, committed or published." }
+
+$curseToken = "$env:CURSEFORGE_API_TOKEN".Trim()
+$curseProject = Get-CurseProjectId
+$curseMissing = @()
+if (-not $curseToken) { $curseMissing += "the CURSEFORGE_API_TOKEN environment variable" }
+if (-not $curseProject) { $curseMissing += "'## X-Curse-Project-ID:' in the TOC" }
+
+if ($CurseForgeOnly) {
+    # Upload an existing release's zip, nothing else: for when the CurseForge step failed.
+    if ($curseMissing.Count -gt 0) { throw "Can't upload to CurseForge without $($curseMissing -join ' and ')." }
+    if (-not (Invoke-Quiet { git tag --list $tag })) { Write-Warn "There's no $tag tag here. Uploading the zip anyway." }
+    Invoke-Step "Uploading to CurseForge"
+    Publish-CurseForge -Token $curseToken -ProjectId $curseProject -TargetVersion $targetVersion `
+        -ChangelogText (Read-FileUtf8 "CHANGELOG.md")
+    Write-Host ""; Write-Host "CurseForge upload done for $tag." -ForegroundColor Green
+    exit 0
+}
 
 if (-not $AllowDirty -and -not $ReleaseNotesOnly) {
     $dirty = Get-DirtyFiles
@@ -442,6 +545,22 @@ if (-not $NoGitHub) {
     }
 } else {
     Write-Warn "GitHub release skipped. The tag is pushed; attach the files in dist\ to a release by hand if you want one."
+}
+
+if ($NoCurseForge) {
+    Write-Warn "CurseForge upload skipped (-NoCurseForge)."
+} elseif ($curseMissing.Count -gt 0) {
+    Write-Warn "CurseForge upload skipped: it needs $($curseMissing -join ' and '). See docs\building.md."
+} else {
+    Invoke-Step "Uploading to CurseForge"
+    try {
+        Publish-CurseForge -Token $curseToken -ProjectId $curseProject -TargetVersion $targetVersion `
+            -ChangelogText $newChangelogText
+    } catch {
+        Write-Warn "$($_.Exception.Message)"
+        Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -CurseForgeOnly"
+        exit 1
+    }
 }
 
 Write-Host ""

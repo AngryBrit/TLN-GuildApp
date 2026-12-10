@@ -25,8 +25,12 @@ for the store, write rules and sync protocol.
 .\dev.ps1 -Install -AddOnsPath '<game>\Interface\AddOns'   # copy into the game, then /reload
 
 .\release.ps1 -Version 2.4.0 -DryRun   # rehearse a release; writes and publishes nothing
-.\release.ps1 -Version 2.4.0           # cut it for real
+.\release.ps1 -Version 2.4.0           # cut it for real; also uploads to CurseForge
+.\release.ps1 -Version 2.4.0 -CurseForgeOnly   # retry just the CurseForge upload
 ```
+
+The CurseForge upload needs `## X-Curse-Project-ID:` in the TOC and the `CURSEFORGE_API_TOKEN`
+environment variable; without them it's skipped with a warning. Never commit the token.
 
 ## Layout
 
