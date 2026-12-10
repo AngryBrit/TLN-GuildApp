@@ -116,6 +116,20 @@
   .tog .box i { display: none; width: 100%; height: 100%; background: var(--tech); }
   .tog.on .box i { display: block; }
   .valbox { position: absolute; height: 24px; background: var(--dark2); border: 1px solid rgba(50,160,177,.45); text-align: center; line-height: 22px; }
+  /* Dropdown (mirrors W.Dropdown): a field with an arrow; its list opens underneath */
+  .dd { position: absolute; height: 24px; background: var(--dark2); border: 1px solid rgba(50,160,177,.45); color: #fff; font: inherit; font-size: 12px;
+    text-align: left; padding: 0 24px 0 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dd:hover { border-color: var(--tech); }
+  .dd::after { content: ""; position: absolute; right: 9px; top: 9px; border: 5px solid transparent; border-top: 6px solid var(--tech); border-bottom: 0; }
+  .ddlist { position: absolute; z-index: 60; background: var(--dark); border: 1px solid var(--tech); padding: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .ddrows { max-height: 200px; overflow-y: auto; scrollbar-width: none; }
+  .ddrow { height: 20px; line-height: 20px; padding: 0 6px; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ddrow:hover { background: color-mix(in srgb, var(--tech) 30%, transparent); }
+  .ddrow.on { color: var(--tech); background: color-mix(in srgb, var(--tech) 15%, transparent); }
+  .ddmore { font-size: 10px; padding: 3px 6px 0; }
+  #tln.game .dd { background: rgba(0,0,0,.6); border: 1px solid rgba(204,204,204,.45); }
+  #tln.game .dd:hover { border-color: var(--tech); }
+  #tln.game .ddlist { border-color: rgba(204,204,204,.8); }
   .scrolltext { position: absolute; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--tech) transparent; }
 
   .plist { position: absolute; left: 0; right: 0; bottom: 0; }
@@ -2726,23 +2740,24 @@ function quiet() {
 
 // ============ SETTINGS ============
 function renderSettings() {
+  closeDropdown(); // its field is about to be drawn again
   let y = 0, html = "";
   const section = t => { html += `<div class="abs tech" style="left:0;top:${y}px;font-size:13px">${t}</div>`; y += 24; };
   const toggles = list => list.forEach(([k, l]) => { html += `<div class="tog${db.settings[k] ? " on" : ""}" data-k="${k}" style="left:0;top:${y}px"><div class="box"><i></i></div>${esc(l)}</div>`; y += 26; });
   section("General"); toggles(GENERAL_SETTINGS); y += 10;
   html += `<div class="abs tech" style="left:430px;top:0;font-size:13px">Appearance</div>
-    <button class="btn" id="sTheme" style="left:430px;top:24px;width:210px">Theme: ${THEME_LABEL[db.settings.theme] || THEME_LABEL.nelson}</button>
+    <button class="dd" id="sTheme" style="left:430px;top:24px;width:210px">Theme: ${THEME_LABEL[db.settings.theme] || THEME_LABEL.nelson}</button>
     <div class="tog${db.settings.minimap ? " on" : ""}" data-k="minimap" style="left:430px;top:56px"><div class="box"><i></i></div>Show the minimap button</div>
     <div class="abs tech" style="left:430px;top:100px;font-size:13px">Sounds</div>` +
     SOUND_KINDS.map(([, setting, label, def], i) => { const top = 124 + i * 44, v = SOUND_LABEL[db.settings[setting]] ? db.settings[setting] : def;
       return `<div class="abs muted" style="left:430px;top:${top}px;font-size:11px">${label}</div>
-        <button class="btn sSound" data-s="${setting}" style="left:430px;top:${top + 14}px;width:160px">${SOUND_LABEL[v]}</button>
+        <button class="dd sSound" data-s="${setting}" style="left:430px;top:${top + 14}px;width:160px">${SOUND_LABEL[v]}</button>
         <button class="btn sPlay" data-s="${setting}" style="left:594px;top:${top + 14}px;width:46px">Play</button>`; }).join("") +
     `<div class="abs tech" style="left:430px;top:258px;font-size:13px">Quiet hours</div>
     <div class="tog${db.settings.quietHours ? " on" : ""}" data-k="quietHours" style="left:430px;top:282px"><div class="box"><i></i></div>Every day between</div>
-    <button class="btn" id="sQFrom" style="left:454px;top:308px;width:86px">${pad(db.settings.quietFrom)}:00</button>
+    <button class="dd" id="sQFrom" style="left:454px;top:308px;width:86px">${pad(db.settings.quietFrom)}:00</button>
     <div class="abs muted" style="left:546px;top:313px;font-size:11px">and</div>
-    <button class="btn" id="sQTo" style="left:572px;top:308px;width:86px">${pad(db.settings.quietTo)}:00</button>
+    <button class="dd" id="sQTo" style="left:572px;top:308px;width:86px">${pad(db.settings.quietTo)}:00</button>
     <div class="tog${db.settings.quietCombat ? " on" : ""}" data-k="quietCombat" style="left:430px;top:336px"><div class="box"><i></i></div>In combat</div>
     <div class="tog${db.settings.quietInstance ? " on" : ""}" data-k="quietInstance" style="left:430px;top:362px"><div class="box"><i></i></div>In dungeons and raids</div>
     <div class="abs muted" style="left:430px;top:390px;font-size:11px">Chat messages still show.</div>`;
@@ -2755,19 +2770,47 @@ function renderSettings() {
   html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.7.1.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
-  $("sTheme").onclick = () => {
-    db.settings.theme = nextIn(["nelson", "game"], db.settings.theme); save(); applyTheme(db.settings.theme); renderSettings();
-  };
+  $("sTheme").onclick = () => openDropdown($("sTheme"), ["nelson", "game"], THEME_LABEL, db.settings.theme,
+    v => { db.settings.theme = v; save(); applyTheme(v); renderSettings(); });
   $("sBody").querySelectorAll(".sSound").forEach(b => b.onclick = () => {
-    const k = b.dataset.s; db.settings[k] = nextIn(SOUNDS.map(x => x[0]), db.settings[k]); save(); playSound(db.settings[k]); renderSettings();
+    const k = b.dataset.s;
+    openDropdown(b, SOUNDS.map(x => x[0]), SOUND_LABEL, db.settings[k], v => { db.settings[k] = v; save(); playSound(v); renderSettings(); });
   });
   $("sBody").querySelectorAll(".sPlay").forEach(b => b.onclick = () => playSound(db.settings[b.dataset.s]));
   placeMinimapButton();
-  const hours = [...Array(24).keys()];
-  $("sQFrom").onclick = () => { db.settings.quietFrom = nextIn(hours, db.settings.quietFrom); save(); renderSettings(); };
-  $("sQTo").onclick = () => { db.settings.quietTo = nextIn(hours, db.settings.quietTo); save(); renderSettings(); };
+  const hours = [...Array(24).keys()], hourLabel = Object.fromEntries(hours.map(h => [h, pad(h) + ":00"]));
+  $("sQFrom").onclick = () => openDropdown($("sQFrom"), hours, hourLabel, db.settings.quietFrom, v => { db.settings.quietFrom = v; save(); renderSettings(); });
+  $("sQTo").onclick = () => openDropdown($("sQTo"), hours, hourLabel, db.settings.quietTo, v => { db.settings.quietTo = v; save(); renderSettings(); });
   if ($("sQuality")) $("sQuality").onclick = () => { db.settings.lootQuality = nextIn([3, 4, 5], db.settings.lootQuality); save(); renderSettings(); };
 }
+
+// ============ Dropdowns (mirrors W.Dropdown in UI/Widgets.lua) ============
+// One list open at a time. Clicking a row picks it; clicking anywhere else, or Esc, closes it.
+let ddOpen = null;
+function closeDropdown() { if (ddOpen) { ddOpen.remove(); ddOpen = null; } }
+function openDropdown(field, values, labels, current, onPick) {
+  if (ddOpen && ddOpen.owner === field) { closeDropdown(); return; } // clicking the field again closes it
+  closeDropdown();
+  const list = document.createElement("div"), rows = document.createElement("div");
+  list.className = "ddlist"; rows.className = "ddrows";
+  list.style.left = field.offsetLeft + "px"; list.style.top = (field.offsetTop + field.offsetHeight + 2) + "px";
+  list.style.width = Math.max(field.offsetWidth, 120) + "px"; // room for "Scroll for more" list.style.boxSizing = "border-box";
+  values.forEach(v => {
+    const r = document.createElement("div");
+    r.className = "ddrow" + (v === current ? " on" : ""); r.textContent = labels[v] ?? String(v);
+    r.onclick = () => { closeDropdown(); if (v !== current) onPick(v); };
+    rows.appendChild(r);
+  });
+  list.appendChild(rows);
+  if (values.length > 10) { const m = document.createElement("div"); m.className = "ddmore muted"; m.textContent = "Scroll for more"; list.appendChild(m); }
+  list.owner = field;
+  field.offsetParent.appendChild(list); ddOpen = list;
+  const on = rows.querySelector(".on"); // open with the current choice in view
+  if (on) rows.scrollTop = on.offsetTop - rows.offsetTop - rows.clientHeight / 2 + 10;
+}
+document.addEventListener("mousedown", e => { if (ddOpen && !ddOpen.contains(e.target) && e.target !== ddOpen.owner) closeDropdown(); });
+// Esc closes just the list, not the window
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ddOpen) { closeDropdown(); e.stopImmediatePropagation(); } }, true);
 
 // ============ Popups ============
 function confirmPopup(html, onYes) {

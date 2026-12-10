@@ -74,7 +74,7 @@ UI.RegisterTab("settings", {
     a:SetPoint("TOPLEFT", 430, 0)
     a:SetSize(228, 100)
     Section(a, "Appearance", 0)
-    Tab.theme = W.Cycle(a, W.THEMES, W.THEME_LABEL, 210, "Theme: ", function(key) W.SwitchTheme(key) end)
+    Tab.theme = W.Dropdown(a, W.THEMES, W.THEME_LABEL, 210, "Theme: ", function(key) W.SwitchTheme(key) end)
     Tab.theme:SetPoint("TOPLEFT", 0, -24)
     local mm = W.Toggle(a, "Show the minimap button", function(on) ns.MinimapButton.SetShown(on) end)
     mm:SetPoint("TOPLEFT", 0, -56)
@@ -92,7 +92,7 @@ UI.RegisterTab("settings", {
       local l = W.Label(snd, 11, W.MUTED)
       l:SetPoint("TOPLEFT", 0, y)
       l:SetText(kind.label)
-      local c = W.Cycle(snd, choices, TLN.SOUND_LABEL, 160, nil, function(key)
+      local c = W.Dropdown(snd, choices, TLN.SOUND_LABEL, 160, nil, function(key)
         TLN_DB.settings[kind.setting] = key
         TLN.PlaySoundChoice(key)
       end)
@@ -115,12 +115,12 @@ UI.RegisterTab("settings", {
     QuietToggle("quietHours", "Every day between", -24)
     local hours, hourLabel = {}, {}
     for h = 0, 23 do hours[#hours + 1] = h; hourLabel[h] = string.format("%02d:00", h) end
-    Tab.quietFrom = W.Cycle(q, hours, hourLabel, 86, nil, function(h) TLN_DB.settings.quietFrom = h end)
+    Tab.quietFrom = W.Dropdown(q, hours, hourLabel, 86, nil, function(h) TLN_DB.settings.quietFrom = h end)
     Tab.quietFrom:SetPoint("TOPLEFT", 24, -50)
     local to = W.Label(q, 11, W.MUTED)
     to:SetPoint("LEFT", Tab.quietFrom, "RIGHT", 6, 0)
     to:SetText("and")
-    Tab.quietTo = W.Cycle(q, hours, hourLabel, 86, nil, function(h) TLN_DB.settings.quietTo = h end)
+    Tab.quietTo = W.Dropdown(q, hours, hourLabel, 86, nil, function(h) TLN_DB.settings.quietTo = h end)
     Tab.quietTo:SetPoint("LEFT", to, "RIGHT", 6, 0)
     QuietToggle("quietCombat", "In combat", -78)
     QuietToggle("quietInstance", "In dungeons and raids", -104)

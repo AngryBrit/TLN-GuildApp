@@ -176,6 +176,155 @@ function W.Cycle(parent, values, labels, width, prefix, onChange)
   return b
 end
 
+---------------------------------------------------------------------------
+-- Dropdown: a field showing the current choice; clicking it opens a list to pick from. It takes the
+-- same arguments as W.Cycle, so one can replace the other. onChange runs only when the choice changes.
+---------------------------------------------------------------------------
+
+local ARROW = "Interface\\AddOns\\" .. ADDON .. "\\Media\\arrow" -- white, tinted to the theme
+local LIST_ROWS, LIST_ROW_H = 10, 20
+local menu -- the open list: one, shared by every dropdown
+
+local function BuildMenu()
+  local m = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  m.theme = W.theme
+  m:SetFrameStrata("FULLSCREEN_DIALOG")
+  m:SetClampedToScreen(true)
+  m:EnableMouse(true)
+  m:Hide()
+  W.Paint(m, DARK, 0.98, EDGE, 1)
+
+  -- A see-through cover over the rest of the screen, under the list: a click anywhere else closes it.
+  local cover = CreateFrame("Button", nil, m)
+  cover:SetFrameStrata("FULLSCREEN")
+  cover:SetAllPoints(UIParent)
+  cover:RegisterForClicks("AnyUp")
+  cover:SetScript("OnClick", function() m:Hide() end)
+
+  m.rows = {}
+  for i = 1, LIST_ROWS do
+    local r = CreateFrame("Button", nil, m)
+    r:SetHeight(LIST_ROW_H)
+    r:SetPoint("TOPLEFT", 4, -4 - (i - 1) * LIST_ROW_H)
+    r:SetPoint("RIGHT", m, "RIGHT", -4, 0)
+    r.chosen = r:CreateTexture(nil, "BACKGROUND")
+    r.chosen:SetAllPoints()
+    r.chosen:SetColorTexture(TECH[1], TECH[2], TECH[3], 0.15)
+    local hl = r:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(TECH[1], TECH[2], TECH[3], 0.3)
+    r.text = W.Label(r, 12)
+    r.text:SetPoint("LEFT", 6, 0)
+    r.text:SetPoint("RIGHT", -6, 0)
+    r.text:SetWordWrap(false)
+    r:SetScript("OnClick", function(self)
+      local owner, value = m.owner, self.value
+      m:Hide()
+      if owner then owner:Choose(value) end
+    end)
+    m.rows[i] = r
+  end
+  m.more = W.Label(m, 10, W.MUTED)
+  m.more:SetPoint("BOTTOMLEFT", 10, 5)
+  m.more:SetText("Scroll for more")
+
+  function m:Draw()
+    local d = self.owner
+    self.offset = math.max(0, math.min(self.offset, #d.values - LIST_ROWS))
+    for i, r in ipairs(self.rows) do
+      local v = d.values[self.offset + i]
+      r.value = v
+      if v ~= nil then
+        local on = v == d.value
+        local c = on and TECH or WHITE
+        r.text:SetText(d.labels[v] or tostring(v))
+        r.text:SetTextColor(c[1], c[2], c[3])
+        r.chosen:SetShown(on)
+        r:Show()
+      else
+        r:Hide()
+      end
+    end
+  end
+
+  m:EnableMouseWheel(true)
+  m:SetScript("OnMouseWheel", function(self, delta)
+    self.offset = self.offset - delta * 2
+    self:Draw()
+  end)
+  -- Esc closes just the list, not the window under it. The game doesn't let addons hold the
+  -- keyboard like this in combat, so there Esc closes both, as it would anyway.
+  m:SetScript("OnKeyDown", function(self, key)
+    if InCombatLockdown() then return end
+    self:SetPropagateKeyboardInput(key ~= "ESCAPE")
+    if key == "ESCAPE" then self:Hide() end
+  end)
+  -- Close if the dropdown that opened it goes away (its tab or the window closes).
+  m:SetScript("OnUpdate", function(self)
+    if not (self.owner and self.owner:IsVisible()) then self:Hide() end
+  end)
+  m:SetScript("OnHide", function(self) self.owner = nil end)
+  return m
+end
+
+local function OpenMenu(d)
+  -- built in the current theme; a theme change since last time builds it again
+  if menu and menu.theme ~= W.theme then menu:Hide() menu = nil end
+  menu = menu or BuildMenu()
+  menu.owner = d
+  local n = #d.values
+  local rows = math.min(n, LIST_ROWS)
+  menu:SetScale(d:GetEffectiveScale() / UIParent:GetEffectiveScale())
+  menu:SetSize(math.max(d:GetWidth(), 120), rows * LIST_ROW_H + 8 + (n > LIST_ROWS and 16 or 0)) -- room for "Scroll for more"
+  menu.more:SetShown(n > LIST_ROWS)
+  -- open with the current choice in view, in the middle where there's room
+  local at = 1
+  for i, v in ipairs(d.values) do if v == d.value then at = i end end
+  menu.offset = at - math.floor(rows / 2) - 1
+  menu:ClearAllPoints()
+  menu:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -2)
+  menu:Draw()
+  menu:Show()
+  if not InCombatLockdown() then
+    menu:EnableKeyboard(true)
+    menu:SetPropagateKeyboardInput(true)
+  end
+end
+
+function W.Dropdown(parent, values, labels, width, prefix, onChange)
+  local d = CreateFrame("Button", nil, parent, "BackdropTemplate")
+  d:SetSize(width or 160, 24)
+  d.values, d.labels = values, labels
+  d.text = W.Label(d, 12)
+  d.text:SetPoint("LEFT", 8, 0)
+  d.text:SetPoint("RIGHT", -24, 0)
+  d.text:SetWordWrap(false)
+  local arrow = d:CreateTexture(nil, "ARTWORK")
+  arrow:SetTexture(ARROW)
+  arrow:SetSize(10, 10)
+  arrow:SetPoint("RIGHT", -9, 0)
+  arrow:SetVertexColor(TECH[1], TECH[2], TECH[3])
+  local function Draw(hover)
+    W.Paint(d, DARK2, 1, hover and TECH or EDGE, hover and 1 or 0.45)
+  end
+  Draw(false)
+  d:SetScript("OnEnter", function() Draw(true) end)
+  d:SetScript("OnLeave", function() Draw(false) end)
+  -- While the list is open, the cover takes clicks, so clicking the field again closes it.
+  d:SetScript("OnClick", function(self) OpenMenu(self) end)
+  function d:SetValue(v)
+    self.value = v
+    self.text:SetText((prefix or "") .. (self.labels[v] or tostring(v)))
+  end
+  function d:Choose(v)
+    if v == nil or v == self.value then return end
+    self:SetValue(v)
+    if onChange then onChange(v) end
+  end
+  d:SetValue(values[1])
+  return d
+end
+
 function W.Input(parent, width, placeholder, maxLetters)
   local e = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
   e:SetSize(width, 24)

@@ -32,6 +32,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 ### Changed
 
 - **On CurseForge.** Install and update the addon with the CurseForge app, for WoW Forever.
+- **Dropdowns in Settings.** Pick the theme, each alert's sound and the quiet hours from a list,
+  instead of clicking through every choice.
 - **The guild's anchor.** The minimap button and the AddOns list now show the guild's anchor instead
   of a stock game icon.
 
