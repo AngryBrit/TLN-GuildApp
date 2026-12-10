@@ -151,6 +151,16 @@ SOUNDKIT = { RAID_WARNING = 8959, READY_CHECK = 8960, ALARM_CLOCK_WARNING_3 = 12
 PLAYED = {}
 function PlaySound(id, channel) PLAYED[#PLAYED + 1] = id end
 
+-- Mythic+: set KEYSTONE = { map, level } to hold a key. RESET_IN is the time to the weekly reset.
+KEYSTONE, RESET_IN = nil, 3 * 86400
+DUNGEON_NAMES = { [375] = "Mists of Tirna Scithe", [376] = "The Necrotic Wake" }
+C_MythicPlus = {
+  GetOwnedKeystoneChallengeMapID = function() return KEYSTONE and KEYSTONE.map end,
+  GetOwnedKeystoneLevel = function() return KEYSTONE and KEYSTONE.level end,
+}
+C_ChallengeMode = { GetMapUIInfo = function(id) return DUNGEON_NAMES[id] end }
+C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return RESET_IN end }
+
 -- Combat: set IN_COMBAT to pretend to be fighting.
 IN_COMBAT = false
 function InCombatLockdown() return IN_COMBAT end

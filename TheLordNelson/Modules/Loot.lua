@@ -76,7 +76,9 @@ local function Sanitize(r)
 end
 
 Store.Register(COL, { code = "lo", write = "officer", sanitize = Sanitize,
-  expired = function(r, now) return (r.at or r.updated or 0) < now - KEEP_DAYS * DAY end })
+  expired = function(r, now) return (r.at or r.updated or 0) < now - KEEP_DAYS * DAY end,
+  -- an item you get comes off your wishlist
+  onChange = function(_, rec) if TLN.Wishlist then TLN.Wishlist.OnLoot(rec) end end })
 
 ---------------------------------------------------------------------------
 -- Reading
@@ -162,7 +164,9 @@ function Loot.Save(id, fields)
   r.at = tonumber(fields.at) or r.at or GetServerTime()
   r.note = TLN.Clean(fields.note, 100)
   r.author = r.author or TLN.Me()
-  return Store.Put(COL, id or Store.NewId(), r)
+  local saved = Store.Put(COL, id or Store.NewId(), r)
+  if saved and TLN.Wishlist then TLN.Wishlist.OnLoot(saved) end
+  return saved
 end
 
 function Loot.Delete(id)

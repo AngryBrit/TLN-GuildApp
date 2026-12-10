@@ -16,10 +16,12 @@ local GF
 local function BuildList(v)
   local intro = W.Label(v, 12, W.MUTED)
   intro:SetPoint("TOPLEFT", 0, -6)
-  intro:SetWidth(500)
+  intro:SetWidth(420)
   intro:SetText("Guildies looking for people right now. Posts disappear when their time runs out.")
   Tab.post = W.Button(v, "Post a group", 120, function() Tab:OpenForm() end, true)
   Tab.post:SetPoint("TOPRIGHT", 0, 0)
+  local keys = W.Button(v, "Keystones", 90, function() Tab:Show("keys") end)
+  keys:SetPoint("RIGHT", Tab.post, "LEFT", -8, 0)
 
   Tab.list = W.PagedList(v, {
     top = -38, rows = 15,
@@ -43,6 +45,53 @@ function Tab:RefreshList()
   end)
   self.list.empty:SetText("Nobody's looking for a group right now.\nPost one and guildies can ask to join.")
   self.list.footer:SetText(#list .. " open group(s)" .. self.list:PageText())
+end
+
+---------------------------------------------------------------------------
+-- Keystones this week
+---------------------------------------------------------------------------
+
+local function BuildKeys(v)
+  local heading = W.Label(v, 16, W.TECH)
+  heading:SetPoint("TOPLEFT", 0, -2)
+  heading:SetText("Keystones this week")
+  local intro = W.Label(v, 11, W.MUTED)
+  intro:SetPoint("TOPLEFT", 0, -24)
+  intro:SetText("Everyone's Mythic+ key, shared by the addon. Click yours to post a group for it, or someone else's to whisper them.")
+  local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
+  back:SetPoint("TOPRIGHT", 0, 0)
+  Tab.keys = W.PagedList(v, {
+    top = -50, rows = 14,
+    columns = { { "Dungeon", 8, 240 }, { "Level", 252, 60 }, { "Who", 316, 200 }, { "Class", 520, 130, true } },
+    onClick = function(r)
+      local KS = TLN.Keystones
+      if r.owner == TLN.MyKey() then
+        W.Confirm("Post a group in the group finder for your " .. KS.Text(r) .. "?", function()
+          local ok, err = KS.PostGroup()
+          if ok then Tab:Show("list") else TLN.Print(err or "") end
+        end)
+      else
+        W.Whisper(r.name)
+      end
+    end,
+    onScroll = function() Tab:RefreshKeys() end,
+  })
+end
+
+function Tab:RefreshKeys()
+  local list = TLN.Keystones.List()
+  local me = TLN.MyKey()
+  self.keys:SetItems(list, function(c, r)
+    c[1]:SetText(r.dungeon)
+    c[2]:SetText("+" .. r.level)
+    local p = TLN.Profiles.Get(r.name)
+    local alt = p and p.main ~= "" and (" |cffb8c4ce(" .. TLN.Pretty(p.main) .. ")|r") or ""
+    c[3]:SetText((r.owner == me and (TLN.TECH .. r.name .. " (you)|r") or r.name) .. alt)
+    local m = TLN.RosterEntry(r.name)
+    c[4]:SetText(m and m.class or "")
+  end)
+  self.keys.empty:SetText("No keys shared yet. Keys show here when guildies have one.")
+  self.keys.footer:SetText(#list .. " key(s) this week" .. self.keys:PageText())
 end
 
 ---------------------------------------------------------------------------
@@ -188,7 +237,8 @@ end
 function Tab:Show(view)
   self.view = view
   W.ShowOnly(self.views, view)
-  if view == "list" then self:RefreshList() end
+  if view == "list" then self:RefreshList()
+  elseif view == "keys" then self:RefreshKeys() end
 end
 
 function Tab:OnShow(view, id)
@@ -199,6 +249,7 @@ end
 
 function Tab:Refresh()
   if self.view == "list" then self:RefreshList()
+  elseif self.view == "keys" then self:RefreshKeys()
   elseif self.view == "detail" then self:ShowDetail(self.current) end
 end
 
@@ -207,7 +258,8 @@ UI.RegisterTab("groups", {
   badge = function() return TLN.Groups.OthersCount() end,
   build = function(frame)
     GF = TLN.Groups
-    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame) }
+    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame), keys = W.View(frame) }
+    BuildKeys(Tab.views.keys)
     BuildList(Tab.views.list)
     BuildDetail(Tab.views.detail)
     BuildForm(Tab.views.form)

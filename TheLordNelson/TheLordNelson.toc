@@ -20,7 +20,9 @@ Modules\Announcements.lua
 Modules\Profiles.lua
 Modules\Events.lua
 Modules\Loot.lua
+Modules\Wishlist.lua
 Modules\GroupFinder.lua
+Modules\Keystones.lua
 Modules\Professions.lua
 Modules\Recruitment.lua
 Modules\Export.lua

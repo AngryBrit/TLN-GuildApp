@@ -40,6 +40,8 @@ local function BuildList(v)
       function(fmt) return TLN.Export.Loot(fmt, search) end)
   end)
   Tab.export:SetPoint("LEFT", Tab.search, "RIGHT", 8, 0)
+  local wish = W.Button(v, "My wishlist", 100, function() Tab:Show("wishlist") end)
+  wish:SetPoint("LEFT", Tab.export, "RIGHT", 8, 0)
 
   Tab.list = W.PagedList(v, {
     top = -38, rows = 15,
@@ -113,6 +115,14 @@ local function BuildDetail(v)
     end
   end)
   d.remove:SetPoint("LEFT", d.edit, "RIGHT", 8, 0)
+  d.wish = W.Button(v, "Add to my wishlist", 140, function()
+    local r = Loot.Get(Tab.current)
+    if not r then return end
+    local ok, err = TLN.Wishlist.Add(r.link)
+    TLN.Print(ok and (r.link .. " is on your wishlist.") or err)
+    Tab:ShowDetail(Tab.current)
+  end)
+  d.wish:SetPoint("BOTTOMRIGHT", 0, 0)
 end
 
 function Tab:ShowDetail(id)
@@ -140,11 +150,69 @@ function Tab:ShowDetail(id)
       .. (x.player ~= r.player and (MUTED .. "  on " .. x.player .. "|r") or "")
       .. (from ~= "" and (MUTED .. "  ·  " .. from .. "|r") or "")
   end
+  local wanted = TLN.Wishlist.WantedText(r.itemId)
+  if wanted ~= "" then
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = TLN.TECH .. "On wishlists|r  " .. wanted
+  end
   d.history:SetText(table.concat(lines, "\n"))
   local officer = TLN.IAmOfficer()
   d.edit:SetShown(officer)
   d.remove:SetShown(officer)
+  d.wish:SetShown(r.itemId > 0 and r.link ~= "" and not TLN.Wishlist.Wants(TLN.Me(), r.itemId))
   self:Show("detail")
+end
+
+---------------------------------------------------------------------------
+-- My wishlist
+---------------------------------------------------------------------------
+
+local function BuildWishlist(v)
+  local heading = W.Label(v, 16, W.TECH)
+  heading:SetPoint("TOPLEFT", 0, -2)
+  heading:SetText("My wishlist")
+  local intro = W.Label(v, 11, W.MUTED)
+  intro:SetPoint("TOPLEFT", 0, -24)
+  intro:SetText("Items you'd like from raids. Officers see who wants each drop. An item comes off when you get it.")
+  local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
+  back:SetPoint("TOPRIGHT", 0, 0)
+
+  Tab.wishInput = W.Input(v, 400, "Shift-click an item into this box", 400)
+  Tab.wishInput:SetPoint("TOPLEFT", 0, -50)
+  W.AcceptLinks(Tab.wishInput)
+  local function Add()
+    local ok, err = TLN.Wishlist.Add(Tab.wishInput:GetText())
+    Tab.wishError:SetText(ok and "" or (err or ""))
+    if ok then Tab.wishInput:SetText("") end
+  end
+  Tab.wishInput:SetScript("OnEnterPressed", function(self) Add() self:ClearFocus() end)
+  local add = W.Button(v, "Add", 70, Add, true)
+  add:SetPoint("LEFT", Tab.wishInput, "RIGHT", 8, 0)
+  Tab.wishError = W.Label(v, 12)
+  Tab.wishError:SetPoint("LEFT", add, "RIGHT", 12, 0)
+
+  Tab.wishList = W.PagedList(v, {
+    top = -88, rows = 13,
+    columns = { { "Item", 8, 330 }, { "Also wanted by", 342, 300, true } },
+    onClick = function(it) TLN.Wishlist.Remove(it.i) end,
+    onScroll = function() Tab:RefreshWishlist() end,
+    onEnter = function(row, it) W.ItemTooltip(row, it.l) end, onLeave = W.HideTooltip,
+  })
+end
+
+function Tab:RefreshWishlist()
+  local items = TLN.Wishlist.MyItems()
+  local me = TLN.MyKey()
+  self.wishList:SetItems(items, function(c, it)
+    c[1]:SetText(TLN.Wishlist.ItemText(it))
+    local others = {}
+    for _, w in ipairs(TLN.Wishlist.WhoWants(it.i)) do
+      if TLN.Key(w.name) ~= me then others[#others + 1] = w.name end
+    end
+    c[2]:SetText(table.concat(others, ", "))
+  end)
+  self.wishList.empty:SetText("Nothing on your wishlist yet. Shift-click an item into the box above.")
+  self.wishList.footer:SetText(#items .. " of " .. TLN.Wishlist.MAX .. " items  ·  click one to remove it" .. self.wishList:PageText())
 end
 
 ---------------------------------------------------------------------------
@@ -167,7 +235,8 @@ local function BuildPending(v)
 
   Tab.pending = W.PagedList(v, {
     top = -50, rows = 14,
-    columns = { { "When", 8, 94, true }, { "Item", 106, 230 }, { "Who got it", 340, 116 }, { "From", 460, 190, true } },
+    columns = { { "When", 8, 84, true }, { "Item", 96, 214 }, { "Who got it", 314, 106 }, { "From", 424, 150, true },
+      { "Wanted", 578, 72 } },
     onClick = function(p) Tab:OpenForm(nil, p.pid) end,
     onScroll = function() Tab:RefreshPending() end,
     onEnter = ShowItemTip, onLeave = W.HideTooltip,
@@ -181,6 +250,8 @@ function Tab:RefreshPending()
     c[2]:SetText(p.link)
     c[3]:SetText(p.player)
     c[4]:SetText(Loot.PlaceText(p))
+    local n = #TLN.Wishlist.WhoWants(p.itemId)
+    c[5]:SetText(n > 0 and (TLN.TECH .. n .. "|r") or "")
   end)
   local q = Loot.QUALITY_LABEL[TLN_DB.settings.lootQuality] or "Epic and better"
   self.pending.empty:SetText(TLN_DB.settings.lootCapture
@@ -256,6 +327,10 @@ local function BuildForm(v)
   W.FieldLabel(v, "Note", 0, -202)
   f.note = W.Input(v, 658, "e.g. off-spec, or first one for the guild", 100)
   f.note:SetPoint("TOPLEFT", 0, -218)
+  f.wanted = W.Label(v, 12)
+  f.wanted:SetPoint("TOPLEFT", 0, -256)
+  f.wanted:SetWidth(658)
+  f.wanted:SetSpacing(3)
 
   f.error = W.Label(v, 12)
   f.error:SetPoint("BOTTOMLEFT", 300, 6)
@@ -301,6 +376,9 @@ function Tab:OpenForm(id, pid)
   f.day:SetText(date("%a %d %b %Y", f.at))
   f.note:SetText(r and r.note or "")
   f.dismiss:SetShown(p ~= nil)
+  local _, itemId = Loot.ParseLink(src and src.link or "")
+  local wanted = TLN.Wishlist.WantedText(itemId)
+  f.wanted:SetText(wanted ~= "" and (TLN.TECH .. "Wanted by|r  " .. wanted) or "")
   f.error:SetText("")
   self:Show("form")
   if not src then f.item:SetFocus() end
@@ -312,7 +390,8 @@ function Tab:Show(view)
   self.view = view
   W.ShowOnly(self.views, view)
   if view == "list" then self:RefreshList()
-  elseif view == "pending" then self:RefreshPending() end
+  elseif view == "pending" then self:RefreshPending()
+  elseif view == "wishlist" then self:RefreshWishlist() end
 end
 
 function Tab:OnShow(view, id)
@@ -325,6 +404,7 @@ end
 function Tab:Refresh()
   if self.view == "list" then self:RefreshList()
   elseif self.view == "pending" then self:RefreshPending()
+  elseif self.view == "wishlist" then self:RefreshWishlist()
   elseif self.view == "detail" then self:ShowDetail(self.current) end
 end
 
@@ -333,7 +413,9 @@ UI.RegisterTab("loot", {
   badge = function() return TLN.Loot.PendingCount() end,
   build = function(frame)
     Loot = TLN.Loot
-    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame), pending = W.View(frame) }
+    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame), pending = W.View(frame),
+      wishlist = W.View(frame) }
+    BuildWishlist(Tab.views.wishlist)
     BuildList(Tab.views.list)
     BuildDetail(Tab.views.detail)
     BuildPending(Tab.views.pending)
