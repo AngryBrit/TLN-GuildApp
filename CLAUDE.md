@@ -42,11 +42,11 @@ a warning. Never commit the token, and never read `.env` out loud.
 - `TheLordNelson/UI/` - Widgets, Window, and `Tabs/*.lua`, each registered with `UI.RegisterTab`.
 - `demo/index.html` - a self-contained JavaScript copy of the window for previewing. It mirrors the
   Lua by hand; it doesn't run it.
-- `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon).
+- `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor badge (minimap button and TOC icon).
 - `tests/` - `run.cjs` (runner), `stubs.lua` (WoW API fakes), `test_*.lua`.
-- `tools/make_icon.py` - draws the anchor: the game's TGA and the demo's PNG (embedded in
-  `demo/index.html`, so re-embed it after redrawing). The CurseForge logo,
-  `docs/images/curseforge-logo.png`, is separate artwork.
+- `tools/make_icon.py` - copies the icon from `docs/images/anchor-64.png` (64x64, transparent
+  corners) to the game's TGA and the demo's embedded copy. Replace the PNG and run it to change the
+  icon. The CurseForge logo, `docs/images/curseforge-logo.png`, is separate artwork.
 
 ## Things that will bite you
 

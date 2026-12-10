@@ -1,64 +1,47 @@
-"""Draws the guild's anchor icon and writes every copy of it.
+"""Copies the guild's icon to everywhere it's used.
 
     python tools/make_icon.py
 
-Writes:
-  TheLordNelson/Media/anchor.tga   64x64, for the minimap button and the AddOns list (the game reads TGA)
-  docs/images/anchor-64.png        the same image, which the demo embeds
+The source is docs/images/anchor-64.png: the anchor badge, 64x64, with transparent corners. To change
+the icon, replace that file and run this. It writes:
 
-The CurseForge logo (docs/images/curseforge-logo.png) is separate artwork and isn't made here.
+  TheLordNelson/Media/anchor.tga   for the minimap button and the AddOns list (the game reads TGA)
+  demo/index.html                  the minimap button's embedded copy
 
-Needs Pillow (pip install pillow). The anchor is drawn large and scaled down, so its edges are smooth.
+The CurseForge logo (docs/images/curseforge-logo.png) is separate artwork and isn't touched.
+Needs Pillow (pip install pillow).
 """
+import base64
+import io
+import re
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-TECH = (0x32, 0xA0, 0xB1, 255)   # tech blue, the guild theme's accent
-S = 1024                          # drawing size
-
-
-def anchor(size=S, colour=TECH):
-    """A transparent square with the anchor centred in it."""
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    u = size / 1024                      # 1 unit = 1px at full size
-    cx = size / 2
-    w = 88 * u                           # stroke width: thick, so it survives at 20px
-
-    # ring at the top
-    rr, ry = 88 * u, 160 * u
-    d.ellipse([cx - rr, ry - rr, cx + rr, ry + rr], outline=colour, width=int(w * 0.8))
-    # shank
-    d.rounded_rectangle([cx - w / 2, ry + rr - 6 * u, cx + w / 2, 900 * u], radius=w / 2, fill=colour)
-    # stock (crossbar)
-    d.rounded_rectangle([cx - 220 * u, 320 * u, cx + 220 * u, 320 * u + w], radius=w / 2, fill=colour)
-    # arms: the lower part of a circle
-    ar, ay = 340 * u, 540 * u
-    d.arc([cx - ar, ay - ar, cx + ar, ay + ar], start=12, end=168, fill=colour, width=int(w))
-    # flukes: arrowheads at the ends of the arms, pointing up and out
-    import math
-    for side in (-1, 1):
-        a = math.radians(12 if side == 1 else 168)
-        ex, ey = cx + ar * math.cos(a) - side * w * 0.1, ay + ar * math.sin(a)
-        tip = (ex + side * 70 * u, ey - 170 * u)
-        d.polygon([(ex - 85 * u, ey + 50 * u), (ex + 85 * u, ey + 50 * u), tip], fill=colour)
-    # crown: a point under the shank where the arms meet
-    d.polygon([(cx - 85 * u, 850 * u), (cx + 85 * u, 850 * u), (cx, 960 * u)], fill=colour)
-    return img
+SOURCE = ROOT / "docs" / "images" / "anchor-64.png"
+TGA = ROOT / "TheLordNelson" / "Media" / "anchor.tga"
+DEMO = ROOT / "demo" / "index.html"
 
 
 def main():
-    big = anchor()
-    small = big.resize((64, 64), Image.LANCZOS)
+    icon = Image.open(SOURCE).convert("RGBA")
+    if icon.size != (64, 64):
+        # the game wants a power-of-two size; 64 is plenty for a 20px button
+        icon = icon.resize((64, 64), Image.LANCZOS)
 
-    media = ROOT / "TheLordNelson" / "Media"
-    media.mkdir(exist_ok=True)
-    small.save(media / "anchor.tga")     # uncompressed 32-bit, bottom-left origin: what the game expects
+    TGA.parent.mkdir(exist_ok=True)
+    icon.save(TGA)  # uncompressed 32-bit, bottom-left origin: what the game expects
 
-    images = ROOT / "docs" / "images"
-    small.save(images / "anchor-64.png", optimize=True)
-    print("Wrote", media / "anchor.tga", images / "anchor-64.png", sep="\n  ")
+    png = io.BytesIO()
+    icon.save(png, "PNG", optimize=True)
+    uri = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+    html = DEMO.read_bytes().decode("utf-8")
+    html, n = re.subn(r'(<div id="mmBtn"[^>]*><img src=")data:image/png;base64,[^"]*(")',
+                      lambda m: m.group(1) + uri + m.group(2), html)
+    if n != 1:
+        raise SystemExit("Couldn't find the minimap button's image in demo/index.html.")
+    DEMO.write_bytes(html.encode("utf-8"))  # bytes in, bytes out, so line endings are kept
+    print("Wrote", TGA, "and the demo's minimap button, from", SOURCE, sep="\n  ")
 
 
 if __name__ == "__main__":
