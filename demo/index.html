@@ -1855,7 +1855,7 @@ function eventsView(v) {
   setView("events", v);
   if (v !== "list") return;
   const past = eShow === "past", list = past ? EV.past() : EV.upcoming();
-  $("eShow").textContent = past ? "Showing: past" : "Showing: upcoming";
+  $("eShow").textContent = past ? "Past" : "Upcoming";
   $("eCreate").style.display = amOfficer() ? "" : "none";
   eventsList.setItems(list, (c, e) => {
     c[0].textContent = fmtWhen(e.start); c[1].textContent = e.title; c[2].textContent = KIND_LABEL[e.kind];
@@ -1928,7 +1928,7 @@ function evForm(id) {
 const efAttuneLabel = id => { const a = AT.get(id); return a ? (a.name.length <= 16 ? a.name : a.short) : "Nothing"; };
 function efShow() { $("efEvery").textContent = REPEAT_LABEL[ef.every]; $("efCloses").textContent = CLOSES_LABEL[ef.closes]; $("efAttune").textContent = efAttuneLabel(ef.attune);
   $("efApply").textContent = ef.apply === "later" ? "Change this and later dates" : "Change this date only"; $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efTime").textContent = hm(ef.start); }
-$("eShow").onclick = () => openDropdown($("eShow"), ["upcoming", "past"], { upcoming: "Showing: upcoming", past: "Showing: past" }, eShow,
+$("eShow").onclick = () => openDropdown($("eShow"), ["upcoming", "past"], { upcoming: "Upcoming", past: "Past" }, eShow,
   v => { eShow = v; eventsList.offset = 0; eventsView("list"); });
 $("eCreate").onclick = () => evForm();
 $("evBack").onclick = () => eventsView("list");
@@ -2177,7 +2177,7 @@ $("lfSave").onclick = () => {
 };
 
 // ============ PROFESSIONS tab (mirrors UI/Tabs/Professions.lua) ============
-const PR_SHOW = ["open", "mine", "all"], PR_SHOW_LABEL = { open: "Showing: open", mine: "Showing: mine", all: "Showing: all" };
+const PR_SHOW = ["open", "mine", "all"], PR_SHOW_LABEL = { open: "Open", mine: "Mine", all: "All" };
 let prShow = "open";
 const prCrafters = pagedList($("prCrafters"), { rows: 15,
   columns: [["Profession", 8, 140], ["Who", 152, 130], ["Skill", 286, 80, true], ["Recipes", 370, 80, true], ["Shared", 454, 196, true]],
@@ -2353,7 +2353,7 @@ function rcView(v) {
   if (!amOfficer()) { showTab("home"); return; }
   setView("recruitment", v);
   if (v !== "list") return;
-  $("rcShow").textContent = rcShow === "all" ? "Showing: all" : "Showing: active";
+  $("rcShow").textContent = rcShow === "all" ? "All" : "Active";
   const list = RC.list(rcShow);
   rcList.setItems(list, (c, r) => {
     c[0].textContent = r.name; c[1].textContent = rcClassText(r);
@@ -2406,7 +2406,7 @@ function rcForm(k, name) {
   setView("recruitment", "form");
   if (!r && !name) $("rcfName").focus();
 }
-$("rcShow").onclick = () => openDropdown($("rcShow"), ["active", "all"], { active: "Showing: active", all: "Showing: all" }, rcShow,
+$("rcShow").onclick = () => openDropdown($("rcShow"), ["active", "all"], { active: "Active", all: "All" }, rcShow,
   v => { rcShow = v; rcList.offset = 0; rcView("list"); });
 $("rcAdd").onclick = () => rcForm();
 $("rcBack").onclick = () => rcView("list");
@@ -2660,7 +2660,7 @@ $("pfSave").onclick = () => {
 
 // ============ BLACKLIST tab ============
 const BL_FILTERS = ["current", "active", "review", "cleared", "all"];
-const BL_FILTER_LABEL = { current: "Showing: current", active: "Showing: blacklisted", review: "Showing: reported", cleared: "Showing: cleared", all: "Showing: everyone" };
+const BL_FILTER_LABEL = { current: "Current", active: "Blacklisted", review: "Reported", cleared: "Cleared", all: "Everyone" };
 let blFilter = "current", formSev = "watch";
 const blList = pagedList($("blList"), { rows: 15,
   columns: [["Name", 8, 130], ["Offences", 146, 226, true], ["Severity", 380, 110], ["Status", 498, 86], ["Reports", 590, 60, true]],

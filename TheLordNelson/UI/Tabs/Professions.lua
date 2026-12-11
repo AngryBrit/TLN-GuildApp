@@ -11,7 +11,7 @@ local PROF
 
 local MUTED = "|cffb8c4ce"
 local SHOW = { "open", "mine", "all" }
-local SHOW_LABEL = { open = "Showing: open", mine = "Showing: mine", all = "Showing: all" }
+local SHOW_LABEL = { open = "Open", mine = "Mine", all = "All" }
 
 local function Searching() return #TLN.Clean(Tab.search:GetText(), 40) >= 2 end
 

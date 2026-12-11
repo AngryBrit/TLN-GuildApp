@@ -11,8 +11,8 @@ local BL
 
 local FILTERS = { "current", "active", "review", "cleared", "all" }
 local FILTER_LABEL = {
-  current = "Showing: current", active = "Showing: blacklisted", review = "Showing: reported",
-  cleared = "Showing: cleared", all = "Showing: everyone",
+  current = "Current", active = "Blacklisted", review = "Reported",
+  cleared = "Cleared", all = "Everyone",
 }
 
 local function SeverityText(sev)

@@ -33,7 +33,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 - **Every choice is a dropdown.** Roles, filters, event and group options, poll lengths, severity,
   recruitment status and the export format all open a list to pick from, like Settings already did,
-  instead of stepping through one choice per click.
+  instead of stepping through one choice per click. Filters just say what they show, such as
+  "Upcoming" or "Blacklisted", without "Showing:" in front.
 
 ### Added
 

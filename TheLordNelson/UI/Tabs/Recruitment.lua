@@ -11,7 +11,7 @@ local RC
 
 local MUTED = "|cffb8c4ce"
 local SHOW = { "active", "all" }
-local SHOW_LABEL = { active = "Showing: active", all = "Showing: all" }
+local SHOW_LABEL = { active = "Active", all = "All" }
 
 local function StatusText(r)
   local days = RC.TrialDays(r)

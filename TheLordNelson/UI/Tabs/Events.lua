@@ -10,7 +10,7 @@ local Tab = {}
 local EV
 
 local SHOW = { "upcoming", "past" }
-local SHOW_LABEL = { upcoming = "Showing: upcoming", past = "Showing: past" }
+local SHOW_LABEL = { upcoming = "Upcoming", past = "Past" }
 local DURATION_LABEL = { [60] = "1 hour", [90] = "1.5 hours", [120] = "2 hours", [180] = "3 hours", [240] = "4 hours" }
 
 local function When(e)

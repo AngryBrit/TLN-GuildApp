@@ -123,7 +123,7 @@ Members never see this tab, and its data is only ever sent to officers.
 - **Whisper** them or **Invite to guild** from the applicant's page. Inviting needs the guild's invite permission in game.
 - An officer looking at a member's profile on the Roster also sees their recruitment status.
 
-Accepted and declined applicants drop off the list (use **Showing: all** to see them) and are cleared out after a year. If a character stops being an officer, their addon forgets all recruitment data.
+Accepted and declined applicants drop off the list (pick **All** from the filter to see them) and are cleared out after a year. If a character stops being an officer, their addon forgets all recruitment data.
 
 ## Officer log (officers only)
 
