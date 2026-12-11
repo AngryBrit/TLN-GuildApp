@@ -9,6 +9,9 @@ local function copy(t) return ns.Codec.Deserialize(ns.Codec.Serialize(t)) end
 -- Names
 check(TLN.Key("Éowyn-Realm") == TLN.Key("éowyn"), "accented capital matches lower case")
 check(TLN.Key("  Bob-Somerealm ") == "bob", "realm and spaces stripped")
+check(TLN.Key("Collingwud Ashford") == "collingwud" and TLN.Key("Collingwud Ashford-Realm") == "collingwud"
+  and TLN.Key("Collingwud") == "collingwud", "a surname is ignored, so the roster's full name matches the short one")
+check(TLN.Pretty("Collingwud Ashford-Realm") == "Collingwud Ashford", "but it's kept for display")
 check(TLN.Pretty("sneaky|cff") == "Sneakycff", "pipes removed from display names")
 
 -- Officer report

@@ -71,8 +71,9 @@ a warning. Never commit the token, and never read `.env` out loud.
   version. Adding a collection or optional field is minor.
 - **`Store.Delete` works on a copy** so a refused delete doesn't hide the record locally. Keep that.
 - **`onChange(id, rec, isNew, previous)`** gets the previous record; notifications compare the two.
-- **Names are keys without realms**: `TLN.Key(name)` lowercases and strips the realm. WoW Forever
-  doesn't expose realms reliably.
+- **Names are keys: first name only, no realm**: `TLN.Key(name)` lowercases, strips the realm and drops
+  any surname. WoW Forever doesn't expose realms reliably, and characters can have surnames that the
+  guild roster shows ("Collingwud Ashford") but `UnitName("player")` doesn't ("Collingwud").
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
 - **The catch-up request is one message.** `Q` lists every guild collection's `code:time` (about 14

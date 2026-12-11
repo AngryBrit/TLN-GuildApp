@@ -175,11 +175,14 @@ local function Lower(s)
 end
 TLN.Lower = Lower
 
--- Lookup key for a character: name only (WoW Forever doesn't expose realms), lower case.
+-- Lookup key for a character: the first name only, lower case. WoW Forever doesn't expose realms
+-- reliably, and characters can have surnames that some of the game shows and some doesn't: the
+-- guild roster says "Collingwud Ashford" where UnitName("player") says "Collingwud".
 function TLN.Key(name)
   if type(name) ~= "string" or IsSecret(name) then return nil end
   name = name:match("^%s*(.-)%s*$")
   name = name:match("^([^%-]+)") or name
+  name = name:match("^(%S+)") or ""
   if name == "" then return nil end
   return Lower(name)
 end

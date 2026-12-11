@@ -38,3 +38,14 @@ check(#alts == 1 and alts[1] == "Altylass", "main lists its alts")
 -- Roster comes from the guild
 check(#TLN.rosterList == 4 and TLN.OnlineCount() == 2, "guild roster loaded")
 check(TLN.IsOfficer("Otherofficer") and not TLN.IsOfficer("Memberlass"), "officer ranks recognised")
+
+-- Surnames: the roster says "Collingwud Ashford", the game calls me "Collingwud"
+ROSTER[#ROSTER + 1] = { "Collingwud Ashford-", 1, true }
+SetMe("Collingwud", 1)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN.IsGuildMember(TLN.Me()) and TLN.IAmOfficer(), "I'm found in the roster, and my rank counts")
+local entry = TLN.RosterEntry(TLN.Me())
+check(entry and entry.name == "Collingwud Ashford", "with my full name for display")
+PR.SaveMine({ role = "healer" })
+local mine = PR.Get(entry.name)
+check(mine and mine.role == "healer", "my roster row finds the profile I saved")
