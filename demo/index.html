@@ -138,6 +138,8 @@
   .plist .row.odd { background: rgba(40,50,59,.3); } .plist .row.even { background: rgba(40,50,59,.55); }
   .plist .row:hover { box-shadow: inset 0 0 0 999px rgba(50,160,177,.22); }
   .plist .row > span { position: absolute; top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .adot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; background: #3fd13f; }
+  .adot.old { background: #e8c53a; }
   .plist .footer { position: absolute; left: 0; bottom: 2px; font-size: 11px; color: var(--muted); }
   .plist .empty { position: absolute; top: 110px; left: 89px; width: 480px; text-align: center; font-size: 13px; color: var(--muted); }
   .q1 { color: #fff; } .q2 { color: #1eff00; } .q3 { color: #0070dd; } .q4 { color: #a335ee; } .q5 { color: #ff8000; }
@@ -2509,6 +2511,9 @@ const rosterList = pagedList($("rosterList"), { rows: 15,
   columns: [["Name", 8, 110], ["Rank", 122, 78, true], ["Level and class", 204, 94, true], ["Role", 302, 44], ["Professions", 350, 100, true],
     ["Attuned", 454, 88], ["Attends", 546, 46], ["Last seen", 596, 60, true]],
   onClick: it => rosterDetail(it.m.key), onScroll: () => rosterView("main") });
+// Who's online with the addon (in game: the V and H messages in Core/Sync.lua). "old" is an older version.
+const DEMO_ADDON = { trafalgar: "same", hardyy: "same", collingwud: "same", pellew: "2.6.0" };
+const addonDot = m => m.online && DEMO_ADDON[m.key] ? `<span class="adot${DEMO_ADDON[m.key] !== "same" ? " old" : ""}"></span>` : "";
 function rosterView(v) {
   setView("roster", v);
   if (v !== "main") return;
@@ -2541,7 +2546,7 @@ function rosterView(v) {
   });
   rosterList.setItems(items, (c, it) => {
     const m = it.m, p = PR.get(m.name);
-    c[0].innerHTML = it.alt ? `&nbsp;&nbsp;&nbsp;<span class="muted">${esc(m.name)}</span>` : esc(m.name);
+    c[0].innerHTML = (it.alt ? `&nbsp;&nbsp;&nbsp;<span class="muted">${esc(m.name)}</span>` : esc(m.name)) + addonDot(m);
     c[1].textContent = m.rank; c[2].textContent = `${m.level} ${m.cls}`;
     c[3].textContent = p && p.role ? ROLE_LABEL[p.role] : ""; c[4].textContent = PR.profsText(p);
     const att = AT.shortText(m.name);
@@ -2550,14 +2555,17 @@ function rosterView(v) {
     c[7].textContent = m.seen; if (m.online) c[7].style.color = "var(--tech)";
   });
   rosterList.empty.textContent = "Nobody matches.";
-  rosterList.footer.textContent = `${db.roster.length} members  ·  ${db.roster.filter(m => m.online).length} online` + rosterList.pageText();
+  rosterList.footer.textContent = `${db.roster.length} members  ·  ${db.roster.filter(m => m.online).length} online  ·  ` +
+    `${db.roster.filter(m => addonDot(m)).length} running the addon` + rosterList.pageText();
 }
 function rosterDetail(k) {
   const m = db.roster.find(x => x.key === k), p = PR.get(k);
   if (!m && !p) { rosterView("main"); return; }
   tabState.rCurrent = k;
   $("pName").textContent = m ? m.name : p.name;
-  $("pMeta").textContent = m ? [m.rank, `Level ${m.level} ${m.cls}`, m.online ? "Online" + (m.zone ? " in " + m.zone : "") : "Last seen " + m.seen].join("  ·  ") : "Not in the guild roster";
+  const ver = m && addonDot(m) ? DEMO_ADDON[m.key] : null;
+  $("pMeta").innerHTML = m ? [m.rank, `Level ${m.level} ${m.cls}`, m.online ? "Online" + (m.zone ? " in " + m.zone : "") : "Last seen " + m.seen,
+    ver && (ver === "same" ? "Addon up to date" : `Addon ${ver}, older than yours`) + addonDot(m)].filter(Boolean).map(s => s.includes("adot") ? s : esc(s)).join("&nbsp; ·&nbsp; ") : "Not in the guild roster";
   const field = (l, v) => v ? `<div style="margin-bottom:12px"><span class="tech">${l}</span>&nbsp; ${esc(v)}</div>` : "";
   let html = "";
   if (p) {

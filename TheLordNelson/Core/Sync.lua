@@ -3,6 +3,7 @@
 --
 -- Messages (prefix TLN):
 --   V<version>                 "this is the version I'm running" (GUILD, at login)
+--   H<version>                 "I'm running it too", whispered back to whoever said V
 --   Q<code>:<time>,…           ask for anything newer than these times (GUILD scope)
 --   R<code>:<time>,…           the same for officer-only collections (OFFICER channel)
 --   S<key> / T<key>            "I'm answering <key>" so others stand down (GUILD / OFFICER)
@@ -216,6 +217,50 @@ local function VersionNumber(v)
   return (tonumber(a) or 0) * 10000 + (tonumber(b) or 0) * 100 + (tonumber(c) or 0)
 end
 
+---------------------------------------------------------------------------
+-- Who's running the addon right now, for the roster. Everyone says V to the guild at login, and
+-- whoever's already online whispers H back, so both sides know. Kept for this session only, and
+-- forgotten when they go offline.
+---------------------------------------------------------------------------
+
+local users = {}   -- [key] = { v = version, t = GetTime() }
+local helloed = {} -- [key] = GetTime() of our last H to them
+local HELLO_GAP = 300
+
+local function NoteUser(key, version)
+  version = TLN.Clean(version, 12)
+  if not version:match("^%d+%.%d+") then return end
+  local had = users[key]
+  users[key] = { v = version, t = GetTime() }
+  if not had or had.v ~= version then TLN.Changed() end
+end
+
+-- Whispers our version back to someone who's just said theirs, once in a while, after a random moment.
+local function Hello(key, sender)
+  if helloed[key] and GetTime() - helloed[key] < HELLO_GAP then return end
+  helloed[key] = GetTime()
+  C_Timer.After(2 + math.random() * 10, function() Enqueue("H" .. TLN.VERSION, "WHISPER", sender) end)
+end
+
+-- The version someone's running, if they're online with the addon, and whether it's older than ours.
+function Sync.UserVersion(name)
+  local key = TLN.Key(name)
+  if not key then return nil end
+  if key == TLN.MyKey() then return TLN.VERSION, false end
+  local u = users[key]
+  if not u then return nil end
+  return u.v, VersionNumber(u.v) < VersionNumber(TLN.VERSION)
+end
+
+TLN.On("GUILD_ROSTER_UPDATE", function()
+  for _, m in ipairs(TLN.rosterList or {}) do
+    -- A minute's grace: the roster can be a little behind someone who's just logged in.
+    if not m.online and users[m.key] and GetTime() - users[m.key].t > 60 then
+      users[m.key], helloed[m.key] = nil, nil
+    end
+  end
+end)
+
 local function OnRecord(payload, channel, sender)
   local msg = Codec.Deserialize(payload)
   if type(msg) ~= "table" or type(msg.c) ~= "string" or type(msg.r) ~= "table" then return end
@@ -295,8 +340,14 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
       pending[scope .. target] = nil
     end
 
+  elseif kind == "H" then
+    -- "I'm running it too": only to us, and it never sets off the update notice.
+    if channel == "WHISPER" then NoteUser(sk, msg:sub(2)) end
+
   elseif kind == "V" then
     if channel ~= "GUILD" then return end
+    NoteUser(sk, msg:sub(2))
+    Hello(sk, sender)
     local theirs, mine = VersionNumber(msg:sub(2)), VersionNumber(TLN.VERSION)
     if theirs >= mine then versionReply = nil end -- someone's already told the guild about this version or newer
     if theirs > mine then

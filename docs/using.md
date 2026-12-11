@@ -65,6 +65,8 @@ Click someone's post to **whisper** them or **ask to join**. Asking sends them a
 
 The whole guild, with alts grouped under their mains, and each main's attendance. A member's profile also shows their recent loot and raid attunements. Search by name, class or profession, filter by role, or show only people who are online. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
 
+A green dot after a name means that person is online and running the addon; a yellow dot means they're on an older version, and their profile says which. Anyone online without a dot isn't running it, or hasn't logged in since they updated to a version that answers.
+
 ### Raid attunements
 
 Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, for example "Ony". A character shows *Unknown* until its player logs in with the addon. The **Not attuned** filter lists everyone who isn't attuned to a raid (or isn't known to be).

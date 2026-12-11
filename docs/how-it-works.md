@@ -145,6 +145,7 @@ messages and lets a record be cut into chunks anywhere.
 | Message | Sent on | Meaning |
 |---------|---------|---------|
 | `V<version>` | Guild, at login, and in reply to an older one | "This is the version I'm running." Older versions print an update notice once, with the download link. A client that hears an older version waits 1 to 7 seconds, then replies with its own. It skips the reply if someone on the same or a newer version replies first, and it replies at most once a minute. |
+| `H<version>` | Whisper, in reply to `V` | "I'm running it too." Whoever's online whispers this back to someone who's just said `V`, after 2 to 12 seconds and at most once every five minutes each. It's how the roster knows who's online with the addon. It never sets off the update notice. |
 | `Q<code>:<time>,...` | Guild | "Send me anything newer than these times", one time per collection. |
 | `R<code>:<time>,...` | Officer | The same for officer-only collections. |
 | `S<name>` / `T<name>` | Guild / Officer | "I'm answering this person", so everyone else stands down. |

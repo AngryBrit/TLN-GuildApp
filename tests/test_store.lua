@@ -89,25 +89,30 @@ RunTimers()
 check(#SENT == 0, "officer-only sync request from a member is ignored")
 
 -- Version notice
+local function ToGuild()
+  local out = {}
+  for _, s in ipairs(SENT) do if s.channel == "GUILD" then out[#out + 1] = s end end
+  return out
+end
 RunTimers()
 ClearSent()
 ClearPrints()
 ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Altylass-")
 ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Memberlass-")
 RunTimers()
-check(#SENT == 1 and SENT[1].msg == "V" .. TLN.VERSION and SENT[1].channel == "GUILD",
+check(#ToGuild() == 1 and ToGuild()[1].msg == "V" .. TLN.VERSION,
   "someone on an older version is told ours, once")
 check(not Printed("is out"), "an older version doesn't make us think we're behind")
 ClearSent()
 ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Otherofficer-")
 ns.Sync.OnAddonMessage("TLN", "V" .. TLN.VERSION, "GUILD", "Memberlass-")
 RunTimers()
-check(#SENT == 0, "no reply again within a minute, or once someone else has replied")
+check(#ToGuild() == 0, "no reply again within a minute, or once someone else has replied")
 SetNow(NOW + 120)
 ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Otherofficer-")
 ns.Sync.OnAddonMessage("TLN", "V" .. TLN.VERSION, "GUILD", "Memberlass-")
 RunTimers()
-check(#SENT == 0, "someone else on our version answering first means we stay quiet")
+check(#ToGuild() == 0, "someone else on our version answering first means we stay quiet")
 ns.Sync.OnAddonMessage("TLN", "V9.9.9", "WHISPER", "Memberlass-")
 check(not Printed("is out"), "version notices only count from the guild channel")
 ns.Sync.OnAddonMessage("TLN", "V9.9.9", "GUILD", "Memberlass-")
@@ -117,6 +122,38 @@ ClearPrints()
 ns.Sync.OnAddonMessage("TLN", "V9.9.10", "GUILD", "Altylass-")
 check(not Printed("is out"), "told only once a session")
 SetNow(NOW - 120)
+
+-- Who's running the addon
+SetNow(NOW + 1000)
+ClearSent()
+local Sync = ns.Sync
+ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Otherofficer-")
+RunTimers()
+local hello
+for _, s in ipairs(SENT) do if s.channel == "WHISPER" then hello = s end end
+check(hello and hello.msg == "H" .. TLN.VERSION and hello.target == "Otherofficer-", "someone saying V is whispered our version")
+local v, older = Sync.UserVersion("Otherofficer")
+check(v == "0.1.0" and older == true, "and we know they're running an older version")
+check(Sync.UserVersion("Officerguy") == TLN.VERSION, "we're always running it")
+ClearSent()
+ns.Sync.OnAddonMessage("TLN", "V0.1.0", "GUILD", "Otherofficer-")
+RunTimers()
+local again = 0
+for _, s in ipairs(SENT) do if s.channel == "WHISPER" then again = again + 1 end end
+check(again == 0, "but not again within five minutes")
+ClearPrints()
+ns.Sync.OnAddonMessage("TLN", "H99.0.0", "WHISPER", "Memberlass-")
+v, older = Sync.UserVersion("Memberlass")
+check(v == "99.0.0" and older == false and not Printed("is out"), "a whispered H is noted, without an update notice")
+ns.Sync.OnAddonMessage("TLN", "H1.0.0", "GUILD", "Memberlass-")
+check(Sync.UserVersion("Memberlass") == "99.0.0", "H only counts whispered")
+ns.Sync.OnAddonMessage("TLN", "Hrubbish", "WHISPER", "Memberlass-")
+check(Sync.UserVersion("Memberlass") == "99.0.0", "something that isn't a version is ignored")
+SetNow(NOW + 120)
+ROSTER[3][3] = false -- Otherofficer offline
+FireEvent("GUILD_ROSTER_UPDATE")
+check(Sync.UserVersion("Otherofficer") == nil and Sync.UserVersion("Memberlass") ~= nil, "forgotten when they go offline")
+SetNow(NOW - 1120)
 
 -- Retention
 Store.All("announcements").stale = { id = "stale", title = "Stale", pinned = false, updated = NOW - 200 * DAY }

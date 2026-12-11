@@ -73,6 +73,13 @@ local function FillAttFilter()
   if not AT.Get(Tab.att.value) then Tab.att:SetValue("any") else Tab.att:SetValue(Tab.att.value) end
 end
 
+-- A dot after the name of someone online with the addon: green, or yellow for an older version.
+local function AddonDot(name)
+  local ver, older = TLN.Sync.UserVersion(name)
+  if not ver then return "" end
+  return " |TInterface\\FriendsFrame\\StatusIcon-" .. (older and "Away" or "Online") .. ":0|t"
+end
+
 local function AttText(name)
   local t = AT.ShortText(name)
   if t == nil then return "|cffb8c4ceUnknown|r" end
@@ -131,11 +138,15 @@ function Tab:RefreshMain()
       for _, a in ipairs(alts) do items[#items + 1] = { m = a, key = a.key, alt = true } end
     end
   end
-  for _, m in ipairs(TLN.rosterList) do if m.online then online = online + 1 end end
+  local withAddon = 0
+  for _, m in ipairs(TLN.rosterList) do
+    if m.online then online = online + 1 end
+    if m.online and TLN.Sync.UserVersion(m.name) then withAddon = withAddon + 1 end
+  end
 
   self.list:SetItems(items, function(cells, it)
     local m, p = it.m, PR.Get(it.m.name)
-    cells[1]:SetText(it.alt and ("   |cffb8c4ce" .. m.name .. "|r") or m.name)
+    cells[1]:SetText((it.alt and ("   |cffb8c4ce" .. m.name .. "|r") or m.name) .. (m.online and AddonDot(m.name) or ""))
     cells[2]:SetText(m.rank)
     cells[3]:SetText((m.level > 0 and (m.level .. " ") or "") .. m.class)
     cells[4]:SetText(p and p.role ~= "" and PR.ROLE_LABEL[p.role] or "")
@@ -152,7 +163,8 @@ function Tab:RefreshMain()
   else
     self.list.empty:SetText("Nobody matches.")
   end
-  self.list.footer:SetText(string.format("%d members  ·  %d online", #TLN.rosterList, online) .. self.list:PageText())
+  self.list.footer:SetText(string.format("%d members  ·  %d online  ·  %d running the addon", #TLN.rosterList, online, withAddon)
+    .. self.list:PageText())
 end
 
 ---------------------------------------------------------------------------
@@ -201,6 +213,8 @@ function Tab:ShowDetail(key)
     meta[#meta + 1] = m.rank
     meta[#meta + 1] = "Level " .. m.level .. " " .. m.class
     meta[#meta + 1] = m.online and ("Online" .. (m.zone ~= "" and (" in " .. m.zone) or "")) or ("Last seen " .. m.seen)
+    local ver, older = TLN.Sync.UserVersion(m.name)
+    if m.online and ver then meta[#meta + 1] = "Addon " .. ver .. (older and ", older than yours" or "") .. AddonDot(m.name) end
   else
     meta[#meta + 1] = "Not in the guild roster"
   end
