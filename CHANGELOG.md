@@ -29,7 +29,10 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- **Search boxes.** The hint text in the roster and blacklist search boxes no longer runs past the
+  edge of the box, and a hint that's too long for any box is now cut short inside it.
 
 ## [2.7.2] - 2026-12-10
 ### Changed

@@ -30,7 +30,7 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildList(v)
-  Tab.search = W.Input(v, 210, "Search name, guild, offence or report", 40)
+  Tab.search = W.Input(v, 230, "Search name, guild or report", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function() Tab.list.offset = 0 Tab:RefreshList() end
   Tab.filter = W.Cycle(v, FILTERS, FILTER_LABEL, 150, nil, function()

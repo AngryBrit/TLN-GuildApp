@@ -19,7 +19,7 @@ local ATT_FILTERS, ATT_FILTER_LABEL = { "any" }, { any = "Any attunement" }
 ---------------------------------------------------------------------------
 
 local function BuildMain(v)
-  Tab.search = W.Input(v, 170, "Search name, class, profession", 40)
+  Tab.search = W.Input(v, 170, "Name, class, profession", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function() Tab.list.offset = 0 Tab:RefreshMain() end
   Tab.role = W.Cycle(v, ROLE_FILTERS, ROLE_FILTER_LABEL, 100, nil, function()
@@ -268,7 +268,7 @@ local function BuildForm(v)
   heading:SetText("Your profile")
 
   W.FieldLabel(v, "Is this an alt? Main's name", 0, -34)
-  f.main = W.Input(v, 200, "Leave blank if this is your main", 24)
+  f.main = W.Input(v, 200, "Leave blank for your main", 24)
   f.main:SetPoint("TOPLEFT", 0, -50)
   W.FieldLabel(v, "Role", 216, -34)
   f.role = W.Cycle(v, PR.ROLES, PR.ROLE_LABEL, 110)
