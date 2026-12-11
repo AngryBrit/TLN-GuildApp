@@ -29,6 +29,16 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+### Added
+
+- **An EllesmereUI theme.** If you use EllesmereUI, Settings > Appearance offers a third theme,
+  **EllesmereUI**, and the guild window takes on EllesmereUI's look: its window, buttons, boxes, tick
+  boxes and dropdowns, in your own accent colour and font. Change the colour in EllesmereUI and the
+  window follows. It only appears when EllesmereUI is running with its skinning turned on for The
+  Lord Nelson (it's on unless you've turned it off). Without EllesmereUI nothing changes, and if you
+  remove it later the window goes back to the guild's look until you add it again. `/tln theme
+  ellesmere` picks it too.
+
 Nothing yet.
 
 ## [2.8.0] - 2026-12-11

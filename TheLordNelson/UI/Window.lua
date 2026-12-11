@@ -48,7 +48,12 @@ local function UpdateRail()
     local n = def.badge and def.badge() or 0
     b.label:SetText(def.label .. (n > 0 and ("  " .. TLN.TECH .. n .. "|r") or ""))
     local on = UI.current == def.key
-    if W.GameLook() then
+    if b.mark then b.mark:SetShown(on) end
+    if W.Skin() then
+      -- EllesmereUI look: a lighter plate and an accent bar on the open tab, the others dimmed
+      W.Paint(b, W.DARK2, on and 1 or 0)
+      b.label:SetTextColor(1, 1, 1, on and 1 or 0.7)
+    elseif W.GameLook() then
       -- Game look: the open tab gets a bordered panel and a gold label, like the game's own side tabs.
       W.Paint(b, W.DARK2, on and 1 or 0, on and W.EDGE or nil, 1)
       if on then b.label:SetTextColor(W.TECH[1], W.TECH[2], W.TECH[3]) else b.label:SetTextColor(1, 1, 1) end
@@ -83,12 +88,13 @@ function UI.Build()
   f:Hide()
   tinsert(UISpecialFrames, "TLNMainFrame")
 
-  local accent = f:CreateTexture(nil, "ARTWORK")
+  local chrome = W.Chrome(f) -- the window's lines (see W.Chrome)
+  local accent = chrome:CreateTexture(nil, "ARTWORK")
   accent:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 1)
   accent:SetPoint("TOPLEFT", 1, -1)
   accent:SetPoint("TOPRIGHT", -1, -1)
   accent:SetHeight(3)
-  accent:SetShown(not W.GameLook()) -- the game's frame has its own border
+  accent:SetShown(not W.GameLook() and not W.Skin()) -- the game's frame and EllesmereUI's have their own border
 
   local title = W.Label(f, 18, W.TECH)
   title:SetPoint("TOPLEFT", 14, -16)
@@ -102,8 +108,9 @@ function UI.Build()
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", W.GameLook() and -5 or -2, W.GameLook() and -5 or -2)
+  W.SkinFrame("CloseButton", close)
 
-  local divider = f:CreateTexture(nil, "ARTWORK")
+  local divider = chrome:CreateTexture(nil, "ARTWORK")
   divider:SetColorTexture(W.EDGE[1], W.EDGE[2], W.EDGE[3], 0.45)
   divider:SetHeight(1)
   divider:SetPoint("TOPLEFT", 14, -44)
@@ -114,7 +121,7 @@ function UI.Build()
   UI.rail:SetPoint("TOPLEFT", 14, -56)
   UI.rail:SetPoint("BOTTOMLEFT", 14, 14)
   UI.rail:SetWidth(RAIL_W)
-  local railLine = f:CreateTexture(nil, "ARTWORK")
+  local railLine = chrome:CreateTexture(nil, "ARTWORK")
   railLine:SetColorTexture(W.EDGE[1], W.EDGE[2], W.EDGE[3], 0.25)
   railLine:SetWidth(1)
   railLine:SetPoint("TOPLEFT", 14 + RAIL_W + 7, -52)
@@ -135,7 +142,17 @@ function UI.Build()
     b.label:SetPoint("LEFT", 10, 0)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
-    hl:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.2)
+    if W.Skin() then
+      hl:SetColorTexture(1, 1, 1, 0.05)
+      b.mark = b:CreateTexture(nil, "OVERLAY")
+      b.mark:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 1)
+      b.mark:SetPoint("TOPLEFT")
+      b.mark:SetPoint("BOTTOMLEFT")
+      b.mark:SetWidth(2)
+      b.mark:Hide()
+    else
+      hl:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.2)
+    end
     b:SetScript("OnClick", function() UI.Show(def.key) end)
     if def.bottom then b:SetPoint("BOTTOMLEFT", 0, 0) end
     def.button = b

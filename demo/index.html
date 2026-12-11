@@ -59,6 +59,29 @@
   #tln.game .tog .box i { background: none; width: auto; height: auto; font-style: normal; color: #ffd100; font-size: 15px; line-height: 1; }
   #tln.game .tog .box i::before { content: "\2714"; }
   body.theme-game #chat .c-tech { color: #ffd100; }
+  /* "EllesmereUI" theme (matches W.ApplyTheme("ellesmere")), offered in game only when EllesmereUI is running. In game
+     EllesmereUI draws the window, buttons, boxes and tick boxes itself in the player's own accent colour and font,
+     so this is a rough likeness using its default green and greys. */
+  #tln.eui { --tech: #0cd29d; --dark: #141414; --dark2: #212121; --muted: #b3b3b3; background: rgba(17,17,17,.97); border: 1px solid #333; }
+  #tln.eui .accent { display: none; }
+  #tln.eui .divider, #tln.eui .hline { background: rgba(64,64,64,.8); }
+  #tln.eui #railLine { background: rgba(64,64,64,.6); }
+  #tln.eui .tabbtn { color: rgba(255,255,255,.7); }
+  #tln.eui .tabbtn:hover { background: rgba(255,255,255,.05); }
+  #tln.eui .tabbtn.on { background: var(--dark2); color: #fff; box-shadow: inset 2px 0 0 var(--tech); }
+  #tln.eui .tabbtn.on .badge { color: var(--tech); font-weight: 400; }
+  #tln.eui .btn { background: rgba(20,20,20,.92); border: 1px solid #333; color: #fff; }
+  #tln.eui .btn:hover { background: #262626; border-color: #333; }
+  #tln.eui .btn.primary { color: var(--tech); font-weight: 400; }
+  #tln.eui .inp, #tln.eui .valbox { background: #050505; border: 1px solid #333; }
+  #tln.eui .inp:focus { border-color: #333; }
+  #tln.eui .tog .box { background: #050505; border: 1px solid #404040; }
+  #tln.eui .dd { background: rgba(20,20,20,.92); border: 1px solid #404040; }
+  #tln.eui .dd:hover { background: #262626; border-color: #404040; }
+  #tln.eui .dd::after { border-top-color: #fff; }
+  #tln.eui .ddlist { border-color: #333; }
+  #tln.eui .close { background: none; border: 0; color: rgba(255,255,255,.75); }
+  body.theme-eui #chat .c-tech { color: #0cd29d; }
   #raidWarning { position: absolute; top: 120px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 70; }
   #raidWarning div { font-size: 26px; font-weight: 600; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 0 8px #000; margin-bottom: 6px; transition: opacity 1s; }
   #chat { position: absolute; left: 16px; bottom: 16px; width: 470px; height: 210px; background: rgba(0,0,0,.35); font-size: 13px;
@@ -2832,7 +2855,7 @@ function renderSettings() {
   const toggles = list => list.forEach(([k, l]) => { html += `<div class="tog${db.settings[k] ? " on" : ""}" data-k="${k}" style="left:0;top:${y}px"><div class="box"><i></i></div>${esc(l)}</div>`; y += 26; });
   section("General"); toggles(GENERAL_SETTINGS); y += 10;
   html += `<div class="abs tech" style="left:430px;top:0;font-size:13px">Appearance</div>
-    <button class="dd" id="sTheme" style="left:430px;top:24px;width:210px">Theme: ${THEME_LABEL[db.settings.theme] || THEME_LABEL.nelson}</button>
+    <button class="dd" id="sTheme" style="left:430px;top:24px;width:210px">Theme: ${THEME_LABEL[appliedTheme]}</button>
     <div class="tog${db.settings.minimap ? " on" : ""}" data-k="minimap" style="left:430px;top:56px"><div class="box"><i></i></div>Show the minimap button</div>
     <div class="abs tech" style="left:430px;top:100px;font-size:13px">Sounds</div>` +
     SOUND_KINDS.map(([, setting, label, def], i) => { const top = 124 + i * 44, v = SOUND_LABEL[db.settings[setting]] ? db.settings[setting] : def;
@@ -2856,7 +2879,8 @@ function renderSettings() {
   html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.8.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
-  $("sTheme").onclick = () => openDropdown($("sTheme"), ["nelson", "game"], THEME_LABEL, db.settings.theme,
+  // the demo plays a player with EllesmereUI running, so its theme is offered too
+  $("sTheme").onclick = () => openDropdown($("sTheme"), ["nelson", "game", "ellesmere"], THEME_LABEL, appliedTheme,
     v => { db.settings.theme = v; save(); applyTheme(v); renderSettings(); });
   $("sBody").querySelectorAll(".sSound").forEach(b => b.onclick = () => {
     const k = b.dataset.s;
@@ -2911,13 +2935,15 @@ function confirmPopup(html, onYes) {
 }
 
 // ============ Appearance (mirrors W.ApplyTheme and UI/MinimapButton.lua) ============
-const THEME_LABEL = { nelson: "The Lord Nelson", game: "Game default" };
+const THEME_LABEL = { nelson: "The Lord Nelson", game: "Game default", ellesmere: "EllesmereUI" };
 let appliedTheme = "nelson";
 // Applies straight away, as W.SwitchTheme does by rebuilding the window.
 function applyTheme(key) {
   appliedTheme = THEME_LABEL[key] ? key : "nelson";
   tln.classList.toggle("game", appliedTheme === "game");
   document.body.classList.toggle("theme-game", appliedTheme === "game");
+  tln.classList.toggle("eui", appliedTheme === "ellesmere");
+  document.body.classList.toggle("theme-eui", appliedTheme === "ellesmere");
 }
 // Angle in degrees, anticlockwise from the minimap's right-hand edge, as in the addon.
 function placeMinimapButton() {
@@ -3271,8 +3297,9 @@ $("chatInput").addEventListener("keydown", ev => {
   else if (cmd === "theme") {
     const a = arg.toLowerCase();
     const key = ["game", "default", "blizzard"].includes(a) ? "game" : ["guild", "nelson"].includes(a) ? "nelson"
-      : a === "" ? (appliedTheme === "game" ? "nelson" : "game") : null;
-    if (!key) { print(TAG + "Usage: /tln theme guild, or /tln theme game. On its own, it swaps between them."); return; }
+      : ["ellesmere", "ellesmereui", "eui"].includes(a) ? "ellesmere"
+      : a === "" ? (appliedTheme === "nelson" ? "game" : "nelson") : null;
+    if (!key) { print(TAG + "Usage: /tln theme guild, /tln theme game or /tln theme ellesmere. On its own, it swaps between the guild's look and the game's."); return; }
     db.settings.theme = key; save(); applyTheme(key); if (tabState.current === "settings") renderSettings();
     print(TAG + `Theme: ${THEME_LABEL[key]}.`);
   }
@@ -3293,7 +3320,7 @@ $("chatInput").addEventListener("keydown", ev => {
   } else {
     print(TAG + "commands");
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
-     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|game]", "switch between the guild's look and the game's own"], ["/tln minimap", "show or hide the minimap button"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
+     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|game|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
      ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look someone up on the blacklist"],
      ["/tln list", "list everyone currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
@@ -3342,6 +3369,9 @@ const unreadAtLogin = AN.unreadCount();
 if (inGuild() && unreadAtLogin && db.settings.loginAnnouncements) print(TAG + `${unreadAtLogin} unread announcement(s). Type <span class="c-tech">/tln</span> to read them.`);
 // demo/index.html#roster opens straight on a tab
 // #tab, or #tab/view/id to open a record (e.g. #events/detail/e1), for previews and screenshots.
+// ?theme=game or ?theme=ellesmere shows a theme without saving it.
+const startTheme = new URLSearchParams(location.search).get("theme");
+if (THEME_LABEL[startTheme]) applyTheme(startTheme);
 const [startTab, startView, startArg] = location.hash.slice(1).split("/").map(decodeURIComponent);
 if (startView && !startArg && tabState.views[startTab]) tabState.views[startTab] = startView; // e.g. #loot/wishlist
 showTab(TABS.some(t => t.key === startTab) ? startTab : "home", startView, startArg);

@@ -20,7 +20,7 @@ TLN.DEFAULTS = {
   -- general
   loginAnnouncements = true, groupAlerts = true, craftAlerts = true,
   -- appearance
-  theme = "nelson", minimap = true, -- "nelson" (the guild's colours) or "game" (the game's own look)
+  theme = "nelson", minimap = true, -- "nelson" (the guild's colours), "game" (the game's own look) or "ellesmere" (EllesmereUI's)
   -- which sound each kind of alert plays (keys of TLN.SOUNDS); "sound" above turns them all off
   soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck",
   -- quiet hours: no sounds or screen alerts between these hours (local time), in combat or instances

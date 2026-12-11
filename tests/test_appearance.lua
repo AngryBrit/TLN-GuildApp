@@ -61,3 +61,65 @@ check(math.abs(MB.AngleTo(-10, 0) - 180) < 1e-6 and math.abs(MB.AngleTo(0, -10) 
   "dragging works out the angle, always 0 to 360")
 x, y = MB.Offset(MB.AngleTo(3, 4), 5)
 check(math.abs(x - 3) < 1e-6 and math.abs(y - 4) < 1e-6, "angle and position agree")
+
+-- The EllesmereUI theme isn't offered without EllesmereUI
+ClearPrints()
+SlashCmdList.THELORDNELSON("theme ellesmere")
+check(W.theme == "nelson" and Printed("needs EllesmereUI running"), "without EllesmereUI, its theme explains what it needs")
+local offered = false
+for _, k in ipairs(W.THEMES) do if k == "ellesmere" then offered = true end end
+check(not offered and not W.HasTheme("ellesmere") and W.Skin() == nil, "and isn't in the list")
+
+-- With EllesmereUI: it loads first and hands over its skinning when the player logs in
+local registered
+EllesmereUI = { RegisterSkin = function(name, fn) registered = { name = name, fn = fn } end }
+ns = LoadAddon()
+TLN, W = ns.TLN, ns.W
+local rebuilds = 0
+ns.UI = { Rebuild = function() rebuilds = rebuilds + 1 end }
+check(registered and registered.name == "TheLordNelson", "registers with EllesmereUI's skinning API")
+Boot({ settings = { theme = "ellesmere" } })
+RunTimers()
+check(W.theme == "nelson" and TLN_DB.settings.theme == "ellesmere",
+  "a saved EllesmereUI choice waits for EllesmereUI, without being forgotten")
+
+local accent, looks, skinned = { 0.9, 0.2, 0.4 }, nil, {}
+local S = {
+  GetAccentColor = function() return accent[1], accent[2], accent[3] end,
+  GetPanelColor = function() return 0.08, 0.08, 0.08, 0.92 end,
+  GetFont = function() return "Fonts\\Ellesmere.ttf", "OUTLINE" end,
+  OnLooksChanged = function(fn) looks = fn end,
+  Button = function(b) skinned[#skinned + 1] = b end,
+}
+registered.fn(S)
+RunTimers()
+offered = false
+for _, k in ipairs(W.THEMES) do if k == "ellesmere" then offered = true end end
+check(offered and W.theme == "ellesmere" and W.Skin() == S, "once it hands over, the saved choice applies")
+check(W.TECH[1] == 0.9 and W.DARK[1] == 0.08 and TLN.TECH == "|cffe63366", "colours come from EllesmereUI")
+check(W.FONT == "Fonts\\Ellesmere.ttf" and W.FONT_FLAGS == "OUTLINE", "and its font")
+check(rebuilds == 1, "the window is rebuilt to match")
+W.SkinFrame("Button", "a button")
+check(skinned[1] == "a button", "frames are passed to EllesmereUI's skinning")
+
+-- Changing EllesmereUI's accent colour follows along, rebuilding once however many changes come
+accent = { 0.1, 0.5, 0.9 }
+looks() looks() looks()
+RunTimers()
+check(W.TECH[1] == 0.1 and rebuilds == 2, "EllesmereUI colour changes are followed, in one rebuild")
+
+-- Other themes still work, and the font goes back to the game's
+W.SwitchTheme("nelson")
+check(W.theme == "nelson" and W.Skin() == nil and W.FONT ~= "Fonts\\Ellesmere.ttf" and W.FONT_FLAGS == "",
+  "switching away restores the guild's look and the game's font")
+looks()
+RunTimers()
+check(W.theme == "nelson" and rebuilds == 3, "and EllesmereUI changes no longer touch it")
+ClearPrints()
+SlashCmdList.THELORDNELSON("theme ellesmere")
+check(W.theme == "ellesmere" and TLN_DB.settings.theme == "ellesmere" and Printed("Theme: EllesmereUI"),
+  "/tln theme ellesmere picks it")
+SlashCmdList.THELORDNELSON("theme")
+check(W.theme == "nelson", "/tln theme on its own goes back to the guild's look")
+RunTimers()
+EllesmereUI = nil

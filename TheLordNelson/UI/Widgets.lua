@@ -15,7 +15,9 @@ W.TECH  = { 50/255, 160/255, 177/255 } -- #32A0B1 tech blue: headings and accent
 W.EDGE  = { 50/255, 160/255, 177/255 } -- borders and dividers
 W.WHITE = { 1, 1, 1 }
 W.MUTED = { 0.72, 0.77, 0.81 }
-W.FONT  = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+local BASE_FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+W.FONT  = BASE_FONT
+W.FONT_FLAGS = ""
 
 local DARK, DARK2, TECH, EDGE, WHITE = W.DARK, W.DARK2, W.TECH, W.EDGE, W.WHITE
 
@@ -23,8 +25,9 @@ local DARK, DARK2, TECH, EDGE, WHITE = W.DARK, W.DARK2, W.TECH, W.EDGE, W.WHITE
 -- Themes
 ---------------------------------------------------------------------------
 
+-- The choices offered. "ellesmere" joins them only once EllesmereUI hands over its skinning (below).
 W.THEMES = { "nelson", "game" }
-W.THEME_LABEL = { nelson = "The Lord Nelson", game = "Game default" }
+W.THEME_LABEL = { nelson = "The Lord Nelson", game = "Game default", ellesmere = "EllesmereUI" }
 
 local PALETTES = {
   -- The guild's own look: dark blue and tech blue, flat.
@@ -36,41 +39,93 @@ local PALETTES = {
 }
 
 W.theme = "nelson"
+W.look = 0 -- counts colour changes, so the shared list and copy box know to build again
+
+-- EllesmereUI's skinning functions, once it hands them over. EllesmereUI is a separate addon some
+-- players use to restyle their whole game. It offers other addons its look through a published
+-- skinning API: we pass it our frames and it paints them, following the player's own accent colour
+-- and font. Nothing of EllesmereUI's is copied here, and without it this stays nil.
+local skin
 
 local function Fill(t, c) t[1], t[2], t[3] = c[1], c[2], c[3] end
 
+local function Hex(c)
+  return string.format("%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
+    math.floor(c[3] * 255 + 0.5))
+end
+
+-- EllesmereUI's colours as one of our palettes: its panel grey, its border grey and the player's accent.
+local function EllesmerePalette()
+  local ok, r, g, b = pcall(skin.GetAccentColor)
+  if not (ok and type(r) == "number") then r, g, b = 0.047, 0.824, 0.616 end
+  local ok2, pr, pg, pb = pcall(skin.GetPanelColor)
+  if not (ok2 and type(pr) == "number") then pr, pg, pb = 0.08, 0.08, 0.08 end
+  local accent = { r, g, b }
+  return { dark = { pr, pg, pb }, dark2 = { pr + 0.06, pg + 0.06, pb + 0.06 }, accent = accent,
+    edge = { 0.25, 0.25, 0.25 }, muted = { 0.7, 0.7, 0.7 }, hex = Hex(accent) }
+end
+
+-- true if the theme can be used now. EllesmereUI's needs EllesmereUI running, with its skinning on
+-- for this addon.
+function W.HasTheme(key)
+  if key == "ellesmere" then return skin ~= nil end
+  return PALETTES[key] ~= nil
+end
+
 -- Sets the colours for a theme. Takes effect for anything built afterwards: use W.SwitchTheme to
--- change an open window.
+-- change an open window. A theme that can't be used falls back to the guild's.
 function W.ApplyTheme(key)
-  local p = PALETTES[key] or PALETTES.nelson
-  W.theme = PALETTES[key] and key or "nelson"
+  if not W.HasTheme(key) then key = "nelson" end
+  local p = key == "ellesmere" and EllesmerePalette() or PALETTES[key]
+  W.theme = key
+  W.look = W.look + 1
   Fill(DARK, p.dark)
   Fill(DARK2, p.dark2)
   Fill(TECH, p.accent)
   Fill(EDGE, p.edge)
   Fill(W.MUTED, p.muted)
+  W.FONT, W.FONT_FLAGS = BASE_FONT, ""
+  if key == "ellesmere" then
+    local ok, path, flags = pcall(skin.GetFont)
+    if ok and type(path) == "string" and path ~= "" then
+      W.FONT, W.FONT_FLAGS = path, type(flags) == "string" and flags or ""
+    end
+  end
   TLN.TECH = "|cff" .. p.hex
   TLN.TAG = TLN.TECH .. "The Lord Nelson:|r "
 end
 
--- Changes theme straight away: saves the choice, sets the colours and rebuilds the window.
--- Waits a moment first, so the button that asked isn't rebuilt while it's still being clicked.
-function W.SwitchTheme(key)
-  TLN_DB.settings.theme = PALETTES[key] and key or "nelson"
-  if TLN_DB.settings.theme == W.theme then return end
-  W.ApplyTheme(TLN_DB.settings.theme)
+local function RebuildSoon()
   C_Timer.After(0, function()
     if ns.UI and ns.UI.Rebuild then ns.UI.Rebuild() end
   end)
 end
 
-TLN.AddCommand({ "theme" }, "theme [guild|game]", "switch between the guild's look and the game's own", function(arg)
+-- Changes theme straight away: saves the choice, sets the colours and rebuilds the window.
+-- Waits a moment first, so the button that asked isn't rebuilt while it's still being clicked.
+function W.SwitchTheme(key)
+  if not W.HasTheme(key) then key = "nelson" end
+  TLN_DB.settings.theme = key
+  if key == W.theme then return end
+  W.ApplyTheme(key)
+  RebuildSoon()
+end
+
+TLN.AddCommand({ "theme" }, "theme [guild|game|ellesmere]", "change the window's look", function(arg)
   arg = strlower(arg or "")
   local key = (arg == "game" or arg == "default" or arg == "blizzard") and "game"
     or (arg == "guild" or arg == "nelson") and "nelson"
-    or (arg == "" and (W.theme == "game" and "nelson" or "game"))
+    or (arg == "ellesmere" or arg == "ellesmereui" or arg == "eui") and "ellesmere"
+    or (arg == "" and (W.theme == "nelson" and "game" or "nelson"))
   if not key then
-    TLN.Print("Usage: /tln theme guild, or /tln theme game. On its own, it swaps between them.")
+    TLN.Print("Usage: /tln theme guild, /tln theme game or /tln theme ellesmere. On its own, it swaps "
+      .. "between the guild's look and the game's.")
+    return
+  end
+  if not W.HasTheme(key) then
+    TLN.Print("The EllesmereUI theme needs EllesmereUI running, with its skinning turned on for The Lord "
+      .. "Nelson. You'll find that in EllesmereUI's options under Blizzard Skins+, Window Skins, "
+      .. "Third-Party Addons.")
     return
   end
   W.SwitchTheme(key)
@@ -80,9 +135,46 @@ end)
 -- true when using the game's own look
 function W.GameLook() return W.theme == "game" end
 
+-- EllesmereUI's skinning functions while its theme is in use, otherwise nil.
+function W.Skin() return W.theme == "ellesmere" and skin or nil end
+
+-- Runs one of EllesmereUI's skinning functions on a frame. Its own errors are kept from breaking ours.
+local function Skin(fn, ...)
+  local S = W.Skin()
+  if S and S[fn] then pcall(S[fn], ...) end
+end
+W.SkinFrame = Skin
+
 TLN.On("ADDON_LOADED", function(name)
   if name == ADDON and TLN_DB and TLN_DB.settings then W.ApplyTheme(TLN_DB.settings.theme) end
 end)
+
+-- EllesmereUI calls this once, when the player logs in, if its skinning is on for this addon. It
+-- loads first (OptionalDeps in the TOC). Changing its accent colour or font rebuilds our window to
+-- match, a second later, so dragging a colour picker about rebuilds it once, not dozens of times.
+if type(EllesmereUI) == "table" and type(EllesmereUI.RegisterSkin) == "function" then
+  pcall(EllesmereUI.RegisterSkin, ADDON, function(S)
+    skin = S
+    tinsert(W.THEMES, "ellesmere")
+    if TLN_DB and TLN_DB.settings and TLN_DB.settings.theme == "ellesmere" then
+      W.ApplyTheme("ellesmere")
+      RebuildSoon()
+    end
+    local pending
+    if S.OnLooksChanged then
+      S.OnLooksChanged(function()
+        if W.theme ~= "ellesmere" or pending then return end
+        pending = true
+        C_Timer.After(1, function()
+          pending = nil
+          if W.theme ~= "ellesmere" then return end
+          W.ApplyTheme("ellesmere")
+          if ns.UI and ns.UI.Rebuild then ns.UI.Rebuild() end
+        end)
+      end)
+    end
+  end)
+end
 
 local FLAT = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
 local GAME_EDGE = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -91,13 +183,23 @@ local GAME_WINDOW = { bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-
   edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32,
   insets = { left = 11, right = 11, top = 11, bottom = 11 } }
 
--- The main window's background and border.
+-- The main window's background and border. In EllesmereUI's theme, EllesmereUI draws them, and keeps
+-- every texture on the frame itself faded out: anything we draw goes on a child frame (W.Chrome).
 function W.PaintWindow(f)
+  if W.Skin() then return Skin("Shell", f, { noTopBar = true }) end
   if not W.GameLook() then return W.Paint(f, DARK, 0.97, TECH, 1) end
   if not f.SetBackdrop then Mixin(f, BackdropTemplateMixin) end
   f:SetBackdrop(GAME_WINDOW)
   f:SetBackdropColor(1, 1, 1, 1)
   f:SetBackdropBorderColor(1, 1, 1, 1)
+end
+
+-- A frame over the whole of f, for lines and other textures that belong to f's look. Needed in
+-- EllesmereUI's theme, which fades out textures drawn on a window it skins; harmless in the others.
+function W.Chrome(f)
+  local c = CreateFrame("Frame", nil, f)
+  c:SetAllPoints()
+  return c
 end
 
 function W.Paint(f, bg, alpha, border, borderAlpha)
@@ -113,7 +215,7 @@ end
 
 function W.Label(parent, size, colour, justify)
   local fs = parent:CreateFontString(nil, "OVERLAY")
-  fs:SetFont(W.FONT, size or 12, "")
+  fs:SetFont(W.FONT, size or 12, W.FONT_FLAGS)
   local c = colour or WHITE
   fs:SetTextColor(c[1], c[2], c[3])
   fs:SetJustifyH(justify or "LEFT")
@@ -137,6 +239,18 @@ function W.Button(parent, text, width, onClick, primary)
     b.label = b:GetFontString()
     b:SetScript("OnClick", onClick)
     function b:SetLabel(t) self:SetText(t) end
+    return b
+  end
+  if W.Skin() then
+    -- EllesmereUI's flat button, with its own hover. A primary button's label takes the accent colour.
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(width or 100, 24)
+    b.label = W.Label(b, 12, primary and TECH or WHITE, "CENTER")
+    b.label:SetPoint("CENTER")
+    b.label:SetText(text)
+    b:SetScript("OnClick", onClick)
+    function b:SetLabel(t) self.label:SetText(t) end
+    Skin("Button", b)
     return b
   end
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -171,12 +285,12 @@ local menu -- the open list: one, shared by every dropdown
 
 local function BuildMenu()
   local m = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-  m.theme = W.theme
+  m.look = W.look
   m:SetFrameStrata("FULLSCREEN_DIALOG")
   m:SetClampedToScreen(true)
   m:EnableMouse(true)
   m:Hide()
-  W.Paint(m, DARK, 0.98, EDGE, 1)
+  if W.Skin() then Skin("Panel", m) else W.Paint(m, DARK, 0.98, EDGE, 1) end
 
   -- A see-through cover over the rest of the screen, under the list: a click anywhere else closes it.
   local cover = CreateFrame("Button", nil, m)
@@ -252,8 +366,8 @@ local function BuildMenu()
 end
 
 local function OpenMenu(d)
-  -- built in the current theme; a theme change since last time builds it again
-  if menu and menu.theme ~= W.theme then menu:Hide() menu = nil end
+  -- built in the current theme; a theme or colour change since last time builds it again
+  if menu and menu.look ~= W.look then menu:Hide() menu = nil end
   menu = menu or BuildMenu()
   menu.owner = d
   local n = #d.values
@@ -276,24 +390,30 @@ local function OpenMenu(d)
 end
 
 function W.Dropdown(parent, values, labels, width, prefix, onChange)
-  local d = CreateFrame("Button", nil, parent, "BackdropTemplate")
+  local skinned = W.Skin() ~= nil
+  local d = CreateFrame("Button", nil, parent, not skinned and "BackdropTemplate" or nil)
   d:SetSize(width or 160, 24)
   d.values, d.labels = values, labels
   d.text = W.Label(d, 12)
   d.text:SetPoint("LEFT", 8, 0)
   d.text:SetPoint("RIGHT", -24, 0)
   d.text:SetWordWrap(false)
-  local arrow = d:CreateTexture(nil, "ARTWORK")
-  arrow:SetTexture(ARROW)
-  arrow:SetSize(10, 10)
-  arrow:SetPoint("RIGHT", -9, 0)
-  arrow:SetVertexColor(TECH[1], TECH[2], TECH[3])
-  local function Draw(hover)
-    W.Paint(d, DARK2, 1, hover and TECH or EDGE, hover and 1 or 0.45)
+  if skinned then
+    -- EllesmereUI's dropdown field: its fill, border, hover and arrow
+    Skin("Dropdown", d)
+  else
+    local arrow = d:CreateTexture(nil, "ARTWORK")
+    arrow:SetTexture(ARROW)
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("RIGHT", -9, 0)
+    arrow:SetVertexColor(TECH[1], TECH[2], TECH[3])
+    local function Draw(hover)
+      W.Paint(d, DARK2, 1, hover and TECH or EDGE, hover and 1 or 0.45)
+    end
+    Draw(false)
+    d:SetScript("OnEnter", function() Draw(true) end)
+    d:SetScript("OnLeave", function() Draw(false) end)
   end
-  Draw(false)
-  d:SetScript("OnEnter", function() Draw(true) end)
-  d:SetScript("OnLeave", function() Draw(false) end)
   -- While the list is open, the cover takes clicks, so clicking the field again closes it.
   d:SetScript("OnClick", function(self) OpenMenu(self) end)
   function d:SetValue(v)
@@ -309,11 +429,19 @@ function W.Dropdown(parent, values, labels, width, prefix, onChange)
   return d
 end
 
+-- The border of a box we draw, lit while you type in it. EllesmereUI's boxes keep their own border.
+local function FocusEdge(box, on)
+  if not box.SetBackdropBorderColor then return end
+  local c = on and TECH or EDGE
+  box:SetBackdropBorderColor(c[1], c[2], c[3], on and 1 or 0.45)
+end
+
 function W.Input(parent, width, placeholder, maxLetters)
-  local e = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+  local skinned = W.Skin() ~= nil
+  local e = CreateFrame("EditBox", nil, parent, not skinned and "BackdropTemplate" or nil)
   e:SetSize(width, 24)
-  W.Paint(e, DARK2, 1, EDGE, 0.45)
-  e:SetFont(W.FONT, 12, "")
+  if skinned then Skin("EditBox", e) else W.Paint(e, DARK2, 1, EDGE, 0.45) end
+  e:SetFont(W.FONT, 12, W.FONT_FLAGS)
   e:SetTextColor(1, 1, 1)
   e:SetTextInsets(7, 7, 0, 0)
   e:SetAutoFocus(false)
@@ -327,8 +455,8 @@ function W.Input(parent, width, placeholder, maxLetters)
   ph:SetText(placeholder or "")
   e:SetScript("OnEscapePressed", e.ClearFocus)
   e:SetScript("OnEnterPressed", e.ClearFocus)
-  e:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(TECH[1], TECH[2], TECH[3], 1) end)
-  e:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(EDGE[1], EDGE[2], EDGE[3], 0.45) end)
+  e:SetScript("OnEditFocusGained", function(self) FocusEdge(self, true) end)
+  e:SetScript("OnEditFocusLost", function(self) FocusEdge(self, false) end)
   e:SetScript("OnTextChanged", function(self, user)
     ph:SetShown(self:GetText() == "")
     if user and self.onChange then self.onChange(self) end
@@ -338,16 +466,17 @@ end
 
 -- Multi-line text box with its own scrolling. Returns the edit box.
 function W.MultiInput(parent, width, height, placeholder, maxLetters)
-  local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  local skinned = W.Skin() ~= nil
+  local box = CreateFrame("Frame", nil, parent, not skinned and "BackdropTemplate" or nil)
   box:SetSize(width, height)
-  W.Paint(box, DARK2, 1, EDGE, 0.45)
+  if skinned then Skin("EditBox", box) else W.Paint(box, DARK2, 1, EDGE, 0.45) end
   local sf = CreateFrame("ScrollFrame", nil, box)
   sf:SetPoint("TOPLEFT", 7, -6)
   sf:SetPoint("BOTTOMRIGHT", -7, 6)
   local e = CreateFrame("EditBox", nil, sf)
   e:SetMultiLine(true)
   e:SetWidth(width - 14)
-  e:SetFont(W.FONT, 12, "")
+  e:SetFont(W.FONT, 12, W.FONT_FLAGS)
   e:SetTextColor(1, 1, 1)
   e:SetAutoFocus(false)
   e:SetMaxLetters(maxLetters or 1000)
@@ -357,8 +486,8 @@ function W.MultiInput(parent, width, height, placeholder, maxLetters)
   ph:SetText(placeholder or "")
   e:SetScript("OnEscapePressed", e.ClearFocus)
   e:SetScript("OnTextChanged", function(self) ph:SetShown(self:GetText() == "") end)
-  e:SetScript("OnEditFocusGained", function() box:SetBackdropBorderColor(TECH[1], TECH[2], TECH[3], 1) end)
-  e:SetScript("OnEditFocusLost", function() box:SetBackdropBorderColor(EDGE[1], EDGE[2], EDGE[3], 0.45) end)
+  e:SetScript("OnEditFocusGained", function() FocusEdge(box, true) end)
+  e:SetScript("OnEditFocusLost", function() FocusEdge(box, false) end)
   e:SetScript("OnCursorChanged", function(_, _, y, _, h)
     local top, view = -y, sf:GetHeight()
     local scroll = sf:GetVerticalScroll()
@@ -377,10 +506,11 @@ function W.MultiInput(parent, width, height, placeholder, maxLetters)
 end
 
 function W.Toggle(parent, text, onChange)
-  if W.GameLook() then
-    -- The game's tick box. It has its own SetChecked and GetChecked.
+  if W.GameLook() or W.Skin() then
+    -- The game's tick box, which EllesmereUI's theme then restyles. It has its own SetChecked and GetChecked.
     local t = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     t:SetSize(22, 22)
+    Skin("Checkbox", t)
     local fs = W.Label(parent, 12)
     fs:SetPoint("LEFT", t, "RIGHT", 4, 0)
     fs:SetText(text)
@@ -692,11 +822,11 @@ local copy
 -- build(format) returns the text; it's built again when the format changes.
 function W.CopyBox(title, build)
   -- Built in the current theme; a theme change since last time builds it again.
-  if copy and copy.theme ~= W.theme then copy:Hide() copy = nil end
+  if copy and copy.look ~= W.look then copy:Hide() copy = nil end
   if not copy then
     local EX = TLN.Export
     copy = CreateFrame("Frame", "TLNCopyBox", UIParent, "BackdropTemplate")
-    copy.theme = W.theme
+    copy.look = W.look
     copy:SetSize(580, 420)
     copy:SetPoint("CENTER")
     copy:SetFrameStrata("DIALOG")

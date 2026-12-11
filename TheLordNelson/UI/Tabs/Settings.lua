@@ -37,7 +37,8 @@ end
 
 function Tab:Refresh()
   for key, t in pairs(self.toggles) do t:SetChecked(TLN_DB.settings[key]) end
-  self.theme:SetValue(W.THEME_LABEL[TLN_DB.settings.theme] and TLN_DB.settings.theme or "nelson")
+  -- the look in use: a saved EllesmereUI choice shows as the guild's while EllesmereUI isn't running
+  self.theme:SetValue(W.theme)
   for setting, c in pairs(self.sounds) do
     local key = TLN_DB.settings[setting]
     c:SetValue(TLN.SOUND_LABEL[key] and key or TLN.DEFAULTS[setting])

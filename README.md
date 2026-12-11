@@ -80,7 +80,7 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
-| `/tln theme [guild\|game]` | Switch between the guild's look and the game's own |
+| `/tln theme [guild\|game\|ellesmere]` | Change the window's look: the guild's, the game's own or EllesmereUI's |
 | `/tln minimap` | Show or hide the minimap button |
 
 ## Try it in a browser

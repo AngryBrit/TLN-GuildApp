@@ -100,9 +100,13 @@ a warning. Never commit the token, and never read `.env` out loud.
 - **Wording players see**: plain English, UK spelling, sentence case, contractions, no jargon.
   Prefer "You're not in a group" to error codes.
 - **Colours and themes**: the default theme is dark blue `#1D252C` and tech blue `#32A0B1`, with white
-  text. The **Game default** theme swaps in the game's own frame, buttons, tick boxes and gold. Use the
-  constants in `UI/Widgets.lua` (`W.DARK`, `W.DARK2`, `W.TECH`, `W.EDGE`, `W.MUTED`) and its widgets,
-  never fixed colours, so both themes work. They're set in place at load, so keep references to the
+  text. The **Game default** theme swaps in the game's own frame, buttons, tick boxes and gold. The
+  **EllesmereUI** theme is offered only when that addon hands over its skinning API (`EllesmereUI.RegisterSkin`,
+  documented in its repo's `SKINNING_API.md`): our widgets pass their frames to it (`W.SkinFrame`) and take
+  its accent, panel colour and font. Its licence reserves all rights, so call the API, never copy its art or
+  code. A window it skins (`S.Shell`) has its own textures faded, so put lines on `W.Chrome(f)`. Use the
+  constants in `UI/Widgets.lua` (`W.DARK`, `W.DARK2`, `W.TECH`, `W.EDGE`, `W.MUTED`, `W.FONT`) and its widgets,
+  never fixed colours, so every theme works. They're set in place at load, so keep references to the
   tables rather than copying their values. Switching theme rebuilds the window (`UI.Rebuild`),
   so a tab's `build` must create everything fresh and work when called again. Game colours (item quality,
   class) are fine where the game uses them. No logo in the window.
