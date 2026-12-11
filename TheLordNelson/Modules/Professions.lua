@@ -233,6 +233,7 @@ end
 local function CategoryOrder(T)
   local order, n = {}, 0
   local function Walk(...)
+    if type((...)) == "table" then return Walk(unpack((...))) end -- some clients return a list
     for i = 1, select("#", ...) do
       local cid = select(i, ...)
       if type(cid) == "number" and not order[cid] and n < 500 then
@@ -254,11 +255,21 @@ end
 
 -- A category's name as the window shows it. One inside another category is "Parent: Name"; the
 -- profession's own skill line (the top level, with a skill bar) isn't part of the name.
+-- A category's details. Older clients fill in a table you pass rather than returning one.
+local function CategoryInfo(T, cid)
+  if not cid or not T.GetCategoryInfo then return nil end
+  local info = TLN.Safe(T.GetCategoryInfo, cid)
+  if type(info) == "table" and type(info.name) == "string" then return info end
+  local filled = {}
+  pcall(T.GetCategoryInfo, cid, filled)
+  if type(filled.name) == "string" then return filled end
+end
+
 local function CategoryName(T, cid)
-  local info = cid and T.GetCategoryInfo and TLN.Safe(T.GetCategoryInfo, cid)
+  local info = CategoryInfo(T, cid)
   if type(info) ~= "table" or type(info.name) ~= "string" or info.name == "" then return nil end
   local name = info.name
-  local parent = info.parentCategoryID and info.parentCategoryID > 0 and TLN.Safe(T.GetCategoryInfo, info.parentCategoryID)
+  local parent = info.parentCategoryID and info.parentCategoryID > 0 and CategoryInfo(T, info.parentCategoryID)
   if type(parent) == "table" and not parent.hasProgressBar and type(parent.name) == "string" and parent.name ~= "" then
     name = parent.name .. ": " .. name
   end
@@ -514,6 +525,45 @@ end
 ---------------------------------------------------------------------------
 -- Commands
 ---------------------------------------------------------------------------
+
+-- /tln recipecheck, with a profession window open: what the game says about its categories, for
+-- working out why a list has no headings. Left out of the help.
+TLN.AddCommand({ "recipecheck" }, nil, nil, function()
+  local T = C_TradeSkillUI
+  local info = Viewing()
+  if not info then
+    TLN.Print("Open one of your own profession windows first, then type this again.")
+    return
+  end
+  local all = TLN.Safe(T.GetAllRecipeIDs) or {}
+  local learned, withCat, cats = 0, 0, {}
+  for _, id in ipairs(all) do
+    local r = T.GetRecipeInfo and TLN.Safe(T.GetRecipeInfo, id)
+    if type(r) == "table" and r.learned then
+      learned = learned + 1
+      if r.categoryID ~= nil then
+        withCat = withCat + 1
+        if not cats[r.categoryID] then cats[#cats + 1] = r.categoryID cats[r.categoryID] = true end
+      end
+    end
+  end
+  TLN.Print(info.professionName .. ": " .. #all .. " recipes, " .. learned .. " learned, " .. withCat
+    .. " with a category, " .. #cats .. " different categories.")
+  local res = T.GetCategories and { pcall(T.GetCategories) } or { false, "missing" }
+  TLN.Print("GetCategories: " .. (res[1] and (type(res[2]) .. ", " .. (select("#", unpack(res)) - 1) .. " value(s)") or tostring(res[2])))
+  for i = 1, math.min(4, #cats) do
+    local cid = cats[i]
+    local raw = TLN.Safe(T.GetCategoryInfo, cid)
+    local got = CategoryInfo(T, cid)
+    TLN.Print("  category " .. tostring(cid) .. ": returns " .. type(raw) .. ", name " .. tostring(got and got.name)
+      .. ", parent " .. tostring(got and got.parentCategoryID) .. ", skill bar " .. tostring(got and got.hasProgressBar)
+      .. ", shown as " .. tostring(CategoryName(T, cid)))
+  end
+  local mine = Store.Get(RECIPES, TLN.MyKey() .. ":" .. ProfKey(info.professionName))
+  local stored = mine and mine.cats or ""
+  TLN.Print("Shared list: " .. (mine and (#PROF.Ids(mine) .. " recipes, headings: " .. (stored ~= "" and stored:sub(1, 150) or "none")) or "none yet"))
+  TLN.Print(PROF.Scan() and "It's changed, so it's been shared again." or "Nothing new to share.")
+end)
 
 TLN.AddCommand({ "craft", "recipe" }, "craft <recipe>", "find guildies who can make something", function(rest)
   if #rest < 2 then TLN.Print("Usage: /tln craft <part of a recipe name>") return end

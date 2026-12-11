@@ -114,6 +114,13 @@ the change reaching them.
 Your recipes are shared when you open one of your own profession windows with the addon running.
 Open each profession once. Linked recipes from chat and NPC trainer windows don't count.
 
+### A crafter's recipes are one long list with no headings
+
+The headings come from the crafter's own profession window, so a list only gets them once that
+crafter has opened the profession with a version of the addon that has them. Ask them to open it
+once. If yours still has none after opening it, type `/tln recipecheck` with the window open and
+send what it prints to whoever looks after the addon.
+
 ### A recipe shows as "Recipe 12345"
 
 Recipes are shared as ID numbers, and your game turns them into names. If your game hasn't loaded

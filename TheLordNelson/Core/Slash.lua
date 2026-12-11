@@ -9,7 +9,7 @@ local commands, order = {}, {}
 -- usage: shown in /tln help, e.g. "add [name]"; text: what it does
 function TLN.AddCommand(names, usage, text, fn)
   for _, n in ipairs(names) do commands[n] = fn end
-  order[#order + 1] = { usage = usage, text = text }
+  if usage then order[#order + 1] = { usage = usage, text = text } end -- no usage: left out of the help
 end
 
 local function Help()

@@ -48,6 +48,26 @@ check(PROF.Scan() == nil, "nothing is sent again when the categories haven't cha
 TRADE.catOf[3491] = 30
 check(PROF.Scan() and PROF.GetList("officerguy:blacksmithing").cats == "Armour: Plate=2;Materials=3",
   "a recipe moving category shares the list again")
+ClearPrints()
+SlashCmdList.THELORDNELSON("recipecheck")
+check(Printed("5 learned, 5 with a category, 2 different categories") and Printed("shown as Armour: Plate")
+  and Printed("headings: Armour: Plate=2;Materials=3"), "recipecheck reports what the game says")
+-- A client that fills in a table instead of returning one
+local realInfo = C_TradeSkillUI.GetCategoryInfo
+C_TradeSkillUI.GetCategoryInfo = function(id, out)
+  if not out then return nil end
+  for k, v in pairs(TRADE.categories[id] or {}) do out[k] = v end
+end
+TRADE.catOf[3491] = 21
+check(PROF.Scan() and PROF.GetList("officerguy:blacksmithing").cats == "Armour: Plate=3;Materials=2",
+  "categories still found when the game fills in a table")
+C_TradeSkillUI.GetCategoryInfo = realInfo
+-- A client that returns the category list as a table
+local realCats = C_TradeSkillUI.GetCategories
+C_TradeSkillUI.GetCategories = function() return { 30, 1 } end
+check(PROF.Scan() and PROF.GetList("officerguy:blacksmithing").cats == "Materials=2;Armour: Plate=3",
+  "category order still read when the game returns a list")
+C_TradeSkillUI.GetCategories = realCats
 TRADE = nil
 -- Put the plain list back for the checks below.
 Store.Put("recipes", "officerguy:blacksmithing", { owner = "officerguy", name = "Officerguy", prof = "Blacksmithing",
