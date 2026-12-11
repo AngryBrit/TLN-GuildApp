@@ -71,9 +71,12 @@ a warning. Never commit the token, and never read `.env` out loud.
   version. Adding a collection or optional field is minor.
 - **`Store.Delete` works on a copy** so a refused delete doesn't hide the record locally. Keep that.
 - **`onChange(id, rec, isNew, previous)`** gets the previous record; notifications compare the two.
-- **Names are keys: first name only, no realm**: `TLN.Key(name)` lowercases, strips the realm and drops
-  any surname. WoW Forever doesn't expose realms reliably, and characters can have surnames that the
-  guild roster shows ("Collingwud Ashford") but `UnitName("player")` doesn't ("Collingwud").
+- **Names are keys: full name, no realm**: `TLN.Key(name)` lowercases and strips the realm. WoW Forever
+  doesn't expose realms reliably. Characters can have surnames, and first plus last name is what's
+  unique. The roster gives the full name ("Collingwud Ashford") but `UnitName("player")` gives only the
+  first, so `TLN.Me()` takes my full name from my roster entry (matched by GUID), and `TLN.Key` turns a
+  bare first name into the full name of the one member who has it. Records can't be saved until the
+  roster has loaded, so nothing is filed under a first name by mistake.
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
 - **The catch-up request is one message.** `Q` lists every guild collection's `code:time` (about 14

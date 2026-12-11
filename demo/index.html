@@ -994,7 +994,7 @@ db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audi
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const key = n => (typeof n === "string" && n.trim()) ? n.trim().split("-")[0].trim().split(/\s+/)[0].toLowerCase() : null; // first name only, as TLN.Key
+const key = n => (typeof n === "string" && n.trim()) ? n.trim().split("-")[0].trim().replace(/\s+/g, " ").toLowerCase() : null; // full name, surname included, as TLN.Key
 const pretty = n => { n = String(n || "").replace(/\|/g, "").trim().split("-")[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
 const now = () => Math.floor(Date.now() / 1000);
 const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "unknown date";

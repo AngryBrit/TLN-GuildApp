@@ -49,3 +49,29 @@ check(entry and entry.name == "Collingwud Ashford", "with my full name for displ
 PR.SaveMine({ role = "healer" })
 local mine = PR.Get(entry.name)
 check(mine and mine.role == "healer", "my roster row finds the profile I saved")
+check(TLN.MyKey() == "collingwud ashford" and TLN.Me() == "Collingwud Ashford", "my key is my full name")
+check(TLN.Key("Collingwud") == "collingwud ashford", "a first name on its own finds the one member with it")
+-- Left over from a build that filed me under my first name: tidied away
+Store.All("profiles").collingwud = { id = "collingwud", owner = "collingwud", name = "Collingwud", role = "tank", profs = {}, updated = NOW - 10 }
+Store.All("recipes")["collingwud:mining"] = { id = "collingwud:mining", owner = "collingwud", name = "Collingwud", prof = "Mining", ids = "1", updated = NOW - 10 }
+PR.RefreshFromGame()
+check(PR.Get("collingwud ashford") and Store.Get("profiles", "collingwud") == nil and Store.Get("recipes", "collingwud:mining") == nil,
+  "records under my first name alone are removed")
+check(Store.Get("profiles", "otherofficer") ~= nil or Store.Get("profiles", "officerguy") ~= nil, "nobody else's are touched")
+
+-- Two members with the same first name
+ROSTER[#ROSTER + 1] = { "Pellew Stone-", 4, true, "Player-2" }
+ROSTER[#ROSTER + 1] = { "Pellew Brightwater-", 1, true, "Player-3" }
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN.Key("Pellew Stone") ~= TLN.Key("Pellew Brightwater"), "full names keep them apart")
+check(TLN.Key("Pellew") == "pellew" and not TLN.IsGuildMember("Pellew"), "the first name alone can't say which")
+SetMe("Pellew", 1)
+MY_GUID = "Player-3"
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN.Me() == "Pellew Brightwater" and TLN.MyKey() == "pellew brightwater", "but my character ID finds me")
+ROSTER[#ROSTER + 1] = { "Pellew-", 4, false }
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN.Key("Pellew") == "pellew", "a member with no surname keeps their own first name")
+Store.All("profiles").pellew = { id = "pellew", owner = "pellew", name = "Pellew", role = "dps", profs = {}, updated = NOW - 10 }
+PR.TidyFirstName()
+check(Store.Get("profiles", "pellew") ~= nil, "a guildie called just my first name keeps their profile")

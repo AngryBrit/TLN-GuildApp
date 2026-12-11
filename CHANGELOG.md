@@ -44,7 +44,7 @@ Bullets under any other heading aren't picked up, so anything you want published
 - **Characters with surnames.** The guild roster shows a character's surname but the game's own name
   for you doesn't, so the addon couldn't match the two: your profile, role and professions didn't
   appear in the roster, your profile said you weren't in the guild, and officer checks could fail.
-  Characters are now matched on their first name, with the full name still shown.
+  The addon now uses everyone's full name, and finds yours from your place in the guild roster.
 - **Search boxes.** The hint text in the roster and blacklist search boxes no longer runs past the
   edge of the box, and a hint that's too long for any box is now cut short inside it.
 

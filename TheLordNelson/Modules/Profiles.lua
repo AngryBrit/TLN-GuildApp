@@ -145,9 +145,23 @@ function PR.SaveMine(fields)
   return Store.Put(COL, me, p)
 end
 
+-- Records an earlier build filed under my first name alone, before it knew my surname: removes them,
+-- so the directory and roster don't show me twice. Only for characters with a surname.
+function PR.TidyFirstName()
+  local me, short = TLN.MyKey(), TLN.Lower((UnitName("player") or ""):match("^(%S+)") or "")
+  if not me or short == "" or short == me or not me:find(" ", 1, true) then return end
+  -- Only if the first name can only mean me: not if someone else is called just that, or shares it.
+  if TLN.Key(short) ~= me then return end
+  for _, col in ipairs({ COL, "recipes" }) do
+    for _, r in ipairs(Store.List(col, function(r) return r.owner == short end)) do Store.Delete(col, r.id) end
+  end
+end
+
 -- Refreshes class, level, professions and attunements from the game; only shares it if something changed.
 function PR.RefreshFromGame()
   if not IsInGuild() then return end
+  if not TLN.RosterLoaded() then C_Timer.After(10, PR.RefreshFromGame) return end
+  PR.TidyFirstName()
   local current = PR.Mine()
   local class = TLN.Safe(UnitClass, "player") or ""
   local level = TLN.Safe(UnitLevel, "player") or 0

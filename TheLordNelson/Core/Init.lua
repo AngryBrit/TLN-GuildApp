@@ -175,16 +175,28 @@ local function Lower(s)
 end
 TLN.Lower = Lower
 
--- Lookup key for a character: the first name only, lower case. WoW Forever doesn't expose realms
--- reliably, and characters can have surnames that some of the game shows and some doesn't: the
--- guild roster says "Collingwud Ashford" where UnitName("player") says "Collingwud".
-function TLN.Key(name)
+-- Characters can have surnames, and it's the first and last name together that's unique. The guild
+-- roster gives the full name ("Collingwud Ashford") but some of the game gives only the first
+-- ("Collingwud", as UnitName("player") does). firstNames maps a first name to the full key of the
+-- one guild member with it; it's false when two members share it, as the first name alone can't
+-- say which. Filled in by TLN.UpdateRoster.
+local firstNames = {}
+
+-- A name as a key without looking anything up: realm stripped, spaces tidied, lower case.
+local function RawKey(name)
   if type(name) ~= "string" or IsSecret(name) then return nil end
   name = name:match("^%s*(.-)%s*$")
-  name = name:match("^([^%-]+)") or name
-  name = name:match("^(%S+)") or ""
+  name = (name:match("^([^%-]+)") or name):gsub("%s+", " "):match("^%s*(.-)%s*$")
   if name == "" then return nil end
   return Lower(name)
+end
+
+-- Lookup key for a character: the full name (WoW Forever doesn't expose realms reliably), lower case.
+-- A first name on its own becomes the full name of the guild member it belongs to, if only one has it.
+function TLN.Key(name)
+  local k = RawKey(name)
+  if k and not k:find(" ", 1, true) and firstNames[k] then return firstNames[k] end
+  return k
 end
 
 -- Display form: realm stripped, first letter capitalised, no escape codes.
@@ -209,8 +221,10 @@ function TLN.CleanBlock(s, max)
   return s:sub(1, max or 1000)
 end
 
+local myFullName -- my name as the guild roster has it, surname included (see TLN.UpdateRoster)
+
 function TLN.Me()
-  return UnitName("player")
+  return myFullName or UnitName("player")
 end
 
 function TLN.MyKey()
@@ -254,9 +268,12 @@ function TLN.UpdateRoster()
   wipe(roster)
   wipe(rosterList)
   if not IsInGuild() then return end
+  local myGuid = Safe(UnitGUID, "player")
+  local first = {}
   for i = 1, GetNumGuildMembers() do
-    local name, rankName, rankIndex, level, classDisplay, zone, _, _, online, _, classFile = GetGuildRosterInfo(i)
-    local k = name and TLN.Key(name)
+    local name, rankName, rankIndex, level, classDisplay, zone, _, _, online, _, classFile,
+      _, _, _, _, _, guid = GetGuildRosterInfo(i)
+    local k = name and RawKey(name)
     if k then
       roster[k] = rankIndex
       local seen, hours = LastOnlineText(i, online)
@@ -265,6 +282,21 @@ function TLN.UpdateRoster()
         level = level or 0, class = classDisplay or "", classFile = classFile, zone = zone or "",
         online = online and true or false, seen = seen, hours = hours,
       }
+      -- My own entry, by character ID, gives my full name even if someone shares my first name.
+      if myGuid and guid == myGuid then myFullName = TLN.Pretty(name) end
+      local f = k:match("^(%S+) ")
+      if f then first[f] = (first[f] == nil or first[f] == k) and k or false end
+    end
+  end
+  -- A first name that's also someone's whole name (no surname) belongs to them.
+  for f in pairs(first) do if roster[f] then first[f] = false end end
+  wipe(firstNames)
+  for f, k in pairs(first) do firstNames[f] = k end
+  -- No character ID to go on: if only one member has my first name, that's me.
+  if not myFullName or not roster[RawKey(myFullName)] then
+    local mine = firstNames[RawKey(UnitName("player")) or ""]
+    if mine then
+      for _, m in ipairs(rosterList) do if m.key == mine then myFullName = m.name end end
     end
   end
 end

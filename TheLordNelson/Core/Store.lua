@@ -117,6 +117,8 @@ function Store.Put(col, id, rec)
   local def = defs[col]
   local all = Store.All(col)
   local existing = all[id]
+  -- Until the roster's loaded, we may only know our first name, not the full name records go under.
+  if not TLN.RosterLoaded() then return nil, "Still loading the guild roster. Try again in a moment." end
   if not Store.CanWrite(col, TLN.Me(), rec, existing) then
     TLN.Print("You don't have permission to do that.")
     return nil

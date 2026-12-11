@@ -93,7 +93,8 @@ end
 function GetNumGuildMembers() return #ROSTER end
 function GetGuildRosterInfo(i)
   local r = ROSTER[i]
-  return r[1], "Rank " .. r[2], r[2], 60, "Warrior", "Stormwind", "", "", r[3], 0, "WARRIOR"
+  return r[1], "Rank " .. r[2], r[2], 60, "Warrior", "Stormwind", "", "", r[3], 0, "WARRIOR",
+    0, 0, false, false, 0, r[4] -- r[4]: character ID (guid)
 end
 function GetGuildRosterLastOnline() return 0, 0, 2, 0 end
 C_GuildInfo = { GuildRoster = function() end }
@@ -135,7 +136,11 @@ end
 
 -- Target and loot window: set TARGET = { guid, name } and LOOT_WINDOW = { { link, sourceGuid }, … }.
 TARGET, LOOT_WINDOW = nil, {}
-function UnitGUID(u) if u == "target" and TARGET then return TARGET.guid end end
+MY_GUID = nil
+function UnitGUID(u)
+  if u == "player" then return MY_GUID end
+  if u == "target" and TARGET then return TARGET.guid end
+end
 local unitNameWithParty = UnitName
 function UnitName(u)
   if u == "target" then return TARGET and TARGET.name end
