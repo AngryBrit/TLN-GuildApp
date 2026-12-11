@@ -2,7 +2,7 @@
 ## Title: The Lord Nelson
 ## Notes: Guild addon for The Lord Nelson: announcements, events and sign-ups with attendance, a group finder, loot history, a professions directory with crafting requests, recruitment for officers, member profiles and roster, and a shared blacklist of ninja looters, griefers and PvP campers. Syncs across the guild.
 ## Author: The Lord Nelson
-## Version: 2.8.0
+## Version: 2.9.0
 ## X-Curse-Project-ID: 1865359
 ## OptionalDeps: EllesmereUI
 ## SavedVariables: TLN_DB
