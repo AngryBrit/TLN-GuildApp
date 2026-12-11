@@ -123,3 +123,20 @@ SlashCmdList.THELORDNELSON("theme")
 check(W.theme == "nelson", "/tln theme on its own goes back to the guild's look")
 RunTimers()
 EllesmereUI = nil
+
+-- The calendar: six weeks from the Monday of the week of the 1st
+local days = W.MonthDays(2026, 12) -- 1 December 2026 is a Tuesday
+check(#days == 42, "a calendar shows six weeks")
+check(days[1][1] == 2026 and days[1][2] == 11 and days[1][3] == 30, "it starts on the Monday before the 1st")
+check(days[2][2] == 12 and days[2][3] == 1, "with the 1st on its weekday")
+check(days[42][1] == 2027 and days[42][2] == 1 and days[42][3] == 10, "and runs into the next year")
+days = W.MonthDays(2027, 2) -- 1 February 2027 is a Monday
+check(days[1][2] == 2 and days[1][3] == 1 and days[29][2] == 3 and days[29][3] == 1, "a month starting on a Monday starts the grid")
+
+-- Picking a day keeps the time of day, even across a clock change (UK clocks go back on 25 October 2026)
+local at = time({ year = 2026, month = 10, day = 20, hour = 20, min = 30 })
+local moved = date("*t", W.OnDay(at, 2026, 11, 3))
+check(moved.year == 2026 and moved.month == 11 and moved.day == 3 and moved.hour == 20 and moved.min == 30,
+  "a picked day keeps the start time")
+moved = date("*t", W.OnDay(at, 2027, 1, 31))
+check(moved.month == 1 and moved.day == 31 and moved.hour == 20, "into another year too")

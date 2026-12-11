@@ -41,7 +41,7 @@ If you said you're coming or might come, you get an alert 15 minutes before the 
 If an event needs a raid attunement and your character doesn't have it, you're told when you sign up. You can still sign up.
 
 **Officers** can:
-- create, edit, cancel or remove events. Pick the day and time with the arrow buttons; times are your local time.
+- create, edit, cancel or remove events. Click the day to pick it from a calendar (the arrows or the mouse wheel change month), then choose the hour and minutes from the two lists beside it. Times are your local time.
 - **Repeat** a new event weekly or every two weeks. The addon keeps the next four weeks of dates in place, so the guild can sign up ahead. Editing one date asks whether to change just that date or that date and every later one. **Stop repeating** ends it and removes the dates that haven't started.
 - set when **Sign-ups close**: an hour, two hours, four hours or a day before the start. Replies after that still count, but are marked *late*.
 - choose which attunement an event **Needs**. Anyone signed up whose character isn't attuned is marked *(not attuned)* in the line-up.

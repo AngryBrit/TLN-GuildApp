@@ -150,6 +150,18 @@
   .ddrow:hover { background: color-mix(in srgb, var(--tech) 30%, transparent); }
   .ddrow.on { color: var(--tech); background: color-mix(in srgb, var(--tech) 15%, transparent); }
   .ddmore { font-size: 10px; padding: 3px 6px 0; }
+  /* the day picker's calendar (mirrors W.DayPicker) */
+  .ddlist.cal { width: 222px; box-sizing: border-box; padding: 6px; }
+  .calhead { position: relative; height: 26px; text-align: center; line-height: 20px; font-size: 12px; }
+  .calhead .btn { top: 0; width: 24px; height: 20px; padding: 0; }
+  .calhead .calprev { left: 0; } .calhead .calnext { right: 0; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, 30px); }
+  .calwd { font-size: 10px; text-align: center; height: 14px; }
+  .calday { height: 22px; line-height: 22px; text-align: center; cursor: pointer; font-size: 12px; }
+  .calday:hover { background: color-mix(in srgb, var(--tech) 25%, transparent); }
+  .calday.out { color: var(--muted); opacity: .5; }
+  .calday.today { color: var(--tech); opacity: 1; }
+  .calday.on { background: color-mix(in srgb, var(--tech) 35%, transparent); }
   #tln.game .dd { background: rgba(0,0,0,.6); border: 1px solid rgba(204,204,204,.45); }
   #tln.game .dd:hover { border-color: var(--tech); }
   #tln.game .ddlist { border-color: rgba(204,204,204,.8); }
@@ -336,13 +348,11 @@
             <div class="lbl" style="left:416px;top:34px">Type</div>
             <button class="dd" id="efKind" style="left:416px;top:50px;width:120px"></button>
             <div class="lbl" style="left:0;top:88px">Day</div>
-            <button class="btn" id="efDayPrev" style="left:0;top:104px;width:24px">&lt;</button>
-            <div class="valbox" id="efDay" style="left:28px;top:104px;width:160px"></div>
-            <button class="btn" id="efDayNext" style="left:192px;top:104px;width:24px">&gt;</button>
+            <button class="dd" id="efDay" style="left:0;top:104px;width:216px"></button>
             <div class="lbl" style="left:236px;top:88px">Start time</div>
-            <button class="btn" id="efTimePrev" style="left:236px;top:104px;width:24px">&lt;</button>
-            <div class="valbox" id="efTime" style="left:264px;top:104px;width:70px"></div>
-            <button class="btn" id="efTimeNext" style="left:338px;top:104px;width:24px">&gt;</button>
+            <button class="dd" id="efHour" style="left:236px;top:104px;width:62px"></button>
+            <div style="position:absolute;left:301px;top:106px;font-size:14px">:</div>
+            <button class="dd" id="efMin" style="left:310px;top:104px;width:62px"></button>
             <div class="lbl" style="left:390px;top:88px">Length</div>
             <button class="dd" id="efDur" style="left:390px;top:104px;width:110px"></button>
             <div class="lbl efRepeat" style="left:516px;top:88px">Repeat</div>
@@ -524,9 +534,7 @@
             <div class="lbl" style="left:0;top:146px">Event</div>
             <button class="dd" id="lfEvent" style="left:0;top:162px;width:342px"></button>
             <div class="lbl" style="left:358px;top:146px">Day</div>
-            <button class="btn" id="lfDayPrev" style="left:358px;top:162px;width:24px">&lt;</button>
-            <div class="valbox" id="lfDay" style="left:386px;top:162px;width:160px"></div>
-            <button class="btn" id="lfDayNext" style="left:550px;top:162px;width:24px">&gt;</button>
+            <button class="dd" id="lfDay" style="left:358px;top:162px;width:216px"></button>
             <div class="lbl" style="left:0;top:202px">Note</div>
             <input class="inp" id="lfNote" style="left:0;top:218px;width:658px" placeholder="e.g. off-spec, or first one for the guild" maxlength="100">
             <div class="abs" id="lfWanted" style="left:0;top:256px;width:658px;line-height:1.5"></div>
@@ -1950,7 +1958,7 @@ function evForm(id) {
 }
 const efAttuneLabel = id => { const a = AT.get(id); return a ? (a.name.length <= 16 ? a.name : a.short) : "Nothing"; };
 function efShow() { $("efEvery").textContent = REPEAT_LABEL[ef.every]; $("efCloses").textContent = CLOSES_LABEL[ef.closes]; $("efAttune").textContent = efAttuneLabel(ef.attune);
-  $("efApply").textContent = ef.apply === "later" ? "Change this and later dates" : "Change this date only"; $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efTime").textContent = hm(ef.start); }
+  $("efApply").textContent = ef.apply === "later" ? "Change this and later dates" : "Change this date only"; $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efHour").textContent = hm(ef.start).slice(0, 2); $("efMin").textContent = hm(ef.start).slice(3); }
 $("eShow").onclick = () => openDropdown($("eShow"), ["upcoming", "past"], { upcoming: "Upcoming", past: "Past" }, eShow,
   v => { eShow = v; eventsList.offset = 0; eventsView("list"); });
 $("eCreate").onclick = () => evForm();
@@ -1995,10 +2003,16 @@ function standbyView(id) {
   standbyList.footer.textContent = `${list.length} coming or maybe` + standbyList.pageText();
   setView("events", "standby");
 }
-$("efDayPrev").onclick = () => { ef.start -= DAY; efShow(); };
-$("efDayNext").onclick = () => { ef.start += DAY; efShow(); };
-$("efTimePrev").onclick = () => { ef.start -= 900; efShow(); };
-$("efTimeNext").onclick = () => { ef.start += 900; efShow(); };
+// Start: a day from the calendar, then an hour and minutes from two lists (mirrors BuildForm in UI/Tabs/Events.lua)
+const TWO_DIGITS = Object.fromEntries(Array.from({ length: 60 }, (_, n) => [n, pad(n)]));
+function efSetTime(h, m) { const d = new Date(ef.start * 1000); d.setHours(h ?? d.getHours(), m ?? d.getMinutes(), 0, 0); ef.start = Math.floor(d / 1000); efShow(); }
+$("efDay").onclick = () => openCalendar($("efDay"), ef.start, t => { ef.start = t; efShow(); });
+$("efHour").onclick = () => openDropdown($("efHour"), Array.from({ length: 24 }, (_, n) => n), TWO_DIGITS, new Date(ef.start * 1000).getHours(), h => efSetTime(h, null));
+$("efMin").onclick = () => {
+  const cur = new Date(ef.start * 1000).getMinutes(), mins = [0, 15, 30, 45]; // quarter hours, and an existing event's own minutes
+  if (!mins.includes(cur)) { mins.push(cur); mins.sort((a, b) => a - b); }
+  openDropdown($("efMin"), mins, TWO_DIGITS, cur, m => efSetTime(null, m));
+};
 $("efCancel").onclick = () => eventsView("list");
 $("efSave").onclick = () => {
   if (!amOfficer()) { $("efError").textContent = "Only officers can create events."; return; }
@@ -2169,8 +2183,7 @@ $("ldRemove").onclick = () => { const r = db.loot[tabState.lCurrent];
 $("ldItem").onmouseenter = () => { const r = LOOT.get(tabState.lCurrent); if (r) itemTip(r); };
 $("ldItem").onmouseleave = hideTip;
 $("lfEvent").onclick = () => openDropdown($("lfEvent"), lf.events.map(([id]) => id), Object.fromEntries(lf.events), lf.event, v => { lf.event = v; lfShow(); });
-$("lfDayPrev").onclick = () => { lf.at -= DAY; lfShow(); };
-$("lfDayNext").onclick = () => { lf.at += DAY; lfShow(); };
+$("lfDay").onclick = () => openCalendar($("lfDay"), lf.at, t => { lf.at = t; lfShow(); });
 $("lfCancel").onclick = () => lootView(lf.pid ? "pending" : "list");
 $("lfDismiss").onclick = () => { LOOT.dismiss(lf.pid); lootView("pending"); };
 const wishList = pagedList($("wishList"), { rows: 13,
@@ -2924,6 +2937,45 @@ function openDropdown(field, values, labels, current, onPick) {
 document.addEventListener("mousedown", e => { if (ddOpen && !ddOpen.contains(e.target) && e.target !== ddOpen.owner) closeDropdown(); });
 // Esc closes just the list, not the window
 document.addEventListener("keydown", e => { if (e.key === "Escape" && ddOpen) { closeDropdown(); e.stopImmediatePropagation(); } }, true);
+
+// ============ Day picker (mirrors W.DayPicker, W.MonthDays and W.OnDay) ============
+// Six weeks from the Monday of the week of the 1st; m is 1-12.
+function monthDays(y, m) {
+  const back = (new Date(y, m - 1, 1, 12).getDay() + 6) % 7;
+  return Array.from({ length: 42 }, (_, i) => { const d = new Date(y, m - 1, 1 - back + i, 12); return [d.getFullYear(), d.getMonth() + 1, d.getDate()]; });
+}
+// t moved to another day, keeping its time of day
+function onDay(t, y, m, d) { const x = new Date(t * 1000); x.setFullYear(y, m - 1, d); return Math.floor(x / 1000); }
+function openCalendar(field, current, onPick) {
+  if (ddOpen && ddOpen.owner === field) { closeDropdown(); return; } // clicking the field again closes it
+  closeDropdown();
+  const list = document.createElement("div");
+  list.className = "ddlist cal"; list.owner = field;
+  list.style.left = field.offsetLeft + "px"; list.style.top = (field.offsetTop + field.offsetHeight + 2) + "px";
+  const picked = new Date(current * 1000);
+  let y = picked.getFullYear(), m = picked.getMonth() + 1; // opens on the chosen day's month
+  const same = (d, x) => d[0] === x.getFullYear() && d[1] === x.getMonth() + 1 && d[2] === x.getDate();
+  const step = n => { const d = new Date(y, m - 1 + n, 1, 12); y = d.getFullYear(); m = d.getMonth() + 1; draw(); };
+  function draw() {
+    const today = new Date(now() * 1000);
+    const title = new Date(y, m - 1, 1, 12).toLocaleString("en-GB", { month: "long", year: "numeric" });
+    list.innerHTML = `<div class="calhead"><button class="btn calprev">&lt;</button>${title}<button class="btn calnext">&gt;</button></div>
+      <div class="calgrid">${["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(n => `<div class="calwd muted">${n}</div>`).join("")}
+      ${monthDays(y, m).map((d, i) => `<div class="calday${d[1] !== m ? " out" : ""}${same(d, today) ? " today" : ""}${same(d, picked) ? " on" : ""}" data-i="${i}">${d[2]}</div>`).join("")}</div>`;
+    list.querySelector(".calprev").onclick = () => step(-1);
+    list.querySelector(".calnext").onclick = () => step(1);
+    const days = monthDays(y, m);
+    list.querySelectorAll(".calday").forEach(c => c.onclick = () => {
+      const d = days[c.dataset.i], t = onDay(current, d[0], d[1], d[2]);
+      closeDropdown(); if (t !== current) onPick(t);
+    });
+  }
+  list.onwheel = e => { e.preventDefault(); step(e.deltaY > 0 ? 1 : -1); };
+  draw();
+  field.offsetParent.appendChild(list); ddOpen = list;
+  const room = list.offsetParent ? list.offsetParent.clientHeight : Infinity;
+  if (list.offsetTop + list.offsetHeight > room) list.style.top = (field.offsetTop - list.offsetHeight - 2) + "px";
+}
 
 // ============ Popups ============
 function confirmPopup(html, onYes) {

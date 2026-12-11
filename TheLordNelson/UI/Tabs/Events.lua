@@ -12,6 +12,12 @@ local EV
 local SHOW = { "upcoming", "past" }
 local SHOW_LABEL = { upcoming = "Upcoming", past = "Past" }
 local DURATION_LABEL = { [60] = "1 hour", [90] = "1.5 hours", [120] = "2 hours", [180] = "3 hours", [240] = "4 hours" }
+-- the start time's hours, and how hours and minutes are shown ("08", "30")
+local HOURS, TWO_DIGITS = {}, {}
+for n = 0, 59 do
+  if n < 24 then HOURS[#HOURS + 1] = n end
+  TWO_DIGITS[n] = string.format("%02d", n)
+end
 
 local function When(e)
   return TLN.FormatDateTime(e.start)
@@ -306,14 +312,37 @@ local function BuildForm(v)
   f.kind = W.Dropdown(v, EV.KINDS, EV.KIND_LABEL, 120)
   f.kind:SetPoint("TOPLEFT", 416, -50)
 
+  -- Start: a day from the calendar, then an hour and minutes from two lists.
+  f.minutes = {}
   local function ShowTime()
-    f.day:SetText(date("%a %d %b %Y", f.start))
-    f.time:SetText(date("%H:%M", f.start))
+    local t = date("*t", f.start)
+    f.day:SetValue(f.start)
+    -- quarter hours, and an existing event's own minutes if they're something else
+    wipe(f.minutes)
+    for m = 0, 45, 15 do f.minutes[#f.minutes + 1] = m end
+    if t.min % 15 ~= 0 then
+      f.minutes[#f.minutes + 1] = t.min
+      table.sort(f.minutes)
+    end
+    f.hour:SetValue(t.hour)
+    f.minute:SetValue(t.min)
+  end
+  local function SetTime(hour, minute)
+    local t = date("*t", f.start)
+    t.hour, t.min, t.sec, t.isdst = hour or t.hour, minute or t.min, 0, nil
+    f.start = time(t)
   end
   W.FieldLabel(v, "Day", 0, -88)
-  f.day = W.Stepper(v, 0, -104, 160, function(dir) f.start = f.start + dir * 86400 ShowTime() end)
+  f.day = W.DayPicker(v, 216, function(at) f.start = at end)
+  f.day:SetPoint("TOPLEFT", 0, -104)
   W.FieldLabel(v, "Start time", 236, -88)
-  f.time = W.Stepper(v, 236, -104, 70, function(dir) f.start = f.start + dir * 900 ShowTime() end)
+  f.hour = W.Dropdown(v, HOURS, TWO_DIGITS, 62, nil, function(h) SetTime(h, nil) end)
+  f.hour:SetPoint("TOPLEFT", 236, -104)
+  local colon = W.Label(v, 14)
+  colon:SetPoint("LEFT", f.hour, "RIGHT", 3, 0)
+  colon:SetText(":")
+  f.minute = W.Dropdown(v, f.minutes, TWO_DIGITS, 62, nil, function(m) SetTime(nil, m) end)
+  f.minute:SetPoint("LEFT", f.hour, "RIGHT", 12, 0)
   W.FieldLabel(v, "Length", 390, -88)
   f.duration = W.Dropdown(v, EV.DURATIONS, DURATION_LABEL, 110)
   f.duration:SetPoint("TOPLEFT", 390, -104)

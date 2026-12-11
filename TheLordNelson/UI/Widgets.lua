@@ -283,7 +283,9 @@ local ARROW = "Interface\\AddOns\\" .. ADDON .. "\\Media\\arrow" -- white, tinte
 local LIST_ROWS, LIST_ROW_H = 10, 20
 local menu -- the open list: one, shared by every dropdown
 
-local function BuildMenu()
+-- A small frame over everything else, opened from a field (m.owner): a dropdown's list, or the
+-- calendar. A click anywhere else closes it, as does Esc or the field going away.
+local function Popup()
   local m = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
   m.look = W.look
   m:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -292,12 +294,72 @@ local function BuildMenu()
   m:Hide()
   if W.Skin() then Skin("Panel", m) else W.Paint(m, DARK, 0.98, EDGE, 1) end
 
-  -- A see-through cover over the rest of the screen, under the list: a click anywhere else closes it.
+  -- A see-through cover over the rest of the screen, under the popup: a click anywhere else closes it.
   local cover = CreateFrame("Button", nil, m)
   cover:SetFrameStrata("FULLSCREEN")
   cover:SetAllPoints(UIParent)
   cover:RegisterForClicks("AnyUp")
   cover:SetScript("OnClick", function() m:Hide() end)
+
+  -- Esc closes just the popup, not the window under it. The game doesn't let addons hold the
+  -- keyboard like this in combat, so there Esc closes both, as it would anyway.
+  m:SetScript("OnKeyDown", function(self, key)
+    if InCombatLockdown() then return end
+    self:SetPropagateKeyboardInput(key ~= "ESCAPE")
+    if key == "ESCAPE" then self:Hide() end
+  end)
+  -- Close if the field that opened it goes away (its tab or the window closes).
+  m:SetScript("OnUpdate", function(self)
+    if not (self.owner and self.owner:IsVisible()) then self:Hide() end
+  end)
+  m:SetScript("OnHide", function(self) self.owner = nil end)
+  return m
+end
+
+-- Shows a popup under the field that opened it, at the field's scale.
+local function ShowPopup(m, owner, width, height)
+  m.owner = owner
+  m:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
+  m:SetSize(width, height)
+  m:ClearAllPoints()
+  m:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -2)
+  m:Show()
+  if not InCombatLockdown() then
+    m:EnableKeyboard(true)
+    m:SetPropagateKeyboardInput(true)
+  end
+end
+
+-- The field a dropdown or the calendar opens from: a box showing the choice, with an arrow.
+local function Field(parent, width)
+  local skinned = W.Skin() ~= nil
+  local d = CreateFrame("Button", nil, parent, not skinned and "BackdropTemplate" or nil)
+  d:SetSize(width or 160, 24)
+  d.text = W.Label(d, 12)
+  d.text:SetPoint("LEFT", 8, 0)
+  d.text:SetPoint("RIGHT", -24, 0)
+  d.text:SetWordWrap(false)
+  if skinned then
+    -- EllesmereUI's dropdown field: its fill, border, hover and arrow
+    Skin("Dropdown", d)
+  else
+    local arrow = d:CreateTexture(nil, "ARTWORK")
+    arrow:SetTexture(ARROW)
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("RIGHT", -9, 0)
+    arrow:SetVertexColor(TECH[1], TECH[2], TECH[3])
+    local function Draw(hover)
+      W.Paint(d, DARK2, 1, hover and TECH or EDGE, hover and 1 or 0.45)
+    end
+    Draw(false)
+    d:SetScript("OnEnter", function() Draw(true) end)
+    d:SetScript("OnLeave", function() Draw(false) end)
+  end
+  return d
+end
+
+local function BuildMenu()
+  local m = Popup()
 
   m.rows = {}
   for i = 1, LIST_ROWS do
@@ -350,18 +412,6 @@ local function BuildMenu()
     self.offset = self.offset - delta * 2
     self:Draw()
   end)
-  -- Esc closes just the list, not the window under it. The game doesn't let addons hold the
-  -- keyboard like this in combat, so there Esc closes both, as it would anyway.
-  m:SetScript("OnKeyDown", function(self, key)
-    if InCombatLockdown() then return end
-    self:SetPropagateKeyboardInput(key ~= "ESCAPE")
-    if key == "ESCAPE" then self:Hide() end
-  end)
-  -- Close if the dropdown that opened it goes away (its tab or the window closes).
-  m:SetScript("OnUpdate", function(self)
-    if not (self.owner and self.owner:IsVisible()) then self:Hide() end
-  end)
-  m:SetScript("OnHide", function(self) self.owner = nil end)
   return m
 end
 
@@ -372,48 +422,18 @@ local function OpenMenu(d)
   menu.owner = d
   local n = #d.values
   local rows = math.min(n, LIST_ROWS)
-  menu:SetScale(d:GetEffectiveScale() / UIParent:GetEffectiveScale())
-  menu:SetSize(math.max(d:GetWidth(), 120), rows * LIST_ROW_H + 8 + (n > LIST_ROWS and 16 or 0)) -- room for "Scroll for more"
   menu.more:SetShown(n > LIST_ROWS)
   -- open with the current choice in view, in the middle where there's room
   local at = 1
   for i, v in ipairs(d.values) do if v == d.value then at = i end end
   menu.offset = at - math.floor(rows / 2) - 1
-  menu:ClearAllPoints()
-  menu:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -2)
   menu:Draw()
-  menu:Show()
-  if not InCombatLockdown() then
-    menu:EnableKeyboard(true)
-    menu:SetPropagateKeyboardInput(true)
-  end
+  ShowPopup(menu, d, math.max(d:GetWidth(), 120), rows * LIST_ROW_H + 8 + (n > LIST_ROWS and 16 or 0)) -- room for "Scroll for more"
 end
 
 function W.Dropdown(parent, values, labels, width, prefix, onChange)
-  local skinned = W.Skin() ~= nil
-  local d = CreateFrame("Button", nil, parent, not skinned and "BackdropTemplate" or nil)
-  d:SetSize(width or 160, 24)
+  local d = Field(parent, width)
   d.values, d.labels = values, labels
-  d.text = W.Label(d, 12)
-  d.text:SetPoint("LEFT", 8, 0)
-  d.text:SetPoint("RIGHT", -24, 0)
-  d.text:SetWordWrap(false)
-  if skinned then
-    -- EllesmereUI's dropdown field: its fill, border, hover and arrow
-    Skin("Dropdown", d)
-  else
-    local arrow = d:CreateTexture(nil, "ARTWORK")
-    arrow:SetTexture(ARROW)
-    arrow:SetSize(10, 10)
-    arrow:SetPoint("RIGHT", -9, 0)
-    arrow:SetVertexColor(TECH[1], TECH[2], TECH[3])
-    local function Draw(hover)
-      W.Paint(d, DARK2, 1, hover and TECH or EDGE, hover and 1 or 0.45)
-    end
-    Draw(false)
-    d:SetScript("OnEnter", function() Draw(true) end)
-    d:SetScript("OnLeave", function() Draw(false) end)
-  end
   -- While the list is open, the cover takes clicks, so clicking the field again closes it.
   d:SetScript("OnClick", function(self) OpenMenu(self) end)
   function d:SetValue(v)
@@ -426,6 +446,128 @@ function W.Dropdown(parent, values, labels, width, prefix, onChange)
     if onChange then onChange(v) end
   end
   d:SetValue(values[1])
+  return d
+end
+
+---------------------------------------------------------------------------
+-- Day picker: a field showing a date; clicking it opens a month calendar to pick a day from. Its
+-- value is a time, and picking a day keeps the time of day. onChange(newTime) runs on a change.
+---------------------------------------------------------------------------
+
+-- The 42 days a month calendar shows: six weeks, Monday first, starting with the week of the 1st.
+-- Each is { year, month, day }.
+function W.MonthDays(year, month)
+  local first = date("*t", time({ year = year, month = month, day = 1, hour = 12 }))
+  local back = (first.wday + 5) % 7 -- days since Monday (wday 1 is Sunday)
+  local days = {}
+  for i = 1, 42 do
+    local t = date("*t", time({ year = year, month = month, day = i - back, hour = 12 }))
+    days[i] = { t.year, t.month, t.day }
+  end
+  return days
+end
+
+-- The time at, moved to another day at the same time of day, even across a clock change.
+function W.OnDay(at, year, month, day)
+  local t = date("*t", at)
+  t.year, t.month, t.day, t.isdst = year, month, day, nil
+  return time(t)
+end
+
+local CAL_W, CAL_H = 30, 22 -- one day's square
+local cal -- the open calendar: one, shared by every day picker
+
+local function BuildCalendar()
+  local m = Popup()
+  local prev = W.Button(m, "<", 24, function() m:Step(-1) end)
+  prev:SetHeight(20)
+  prev:SetPoint("TOPLEFT", 6, -6)
+  local nextBtn = W.Button(m, ">", 24, function() m:Step(1) end)
+  nextBtn:SetHeight(20)
+  nextBtn:SetPoint("TOPRIGHT", -6, -6)
+  m.title = W.Label(m, 12, WHITE, "CENTER")
+  m.title:SetPoint("TOP", 0, -10)
+  for i, name in ipairs({ "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" }) do
+    local l = W.Label(m, 10, W.MUTED, "CENTER")
+    l:SetWidth(CAL_W)
+    l:SetPoint("TOPLEFT", 6 + (i - 1) * CAL_W, -32)
+    l:SetText(name)
+  end
+
+  m.cells = {}
+  for i = 1, 42 do
+    local c = CreateFrame("Button", nil, m)
+    c:SetSize(CAL_W, CAL_H)
+    c:SetPoint("TOPLEFT", 6 + ((i - 1) % 7) * CAL_W, -46 - math.floor((i - 1) / 7) * CAL_H)
+    c.chosen = c:CreateTexture(nil, "BACKGROUND")
+    c.chosen:SetAllPoints()
+    c.chosen:SetColorTexture(TECH[1], TECH[2], TECH[3], 0.35)
+    local hl = c:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(TECH[1], TECH[2], TECH[3], 0.25)
+    c.text = W.Label(c, 12, WHITE, "CENTER")
+    c.text:SetPoint("CENTER")
+    c:SetScript("OnClick", function(self)
+      local owner, day = m.owner, self.day
+      m:Hide()
+      if owner and day then owner:Choose(W.OnDay(owner.value, day[1], day[2], day[3])) end
+    end)
+    m.cells[i] = c
+  end
+
+  -- Today in the accent colour, the chosen day filled, days from the months either side dimmed.
+  function m:Draw()
+    local picked, today = date("*t", self.owner.value), date("*t", GetServerTime())
+    self.title:SetText(date("%B %Y", time({ year = self.year, month = self.month, day = 1, hour = 12 })))
+    for i, d in ipairs(W.MonthDays(self.year, self.month)) do
+      local c = self.cells[i]
+      c.day = d
+      c.text:SetText(d[3])
+      local inMonth = d[2] == self.month
+      local isToday = d[1] == today.year and d[2] == today.month and d[3] == today.day
+      local col = isToday and TECH or inMonth and WHITE or W.MUTED
+      c.text:SetTextColor(col[1], col[2], col[3], (inMonth or isToday) and 1 or 0.5)
+      c.chosen:SetShown(d[1] == picked.year and d[2] == picked.month and d[3] == picked.day)
+    end
+  end
+
+  -- Another month: -1 for the one before, 1 for the next. The mouse wheel does it too.
+  function m:Step(n)
+    local t = date("*t", time({ year = self.year, month = self.month + n, day = 1, hour = 12 }))
+    self.year, self.month = t.year, t.month
+    self:Draw()
+  end
+  m:EnableMouseWheel(true)
+  m:SetScript("OnMouseWheel", function(self, delta) self:Step(-delta) end)
+  return m
+end
+
+local function OpenCalendar(d)
+  -- built in the current theme; a theme or colour change since last time builds it again
+  if cal and cal.look ~= W.look then cal:Hide() cal = nil end
+  cal = cal or BuildCalendar()
+  cal.owner = d
+  local t = date("*t", d.value)
+  cal.year, cal.month = t.year, t.month -- opens on the chosen day's month
+  cal:Draw()
+  ShowPopup(cal, d, 12 + 7 * CAL_W, 52 + 6 * CAL_H)
+end
+
+-- format: how the field shows the day (default "Sat 13 Dec 2026").
+function W.DayPicker(parent, width, onChange, format)
+  local d = Field(parent, width)
+  -- While the calendar is open, its cover takes clicks, so clicking the field again closes it.
+  d:SetScript("OnClick", function(self) OpenCalendar(self) end)
+  function d:SetValue(at)
+    self.value = at
+    self.text:SetText(date(format or "%a %d %b %Y", at))
+  end
+  function d:Choose(at)
+    if at == self.value then return end
+    self:SetValue(at)
+    if onChange then onChange(at) end
+  end
+  d:SetValue(GetServerTime())
   return d
 end
 
@@ -712,24 +854,6 @@ function W.PagedList(parent, opts)
     if opts.onScroll then opts.onScroll() end
   end)
   return list
-end
-
----------------------------------------------------------------------------
--- Stepper: "<  value  >" buttons. Returns the value label; onStep(-1 or 1).
----------------------------------------------------------------------------
-
-function W.Stepper(parent, x, y, width, onStep)
-  local prev = W.Button(parent, "<", 24, function() onStep(-1) end)
-  prev:SetPoint("TOPLEFT", x, y)
-  local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-  box:SetSize(width, 24)
-  box:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-  W.Paint(box, DARK2, 1, EDGE, 0.45)
-  local label = W.Label(box, 12, WHITE, "CENTER")
-  label:SetPoint("CENTER")
-  local nextBtn = W.Button(parent, ">", 24, function() onStep(1) end)
-  nextBtn:SetPoint("LEFT", box, "RIGHT", 4, 0)
-  return label
 end
 
 ---------------------------------------------------------------------------
