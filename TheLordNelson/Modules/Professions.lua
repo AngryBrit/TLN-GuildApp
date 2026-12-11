@@ -28,13 +28,28 @@ local function CleanIds(s)
   return s:sub(1, MAX_RECIPES * 8)
 end
 
+-- A category name, safe to put in the cats string.
+local function CatName(s) return (TLN.Clean(s, 40):gsub("[=;]", " ")) end
+
+-- The recipes' categories, as in the game's profession window: "Name=count;Name=count", in the order
+-- the game shows them. The ids are stored in the same order, so the first `count` ids are the first
+-- category's, and so on. Optional: lists without it show as one group.
+local function CleanCats(s)
+  local out = {}
+  for name, n in tostring(s or ""):gmatch("([^=;]+)=(%d+)") do
+    name = CatName(name)
+    if name ~= "" and #out < 100 then out[#out + 1] = name .. "=" .. math.min(tonumber(n), MAX_RECIPES) end
+  end
+  return table.concat(out, ";")
+end
+
 local function SanitizeRecipes(r)
   local owner, prof = TLN.Key(r.owner), TLN.Clean(r.prof, 40)
   if not owner or prof == "" or r.id ~= owner .. ":" .. ProfKey(prof) then return nil end
   return {
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)), prof = prof,
     skill = math.max(0, math.floor(tonumber(r.skill) or 0)), max = math.max(0, math.floor(tonumber(r.max) or 0)),
-    ids = CleanIds(r.ids),
+    ids = CleanIds(r.ids), cats = CleanCats(r.cats),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -62,6 +77,68 @@ function PROF.RecipeName(id)
     names[id] = name
     return name
   end
+end
+
+-- A recipe's link, for tooltips and for shift-clicking into chat.
+function PROF.RecipeLink(id)
+  id = tonumber(id)
+  if not id then return nil end
+  local T = C_TradeSkillUI
+  local ways = { T and T.GetRecipeLink or false, C_Spell and C_Spell.GetSpellLink or false, GetSpellLink or false }
+  for i = 1, #ways do
+    local link = ways[i] and TLN.Safe(ways[i], id)
+    if type(link) == "string" and link:find("|H", 1, true) then return link end
+  end
+end
+
+local crafted = {}
+
+-- The item a recipe makes (an item id), or nil for recipes that don't make one, such as enchants.
+function PROF.CraftedItem(id)
+  id = tonumber(id)
+  if not id then return nil end
+  if crafted[id] == nil then
+    local T = C_TradeSkillUI
+    local s = T and T.GetRecipeSchematic and TLN.Safe(T.GetRecipeSchematic, id, false)
+    local item = type(s) == "table" and tonumber(s.outputItemID) or nil
+    crafted[id] = (item and item > 0) and item or false
+  end
+  return crafted[id] or nil
+end
+
+-- An item's link. nil while the game is still loading the item; GET_ITEM_INFO_RECEIVED follows.
+function PROF.ItemLink(itemID)
+  if not itemID then return nil end
+  local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local _, link = TLN.Safe(get, itemID)
+  if type(link) == "string" then return link end
+  if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+end
+
+-- A recipe list split into the game's categories: { { name = "Potions", ids = { ... } }, ... }, each
+-- category's recipes sorted by name. A list shared without categories is one group with no name.
+function PROF.Groups(r)
+  local ids, groups, at = PROF.Ids(r), {}, 1
+  for name, n in tostring(r and r.cats or ""):gmatch("([^=;]+)=(%d+)") do
+    local g = { name = name, ids = {} }
+    for i = at, math.min(#ids, at + tonumber(n) - 1) do g.ids[#g.ids + 1] = ids[i] end
+    at = at + tonumber(n)
+    if #g.ids > 0 then groups[#groups + 1] = g end
+  end
+  if at <= #ids then
+    local g = { name = #groups > 0 and "Other" or nil, ids = {} }
+    for i = at, #ids do g.ids[#g.ids + 1] = ids[i] end
+    groups[#groups + 1] = g
+  end
+  for _, g in ipairs(groups) do
+    table.sort(g.ids, function(a, b)
+      local na, nb = PROF.RecipeName(a), PROF.RecipeName(b)
+      if na and nb and na ~= nb then return na < nb end
+      if (na == nil) ~= (nb == nil) then return na ~= nil end
+      return a < b
+    end)
+  end
+  return groups
 end
 
 -- Everyone's recipe lists, grouped for the directory: { prof, name, owner, skill, max, count, updated, id }.
@@ -152,6 +229,75 @@ local function Viewing()
   return info
 end
 
+-- The order the profession window lists its categories in: { [categoryID] = position }.
+local function CategoryOrder(T)
+  local order, n = {}, 0
+  local function Walk(...)
+    for i = 1, select("#", ...) do
+      local cid = select(i, ...)
+      if type(cid) == "number" and not order[cid] and n < 500 then
+        n = n + 1
+        order[cid] = n
+        if T.GetSubCategories then
+          local res = { pcall(T.GetSubCategories, cid) }
+          if res[1] then Walk(unpack(res, 2)) end
+        end
+      end
+    end
+  end
+  if T.GetCategories then
+    local res = { pcall(T.GetCategories) }
+    if res[1] then Walk(unpack(res, 2)) end
+  end
+  return order
+end
+
+-- A category's name as the window shows it. One inside another category is "Parent: Name"; the
+-- profession's own skill line (the top level, with a skill bar) isn't part of the name.
+local function CategoryName(T, cid)
+  local info = cid and T.GetCategoryInfo and TLN.Safe(T.GetCategoryInfo, cid)
+  if type(info) ~= "table" or type(info.name) ~= "string" or info.name == "" then return nil end
+  local name = info.name
+  local parent = info.parentCategoryID and info.parentCategoryID > 0 and TLN.Safe(T.GetCategoryInfo, info.parentCategoryID)
+  if type(parent) == "table" and not parent.hasProgressBar and type(parent.name) == "string" and parent.name ~= "" then
+    name = parent.name .. ": " .. name
+  end
+  return CatName(name)
+end
+
+-- Puts the recipes in the window's category order. Returns the ids and the cats string.
+local function ByCategory(T, known, catOf)
+  local order, names, groups, list = CategoryOrder(T), {}, {}, {}
+  for _, id in ipairs(known) do
+    local cid = catOf[id]
+    if cid and names[cid] == nil then names[cid] = CategoryName(T, cid) or false end
+    local name = cid and names[cid] or "Other"
+    local g = groups[name]
+    if not g then
+      g = { name = name, rank = (name == "Other") and math.huge or (order[cid] or (10000 + #list)), ids = {} }
+      groups[name] = g
+      list[#list + 1] = g
+    end
+    g.rank = math.min(g.rank, (cid and order[cid]) or g.rank)
+    g.ids[#g.ids + 1] = id
+  end
+  if #list == 1 and list[1].name == "Other" then
+    table.sort(known)
+    return table.concat(known, ","), ""
+  end
+  table.sort(list, function(a, b)
+    if a.rank ~= b.rank then return a.rank < b.rank end
+    return a.name < b.name
+  end)
+  local ids, cats = {}, {}
+  for _, g in ipairs(list) do
+    table.sort(g.ids)
+    for _, id in ipairs(g.ids) do ids[#ids + 1] = id end
+    cats[#cats + 1] = g.name .. "=" .. #g.ids
+  end
+  return table.concat(ids, ","), table.concat(cats, ";")
+end
+
 -- Reads the open profession window. Returns the record it shared, or nil if nothing changed.
 function PROF.Scan()
   if not IsInGuild() then return nil end
@@ -160,25 +306,27 @@ function PROF.Scan()
   local T = C_TradeSkillUI
   local all = TLN.Safe(T.GetAllRecipeIDs)
   if type(all) ~= "table" then return nil end
-  local known = {}
+  local known, catOf = {}, {}
   for _, id in ipairs(all) do
     local r = T.GetRecipeInfo and TLN.Safe(T.GetRecipeInfo, id)
     if type(r) == "table" and r.learned then
       known[#known + 1] = id
       if type(r.name) == "string" then names[id] = r.name end
+      if type(r.categoryID) == "number" then catOf[id] = r.categoryID end
     end
     if #known >= MAX_RECIPES then break end
   end
   if #known == 0 then return nil end
-  table.sort(known)
-  local ids = table.concat(known, ",")
+  local ids, cats = ByCategory(T, known, catOf)
   local me = TLN.MyKey()
   local id = me .. ":" .. ProfKey(info.professionName)
   local current = Store.Get(RECIPES, id)
   local skill, max = tonumber(info.skillLevel) or 0, tonumber(info.maxSkillLevel) or 0
-  if current and current.ids == ids and current.skill == skill and current.max == max then return nil end
+  if current and current.ids == ids and (current.cats or "") == cats and current.skill == skill and current.max == max then
+    return nil
+  end
   return Store.Put(RECIPES, id, {
-    owner = me, name = TLN.Me(), prof = TLN.Clean(info.professionName, 40), skill = skill, max = max, ids = ids,
+    owner = me, name = TLN.Me(), prof = TLN.Clean(info.professionName, 40), skill = skill, max = max, ids = ids, cats = cats,
   })
 end
 

@@ -524,8 +524,7 @@
           <div class="view" id="professions-member">
             <div class="abs" id="pmTitle" style="left:0;top:0;font-size:20px"></div>
             <div class="abs muted" id="pmMeta" style="left:0;top:32px"></div>
-            <div class="hline" style="top:54px"></div>
-            <div class="scrolltext" id="pmList" style="left:0;right:0;top:64px;bottom:34px"></div>
+            <div class="plist" id="pmList" style="top:56px;bottom:auto;height:376px"></div>
             <button class="btn" id="pmBack" style="left:0;bottom:0;width:70px">Back</button>
             <button class="btn" id="pmWhisper" style="left:86px;bottom:0;width:80px">Whisper</button>
           </div>
@@ -896,20 +895,28 @@ function seed() {
   gp("Pellew", "Desolace centaur quests", "quest", {}, "Happy to help anyone levelling", 25, 1);
 
   // Recipe lists shared from profession windows. In game these are recipe IDs; the demo keeps names.
+  // groups: [[category, [recipes]], ...] in the window's order; stored as ids plus "Name=count;..." like the addon.
   const recipes = {};
-  const rc = (name, prof, skill, max, ids, ago) => recipes[name.toLowerCase() + ":" + prof.toLowerCase()] =
-    { owner: name.toLowerCase(), name, prof, skill, max, ids, updated: NOW - ago * DAY, updatedBy: name };
-  rc("Hardyy", "Blacksmithing", 300, 300, ["Lionheart Helm", "Arcanite Reaper", "Dark Iron Plate", "Fiery Plate Gauntlets", "Thorium Belt",
-    "Dense Sharpening Stone", "Elemental Sharpening Stone", "Thorium Shield Spike"], 4);
-  rc("Trafalgar", "Alchemy", 300, 300, ["Major Healing Potion", "Major Mana Potion", "Flask of the Titans", "Elixir of the Mongoose",
-    "Greater Fire Protection Potion", "Transmute: Arcanite", "Elixir of Giants", "Free Action Potion"], 2);
-  rc("Collingwud", "Tailoring", 300, 300, ["Robe of the Archmage", "Mooncloth Robe", "Mooncloth Bag", "Runecloth Bag", "Bolt of Runecloth", "Felcloth Gloves"], 7);
-  rc("Collingwud", "Enchanting", 290, 300, ["Enchant Weapon - Crusader", "Enchant Chest - Major Health", "Enchant Boots - Minor Speed",
-    "Enchant Bracer - Superior Stamina", "Enchant Cloak - Greater Resistance", "Enchant 2H Weapon - Agility"], 7);
-  rc("Emmaham", "Leatherworking", 300, 300, ["Devilsaur Gauntlets", "Devilsaur Leggings", "Core Armor Kit", "Rugged Armor Kit", "Onyxia Scale Cloak"], 10);
-  rc("Victorybell", "Engineering", 260, 300, ["Thorium Grenade", "Arcanite Dragonling", "Goblin Sapper Charge", "Gnomish Battle Chicken"], 1);
-  rc("Duckworth", "Tailoring", 220, 225, ["Mageweave Bag", "Bolt of Mageweave", "Red Mageweave Bag", "Black Mageweave Robe"], 12);
-  rc("Hardyheals", "Alchemy", 190, 225, ["Greater Healing Potion", "Free Action Potion", "Elixir of Agility"], 9);
+  const rc = (name, prof, skill, max, groups, ago) => recipes[name.toLowerCase() + ":" + prof.toLowerCase()] =
+    { owner: name.toLowerCase(), name, prof, skill, max, ids: groups.flatMap(g => g[1]),
+      cats: groups.map(([c, l]) => c + "=" + l.length).join(";"), updated: NOW - ago * DAY, updatedBy: name };
+  rc("Hardyy", "Blacksmithing", 300, 300, [["Armour: Plate", ["Lionheart Helm", "Dark Iron Plate", "Fiery Plate Gauntlets", "Thorium Belt"]],
+    ["Weapons: Axes", ["Arcanite Reaper"]], ["Materials", ["Dense Sharpening Stone", "Elemental Sharpening Stone"]],
+    ["Item enhancements", ["Thorium Shield Spike"]]], 4);
+  rc("Trafalgar", "Alchemy", 300, 300, [["Flasks", ["Flask of the Titans"]],
+    ["Potions", ["Major Healing Potion", "Major Mana Potion", "Greater Fire Protection Potion", "Free Action Potion"]],
+    ["Elixirs", ["Elixir of the Mongoose", "Elixir of Giants"]], ["Transmutation", ["Transmute: Arcanite"]]], 2);
+  rc("Collingwud", "Tailoring", 300, 300, [["Armour: Cloth", ["Robe of the Archmage", "Mooncloth Robe", "Felcloth Gloves"]],
+    ["Bags", ["Mooncloth Bag", "Runecloth Bag"]], ["Materials", ["Bolt of Runecloth"]]], 7);
+  rc("Collingwud", "Enchanting", 290, 300, [["Weapon", ["Enchant Weapon - Crusader", "Enchant 2H Weapon - Agility"]],
+    ["Armour", ["Enchant Chest - Major Health", "Enchant Boots - Minor Speed", "Enchant Bracer - Superior Stamina", "Enchant Cloak - Greater Resistance"]]], 7);
+  rc("Emmaham", "Leatherworking", 300, 300, [["Armour: Leather", ["Devilsaur Gauntlets", "Devilsaur Leggings"]],
+    ["Armour: Mail", ["Onyxia Scale Cloak"]], ["Item enhancements", ["Core Armor Kit", "Rugged Armor Kit"]]], 10);
+  rc("Victorybell", "Engineering", 260, 300, [["Explosives", ["Thorium Grenade", "Goblin Sapper Charge"]],
+    ["Devices", ["Arcanite Dragonling", "Gnomish Battle Chicken"]]], 1);
+  rc("Duckworth", "Tailoring", 220, 225, [["Armour: Cloth", ["Black Mageweave Robe"]], ["Bags", ["Mageweave Bag", "Red Mageweave Bag"]],
+    ["Materials", ["Bolt of Mageweave"]]], 12);
+  rc("Hardyheals", "Alchemy", 190, 225, [["Potions", ["Greater Healing Potion", "Free Action Potion"]], ["Elixirs", ["Elixir of Agility"]]], 9);
 
   const requests = {};
   const rq = (id, name, item, qty, mats, note, status, crafter, ago) => requests[id] = { owner: name.toLowerCase(), name, item, q: (ITEMS[item] || [1])[0],
@@ -975,8 +982,8 @@ const UNITS = [
   { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v9") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v9", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v10") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v10", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {};
@@ -1412,6 +1419,7 @@ function itemTip(r) {
   const it = ITEMS[r.item];
   $("tooltip").innerHTML = `<div class="n q${r.q || 1}">${esc(r.item)}</div>` + (it
     ? `<div>Binds when picked up</div><div>${esc(it[1])}${it[2] ? "&nbsp;&nbsp;&nbsp;" + esc(it[2]) : ""}</div>`
+    : r.crafted ? '<div class="muted">In game this is the item\'s own tooltip.</div>'
     : '<div class="muted">Typed by name, so the game has no details to show.</div>');
   $("tooltip").style.display = "block";
 }
@@ -1478,6 +1486,19 @@ const PROF = {
     return [...new Set(PROF.lists().filter(r => r.ids.some(x => x.toLowerCase() === n)).map(r => r.name))].sort();
   },
   iCanMake: req => PROF.whoCanMake(req.item).some(n => key(n) === MEK),
+  // The item a recipe makes; enchants make none. (In game: C_TradeSkillUI.GetRecipeSchematic.)
+  craftedItem: name => /^Enchant /.test(name) ? null : name === "Transmute: Arcanite" ? "Arcanite Bar" : name,
+  // The list split into the game's categories, each sorted by name; no categories means one unnamed group.
+  groups(r) {
+    const groups = []; let at = 0;
+    for (const [, name, n] of String(r.cats || "").matchAll(/([^=;]+)=(\d+)/g)) {
+      const ids = r.ids.slice(at, at + Number(n)); at += Number(n);
+      if (ids.length) groups.push({ name, ids });
+    }
+    if (at < r.ids.length) groups.push({ name: groups.length ? "Other" : null, ids: r.ids.slice(at) });
+    groups.forEach(g => g.ids.sort((a, b) => a.localeCompare(b)));
+    return groups;
+  },
   req: id => { const r = db.requests[id]; return r && !r.deleted ? { id, ...r } : null; },
   requests: show => live(db.requests).map(([id, r]) => ({ id, ...r }))
     .filter(r => show === "mine" ? (r.owner === MEK || r.crafter === MEK) : show === "open" ? r.status !== "done" : true)
@@ -1670,8 +1691,8 @@ function showTab(k, view, arg) {
   if (k === "loot") { if (view === "detail") lootDetail(arg); else lootView(tabState.views.loot === "form" ? "list" : tabState.views.loot); }
   if (k === "professions") {
     const v = tabState.views.professions;
-    if (view === "request") prRequest(arg); else if (view === "requests") profView("requests");
-    else if (v === "request") prRequest(tabState.prCurrent); else if (v === "member") prMember(tabState.prMember);
+    if (view === "request") prRequest(arg); else if (view === "requests") profView("requests"); else if (view === "member") prMember(arg);
+    else if (v === "request") prRequest(tabState.prCurrent); else if (v === "member") prMember(tabState.prMember, true);
     else profView(v === "form" ? "main" : v);
   }
   if (k === "recruitment") {
@@ -1721,7 +1742,7 @@ function refresh() {
 function toggleWindow() { if (!inGuild()) { print(TAG + NOT_MEMBER); return; } if (tln.classList.contains("open")) tln.classList.remove("open"); else showTab(tabState.current); }
 
 // ============ Paged list (mirrors W.PagedList) ============
-function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave }) {
+function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave, hotColumns, onCellEnter, onCellClick }) {
   const list = { offset: 0, items: [], fill: null };
   columns.forEach(([title, x]) => { const h = document.createElement("div"); h.className = "colh"; h.style.left = x + "px"; h.textContent = title; el.appendChild(h); });
   const line = document.createElement("div"); line.className = "hline"; line.style.top = "14px"; el.appendChild(line);
@@ -1732,6 +1753,11 @@ function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave }) {
     r.innerHTML = columns.map(([, x, w, muted]) => `<span class="${muted ? "muted" : ""}" style="left:${x}px;width:${w}px"></span>`).join("");
     r.onclick = () => r._item && onClick(r._item);
     if (onEnter) { r.onmouseenter = () => r._item && onEnter(r, r._item); r.onmouseleave = () => onLeave && onLeave(r, r._item); }
+    // Columns with their own tooltip and click (links), as in UI/Widgets.lua's hotColumns.
+    (hotColumns || []).forEach(n => { const c = r.children[n];
+      c.onmouseenter = () => r._item && onCellEnter && onCellEnter(c, r._item, n);
+      c.onmouseleave = hideTip;
+      c.onclick = ev => { if (r._item && onCellClick && onCellClick(r._item, n, ev)) ev.stopPropagation(); }; });
     el.appendChild(r); rowEls.push(r);
   }
   list.footer = document.createElement("div"); list.footer.className = "footer"; el.appendChild(list.footer);
@@ -2154,7 +2180,32 @@ const prCrafters = pagedList($("prCrafters"), { rows: 15,
   onClick: r => prMember(r.id), onScroll: () => profView("main") });
 const prResults = pagedList($("prResults"), { rows: 15,
   columns: [["Recipe", 8, 250], ["Profession", 262, 120, true], ["Who can make it", 386, 264]],
-  onClick: f => prForm(null, f.name), onScroll: () => profView("main") });
+  hotColumns: [0], onCellEnter: (c, f) => recipeTip(f.name), onCellClick: (f, n, ev) => linkClick(f.name, ev),
+  onClick: f => prForm(null, PROF.craftedItem(f.name) || f.name), onScroll: () => profView("main") });
+// Recipe tooltips, and shift-clicking a recipe or item into chat (the game's own links in the addon).
+function recipeTip(name) {
+  const made = PROF.craftedItem(name);
+  $("tooltip").innerHTML = `<div class="n" style="color:#ffd000">${esc(name)}</div>` +
+    (made ? `<div>Makes <span class="q${itemQ(made)}">[${esc(made)}]</span></div>` : '<div class="muted">An enchantment.</div>') +
+    '<div class="gap"></div><div class="muted">In game this is the recipe, with its reagents.</div>';
+  $("tooltip").style.display = "block";
+}
+function linkClick(name, ev) {
+  if (!ev.shiftKey) return false;
+  $("chatInput").value += `[${name}] `; $("chatInput").focus();
+  return true;
+}
+const prMemberList = pagedList($("pmList"), { rows: 13,
+  columns: [["Recipe", 8, 300], ["Makes", 316, 334]],
+  hotColumns: [0, 1],
+  onCellEnter: (c, x, n) => { if (x.header) return; if (n === 1) { if (x.made) itemTip({ item: x.made, q: itemQ(x.made), crafted: true }); } else recipeTip(x.name); },
+  onCellClick: (x, n, ev) => !x.header && linkClick(n === 1 ? (x.made || x.name) : x.name, ev),
+  onClick: x => {
+    if (x.header) { prFolded[x.name] = !prFolded[x.name]; prMember(tabState.prMember, true); }
+    else if (PROF.getList(tabState.prMember).owner !== MEK) prForm(null, x.made || x.name);
+  },
+  onScroll: () => prMemberFooter() });
+let prFolded = {};
 const prRequests = pagedList($("prRequests"), { rows: 15,
   columns: [["Item", 8, 210], ["Asked by", 222, 100], ["How many", 326, 64, true], ["Status", 394, 160], ["Note", 558, 92, true]],
   onClick: r => prRequest(r.id), onScroll: () => profView("requests"), onEnter: (row, r) => itemTip(r), onLeave: hideTip });
@@ -2193,15 +2244,38 @@ function profView(v) {
     prRequests.footer.textContent = `${list.length} request(s)` + prRequests.pageText();
   }
 }
-function prMember(id) {
+// keep: redraw in place (a heading folded) instead of starting at the top.
+function prMember(id, keep) {
   const r = PROF.getList(id);
   if (!r) { profView("main"); return; }
+  if (tabState.prMember !== id) prFolded = {};
   tabState.prMember = id;
   $("pmTitle").innerHTML = `${esc(r.name)}&nbsp; <span class="tech">${esc(r.prof)}</span>`;
   $("pmMeta").textContent = `Skill ${r.skill}${r.max ? " / " + r.max : ""}  ·  ${r.ids.length} recipes  ·  shared ${fmtDate(r.updated)}`;
-  $("pmList").textContent = [...r.ids].sort().join("\n");
+  const items = [];
+  PROF.groups(r).forEach(g => {
+    if (g.name) items.push({ header: true, name: g.name, count: g.ids.length });
+    if (!(g.name && prFolded[g.name])) g.ids.forEach(n => items.push({ name: n, made: PROF.craftedItem(n), indent: !!g.name }));
+  });
+  if (!keep) prMemberList.offset = 0;
+  prMemberList.setItems(items, (c, x) => {
+    if (x.header) {
+      c[0].innerHTML = `<span class="tech">${prFolded[x.name] ? "[+]" : "[-]"}&nbsp; ${esc(x.name)}</span>&nbsp; <span class="muted">${x.count}</span>`;
+      c[1].innerHTML = "";
+    } else {
+      c[0].innerHTML = (x.indent ? "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;" : "") + esc(x.name);
+      c[1].innerHTML = x.made ? itemHtml({ item: x.made, q: itemQ(x.made) }) : "";
+    }
+  });
+  prMemberList.empty.textContent = "No recipes in this list.";
   $("pmWhisper").style.display = r.owner === MEK ? "none" : "";
+  prMemberFooter();
   setView("professions", "member");
+}
+function prMemberFooter() {
+  const r = PROF.getList(tabState.prMember);
+  prMemberList.footer.textContent = (r && r.owner === MEK ? "Hover for details, shift-click to link it in chat."
+    : "Hover for details, shift-click to link it in chat, click to ask for one.") + prMemberList.pageText();
 }
 function prRequest(id) {
   const r = PROF.req(id);

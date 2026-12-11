@@ -185,8 +185,17 @@ C_TradeSkillUI = {
     return TRADE and { professionName = TRADE.name, skillLevel = TRADE.skill, maxSkillLevel = TRADE.max } or nil
   end,
   GetAllRecipeIDs = function() return TRADE and TRADE.all or {} end,
-  GetRecipeInfo = function(id) return { learned = TRADE.known[id] == true, name = SPELLS[id] } end,
+  GetRecipeInfo = function(id)
+    return { learned = TRADE.known[id] == true, name = SPELLS[id], categoryID = TRADE.catOf and TRADE.catOf[id] }
+  end,
+  -- TRADE.categories = { [id] = { name, parentCategoryID, hasProgressBar, subs = { ids } } }, TRADE.top = { ids }
+  GetCategories = function() return unpack(TRADE and TRADE.top or {}) end,
+  GetSubCategories = function(id) return unpack(TRADE.categories[id] and TRADE.categories[id].subs or {}) end,
+  GetCategoryInfo = function(id) return TRADE.categories and TRADE.categories[id] end,
+  GetRecipeSchematic = function(id) return CRAFTS[id] and { outputItemID = CRAFTS[id] } or { outputItemID = nil } end,
 }
+CRAFTS = {} -- recipe id -> item id it makes
+C_Item.GetItemInfo = function(id) return "Item " .. id, "|cff1eff00|Hitem:" .. id .. "::::|h[Item " .. id .. "]|h|r" end
 GUILD_INVITES = {}
 C_GuildInfo.Invite = function(name) GUILD_INVITES[#GUILD_INVITES + 1] = name end
 

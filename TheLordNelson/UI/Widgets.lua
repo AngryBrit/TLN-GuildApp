@@ -529,6 +529,27 @@ function W.PagedList(parent, opts)
       r:SetScript("OnEnter", function(self) if self.item then opts.onEnter(self, self.item) end end)
       r:SetScript("OnLeave", function(self) if opts.onLeave then opts.onLeave(self, self.item) end end)
     end
+    -- Columns with their own tooltip and click (links): onCellEnter(cell, item, n), and
+    -- onCellClick(item, n), which returns true if it dealt with the click (or the row's onClick runs).
+    for n in pairs(opts.hotColumns or {}) do
+      local c = opts.columns[n]
+      local hot = CreateFrame("Button", nil, r)
+      hot:SetPoint("LEFT", c[2], 0)
+      hot:SetSize(c[3], ROW_H)
+      hot:SetScript("OnEnter", function(self)
+        r:LockHighlight()
+        if r.item and opts.onCellEnter then opts.onCellEnter(self, r.item, n) end
+      end)
+      hot:SetScript("OnLeave", function()
+        r:UnlockHighlight()
+        GameTooltip:Hide()
+      end)
+      hot:SetScript("OnClick", function()
+        if not r.item then return end
+        if opts.onCellClick and opts.onCellClick(r.item, n) then return end
+        if opts.onClick then opts.onClick(r.item) end
+      end)
+    end
     list.rows[i] = r
   end
 
@@ -609,6 +630,30 @@ function W.ItemTooltip(owner, link)
 end
 
 function W.HideTooltip() GameTooltip:Hide() end
+
+-- Tooltip for any game link: an item, a spell or a recipe.
+function W.LinkTooltip(owner, link)
+  if type(link) ~= "string" or not link:find("|H", 1, true) then return end
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  pcall(GameTooltip.SetHyperlink, GameTooltip, link)
+  GameTooltip:Show()
+end
+
+-- A click on a link with a modifier, as in the game's own windows: shift-click puts it in chat,
+-- ctrl-click tries an item on. Returns true if the click was one of those.
+function W.LinkClick(link)
+  if type(link) ~= "string" then return false end
+  if link:find("|Hitem:", 1, true) and HandleModifiedItemClick then
+    local ok, done = pcall(HandleModifiedItemClick, link)
+    if ok and done then return true end
+  end
+  if IsModifiedClick and IsModifiedClick("CHATLINK") then
+    local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+    if insert then pcall(insert, link) end
+    return true
+  end
+  return false
+end
 
 local linkBoxes = {}
 

@@ -29,6 +29,13 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+### Added
+
+- **Recipes by category, with links.** A crafter's recipes are grouped under the same headings as the
+  game's profession window, and each heading folds away. Next to each recipe is the item it makes:
+  hover over either for the game's tooltip, or shift-click to link it in chat. Lists show their
+  headings once the crafter has opened that profession with this version.
+
 ### Fixed
 
 - **Search boxes.** The hint text in the roster and blacklist search boxes no longer runs past the

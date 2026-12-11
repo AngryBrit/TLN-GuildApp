@@ -86,8 +86,9 @@ Your class, level and professions fill in from the game automatically.
 
 Who in the guild can make what. Recipes are shared when a member opens one of their profession windows with the addon, and again whenever they learn something new, so the list fills up as people play.
 
-- The directory lists each crafter, their skill and how many recipes they know. Click one to see their recipes.
-- Type in the search box (two letters or more) to find a recipe and who can make it. Click a result to ask for it.
+- The directory lists each crafter, their skill and how many recipes they know. Click one to see their recipes, grouped under the same headings as the game's profession window. Click a heading to fold it away.
+- Next to each recipe is the item it makes. Hover over either for the game's tooltip, shift-click either to link it in chat, or click the row to ask for one.
+- Type in the search box (two letters or more) to find a recipe and who can make it. Hover over a recipe for its tooltip, shift-click it to link it in chat, or click the result to ask for it.
 - **Ask for something**: shift-click the item into the box or type its name, say how many, whether you'll provide the materials, and add a note. Everyone in the guild sees it, and guildies who know the recipe are told in chat.
 - **Requests** lists what people have asked for. The Professions tab shows how many open requests you can make.
 - On a request, a crafter can click **I'll make it** to claim it, then **Mark as done** or **Give it back**. You're told when someone starts making your request and when it's done. You can edit or remove your own requests; officers can remove any.

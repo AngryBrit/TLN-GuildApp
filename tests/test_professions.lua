@@ -27,6 +27,41 @@ check(PROF.Scan() == nil, "someone else's linked profession isn't recorded as mi
 TRADE_LINKED, TRADE = false, nil
 check(PROF.Scan() == nil, "nothing to scan with the window closed")
 
+-- Categories, as the profession window shows them
+TRADE = { name = "Blacksmithing", skill = 300, max = 300, all = { 2660, 3115, 9964, 16728, 3491 },
+  known = { [2660] = true, [3115] = true, [9964] = true, [16728] = true, [3491] = true },
+  catOf = { [2660] = 30, [3115] = 30, [9964] = 21, [16728] = 21, [3491] = 99 },
+  top = { 1 },
+  categories = {
+    [1] = { name = "Blacksmithing", hasProgressBar = true, subs = { 20, 30 } },
+    [20] = { name = "Armour", parentCategoryID = 1, subs = { 21 } },
+    [21] = { name = "Plate", parentCategoryID = 20 },
+    [30] = { name = "Materials", parentCategoryID = 1 },
+  } }
+r = PROF.Scan()
+check(r and r.cats == "Armour: Plate=2;Materials=2;Other=1" and r.ids == "9964,16728,2660,3115,3491",
+  "recipes are grouped in the window's category order, with the parent category in the name")
+local groups = PROF.Groups(r)
+check(#groups == 3 and groups[1].name == "Armour: Plate" and groups[1].ids[1] == 16728 and groups[1].ids[2] == 9964
+  and groups[3].name == "Other" and groups[3].ids[1] == 3491, "groups come back in order, each sorted by recipe name")
+check(PROF.Scan() == nil, "nothing is sent again when the categories haven't changed")
+TRADE.catOf[3491] = 30
+check(PROF.Scan() and PROF.GetList("officerguy:blacksmithing").cats == "Armour: Plate=2;Materials=3",
+  "a recipe moving category shares the list again")
+TRADE = nil
+-- Put the plain list back for the checks below.
+Store.Put("recipes", "officerguy:blacksmithing", { owner = "officerguy", name = "Officerguy", prof = "Blacksmithing",
+  skill = 300, max = 300, ids = "2660,3115,9964,16728" })
+local plain = PROF.Groups(PROF.GetList("officerguy:blacksmithing"))
+check(#plain == 1 and plain[1].name == nil and #plain[1].ids == 4, "a list without categories is one unnamed group")
+
+-- Links: the recipe, and the item it makes
+CRAFTS[16728] = 12640
+check(PROF.CraftedItem(16728) == 12640 and PROF.CraftedItem(2660) == nil, "finds the item a recipe makes")
+check(PROF.ItemLink(12640):find("|Hitem:12640", 1, true) ~= nil, "and its link")
+C_Spell.GetSpellLink = function(id) return "|cff71d5ff|Hspell:" .. id .. ":0|h[" .. SPELLS[id] .. "]|h|r" end
+check(PROF.RecipeLink(16728):find("|Hspell:16728", 1, true) ~= nil and PROF.RecipeLink(nil) == nil, "recipe links")
+
 -- Other members' lists
 Receive(ns, "recipes", "memberlass:blacksmithing", { owner = "memberlass", name = "Memberlass", prof = "Blacksmithing", skill = 210,
   ids = "2660,3491,7408", updated = T0, updatedBy = "Memberlass" }, "GUILD", "Memberlass-")
@@ -37,6 +72,15 @@ check(PROF.GetList("memberlass:mining") == nil, "recipe list filed under someone
 Receive(ns, "recipes", "altylass:mining", { owner = "altylass", name = "Altylass", prof = "Mining", ids = "12;DROP,13x,14",
   updated = T0, updatedBy = "Altylass" }, "GUILD", "Altylass-")
 check(PROF.GetList("altylass:mining").ids == "12,13,14", "recipe ids are cleaned")
+Receive(ns, "recipes", "altylass:mining", { owner = "altylass", name = "Altylass", prof = "Mining", ids = "12,13,14",
+  cats = "Ore=2;Bad;=3;Bars|x=1", updated = T0 + 1, updatedBy = "Altylass" }, "GUILD", "Altylass-")
+check(PROF.GetList("altylass:mining").cats == "Ore=2;Barsx=1", "categories are cleaned")
+local mg = PROF.Groups(PROF.GetList("altylass:mining"))
+check(#mg == 2 and mg[1].name == "Ore" and #mg[1].ids == 2 and mg[2].name == "Barsx", "and split the list")
+Receive(ns, "recipes", "altylass:mining", { owner = "altylass", name = "Altylass", prof = "Mining", ids = "12,13,14",
+  cats = "Ore=900", updated = T0 + 2, updatedBy = "Altylass" }, "GUILD", "Altylass-")
+mg = PROF.Groups(PROF.GetList("altylass:mining"))
+check(#mg == 1 and #mg[1].ids == 3, "a category claiming more recipes than the list has stops at the end")
 
 -- Directory and search
 local crafters = PROF.Crafters()

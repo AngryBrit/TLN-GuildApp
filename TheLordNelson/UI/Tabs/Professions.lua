@@ -41,9 +41,17 @@ local function BuildMain(v)
   Tab.results = W.PagedList(v, {
     top = -38, rows = 15,
     columns = { { "Recipe", 8, 250 }, { "Profession", 262, 120, true }, { "Who can make it", 386, 264 } },
-    onClick = function(f) Tab:OpenForm(nil, { recipe = f.id, item = f.name }) end,
+    hotColumns = { [1] = true },
+    onCellEnter = function(cell, f) W.LinkTooltip(cell, PROF.RecipeLink(f.id)) end,
+    onCellClick = function(f) return W.LinkClick(PROF.RecipeLink(f.id)) end,
+    onClick = function(f) Tab:OpenForm(nil, Tab.Prefill(f.id, f.name)) end,
     onScroll = function() Tab:RefreshMain() end,
   })
+end
+
+-- What the request form starts with for a recipe: the item it makes, as a link if the game has it.
+function Tab.Prefill(recipe, name)
+  return { recipe = recipe, item = PROF.ItemLink(PROF.CraftedItem(recipe)) or name or PROF.RecipeName(recipe) or "" }
 end
 
 function Tab:RefreshMain()
@@ -80,39 +88,93 @@ end
 -- One crafter's recipes
 ---------------------------------------------------------------------------
 
+local MEMBER_ROWS = 13
+
 local function BuildMember(v)
-  local m = {}
+  local m = { folded = {} }
   Tab.m = m
   m.title = W.Label(v, 20)
   m.title:SetPoint("TOPLEFT", 0, -2)
   m.meta = W.Cell(v, 12, W.MUTED, 650)
   m.meta:SetPoint("TOPLEFT", 0, -32)
-  W.Line(v, -54)
-  m.list = W.ScrollText(v, 650)
-  m.list:SetPoint("TOPLEFT", 0, -64)
-  m.list:SetPoint("BOTTOMRIGHT", 0, 34)
+  -- Grouped by the game's own categories; a heading folds its recipes away, as in the profession window.
+  m.list = W.PagedList(v, {
+    top = -56, rows = MEMBER_ROWS, height = 20 + MEMBER_ROWS * 26 + 18,
+    columns = { { "Recipe", 8, 300 }, { "Makes", 316, 334 } },
+    hotColumns = { [1] = true, [2] = true },
+    onCellEnter = function(cell, x, n)
+      if not x.header then W.LinkTooltip(cell, n == 2 and x.itemLink or x.link) end
+    end,
+    onCellClick = function(x, n)
+      return not x.header and W.LinkClick(n == 2 and x.itemLink or x.link)
+    end,
+    onClick = function(x)
+      if x.header then
+        m.folded[x.name] = not m.folded[x.name] or nil
+        Tab:ShowMember(m.id, true)
+      elseif m.owner ~= TLN.MyKey() then
+        Tab:OpenForm(nil, Tab.Prefill(x.id, x.itemLink))
+      end
+    end,
+    onScroll = function() Tab:MemberFooter() end,
+  })
   local back = W.Button(v, "Back", 70, function() Tab:Show("main") end)
   back:SetPoint("BOTTOMLEFT", 0, 0)
   m.whisper = W.Button(v, "Whisper", 80, function() if m.name then W.Whisper(m.name) end end)
   m.whisper:SetPoint("LEFT", back, "RIGHT", 16, 0)
 end
 
-function Tab:ShowMember(id)
+-- keep: redraw in place (a heading folded, or an item loaded) instead of starting at the top.
+function Tab:ShowMember(id, keep)
   local r = PROF.GetList(id)
   if not r then self:Show("main") return end
   local m = self.m
-  m.name = r.name
+  if m.id ~= id then m.folded = {} end
+  m.id, m.name, m.owner, m.count = id, r.name, r.owner, #PROF.Ids(r)
   m.title:SetText(r.name .. "  " .. TLN.TECH .. r.prof .. "|r")
-  local ids = PROF.Ids(r)
   m.meta:SetText((r.max > 0 and ("Skill " .. r.skill .. " / " .. r.max) or ("Skill " .. r.skill)) .. "  ·  "
-    .. #ids .. " recipes  ·  shared " .. TLN.FormatDate(r.updated))
-  local list = {}
-  for _, rid in ipairs(ids) do list[#list + 1] = PROF.RecipeName(rid) or (MUTED .. "Recipe " .. rid .. "|r") end
-  table.sort(list)
-  m.list:SetText(table.concat(list, "\n"))
+    .. m.count .. " recipes  ·  shared " .. TLN.FormatDate(r.updated))
+  local items = {}
+  for _, g in ipairs(PROF.Groups(r)) do
+    if g.name then items[#items + 1] = { header = true, name = g.name, count = #g.ids } end
+    if not (g.name and m.folded[g.name]) then
+      for _, rid in ipairs(g.ids) do
+        items[#items + 1] = { id = rid, name = PROF.RecipeName(rid), link = PROF.RecipeLink(rid),
+          itemLink = PROF.ItemLink(PROF.CraftedItem(rid)), indent = g.name ~= nil }
+      end
+    end
+  end
+  if not keep then m.list.offset = 0 end
+  m.list:SetItems(items, function(c, x)
+    if x.header then
+      c[1]:SetText(TLN.TECH .. (m.folded[x.name] and "[+]  " or "[-]  ") .. x.name .. "|r  " .. MUTED .. x.count .. "|r")
+      c[2]:SetText("")
+    else
+      c[1]:SetText((x.indent and "     " or "") .. (x.name or (MUTED .. "Recipe " .. x.id .. "|r")))
+      c[2]:SetText(x.itemLink or "")
+    end
+  end)
+  m.list.empty:SetText("No recipes in this list.")
   m.whisper:SetShown(r.owner ~= TLN.MyKey())
-  self:Show("member")
+  self:MemberFooter()
+  if not keep then self:Show("member") end
 end
+
+function Tab:MemberFooter()
+  local m = self.m
+  m.list.footer:SetText((m.owner == TLN.MyKey() and "Hover for details, shift-click to link it in chat."
+    or "Hover for details, shift-click to link it in chat, click to ask for one.") .. m.list:PageText())
+end
+
+-- Item names arrive from the server a moment after they're first asked for.
+local itemTimer
+TLN.On("GET_ITEM_INFO_RECEIVED", function()
+  if itemTimer or not (Tab.views and Tab.views.member:IsVisible()) then return end
+  itemTimer = C_Timer.NewTimer(0.3, function()
+    itemTimer = nil
+    if Tab.views.member:IsVisible() and Tab.m.id then Tab:ShowMember(Tab.m.id, true) end
+  end)
+end)
 
 ---------------------------------------------------------------------------
 -- Requests
@@ -333,6 +395,7 @@ end
 function Tab:Refresh()
   if self.view == "main" then self:RefreshMain()
   elseif self.view == "requests" then self:RefreshRequests()
+  elseif self.view == "member" and self.m.id then self:ShowMember(self.m.id, true)
   elseif self.view == "request" then self:ShowRequest(self.current) end
 end
 

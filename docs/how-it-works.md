@@ -205,7 +205,9 @@ capture might not fire in combat, but nothing errors.
   3. Otherwise it's left empty. A loot message doesn't name its source, so trash looted by someone
      else can't be identified.
 - **Recipe scanning** runs two seconds after a profession window opens or changes. It skips linked,
-  guild and NPC windows, reads the learned recipe IDs, and shares them only if they've changed.
+  guild and NPC windows, reads the learned recipe IDs and their categories, and shares them only if
+  they've changed. The IDs are stored in the window's category order, and the optional `cats` field
+  says how many belong to each category (`Potions=4;Elixirs=2`). A list without it shows as one group.
   Recipe names are looked up on each player's computer, so they appear in that player's language.
 - **Group finder posts** expire by themselves (at most 2 hours). A ticker clears expired posts every
   minute.
