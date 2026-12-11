@@ -22,7 +22,7 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildList(v)
-  Tab.show = W.Cycle(v, SHOW, SHOW_LABEL, 150, nil, function()
+  Tab.show = W.Dropdown(v, SHOW, SHOW_LABEL, 150, nil, function()
     Tab.list.offset = 0
     Tab:RefreshList()
   end)
@@ -117,7 +117,7 @@ local function BuildDetail(v)
   d.maybe:SetPoint("LEFT", d.coming, "RIGHT", 8, 0)
   d.cant = W.Button(v, "Can't come", 90, Reply("decline"))
   d.cant:SetPoint("LEFT", d.maybe, "RIGHT", 8, 0)
-  d.role = W.Cycle(v, EV.ROLES, { tank = "Tank", healer = "Healer", dps = "DPS" }, 100, "As: ", function(role)
+  d.role = W.Dropdown(v, EV.ROLES, { tank = "Tank", healer = "Healer", dps = "DPS" }, 116, "As: ", function(role)
     local mine = EV.MySignUp(Tab.current)
     if mine then EV.SignUp(Tab.current, mine.status, role) end
   end)
@@ -303,7 +303,7 @@ local function BuildForm(v)
   f.title = W.Input(v, 400, "e.g. Molten Core", 60)
   f.title:SetPoint("TOPLEFT", 0, -50)
   W.FieldLabel(v, "Type", 416, -34)
-  f.kind = W.Cycle(v, EV.KINDS, EV.KIND_LABEL, 120)
+  f.kind = W.Dropdown(v, EV.KINDS, EV.KIND_LABEL, 120)
   f.kind:SetPoint("TOPLEFT", 416, -50)
 
   local function ShowTime()
@@ -315,12 +315,12 @@ local function BuildForm(v)
   W.FieldLabel(v, "Start time", 236, -88)
   f.time = W.Stepper(v, 236, -104, 70, function(dir) f.start = f.start + dir * 900 ShowTime() end)
   W.FieldLabel(v, "Length", 390, -88)
-  f.duration = W.Cycle(v, EV.DURATIONS, DURATION_LABEL, 110)
+  f.duration = W.Dropdown(v, EV.DURATIONS, DURATION_LABEL, 110)
   f.duration:SetPoint("TOPLEFT", 390, -104)
   f.ShowTime = ShowTime
   -- Repeating: only when creating an event (a repeating event's dates are changed with "Apply to")
   f.everyLabel = W.FieldLabel(v, "Repeat", 516, -88)
-  f.every = W.Cycle(v, EV.REPEATS, EV.REPEAT_LABEL, 142)
+  f.every = W.Dropdown(v, EV.REPEATS, EV.REPEAT_LABEL, 142)
   f.every:SetPoint("TOPLEFT", 516, -104)
 
   W.FieldLabel(v, "How many do you need? Leave at 0 if it doesn't matter.", 0, -142)
@@ -328,12 +328,12 @@ local function BuildForm(v)
   f.healer = NumberInput(v, 120, -158, "healers")
   f.dps = NumberInput(v, 250, -158, "DPS")
   W.FieldLabel(v, "Sign-ups close", 390, -142)
-  f.closes = W.Cycle(v, EV.CLOSES, EV.CLOSES_LABEL, 130)
+  f.closes = W.Dropdown(v, EV.CLOSES, EV.CLOSES_LABEL, 130)
   f.closes:SetPoint("TOPLEFT", 390, -158)
   -- Attunement needed: filled in from the attunements in use when the form opens.
   W.FieldLabel(v, "Needs attunement", 530, -142)
   f.attuneValues, f.attuneLabels = { "" }, { [""] = "Nothing" }
-  f.attune = W.Cycle(v, f.attuneValues, f.attuneLabels, 128)
+  f.attune = W.Dropdown(v, f.attuneValues, f.attuneLabels, 128)
   f.attune:SetPoint("TOPLEFT", 530, -158)
 
   W.FieldLabel(v, "Details", 0, -196)
@@ -369,7 +369,7 @@ local function BuildForm(v)
   f.save:SetPoint("BOTTOMLEFT", 0, 0)
   local cancel = W.Button(v, "Cancel", 80, function() Tab:Show("list") end)
   cancel:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
-  f.apply = W.Cycle(v, { "one", "later" }, { one = "Change this date only", later = "Change this and later dates" }, 200)
+  f.apply = W.Dropdown(v, { "one", "later" }, { one = "Change this date only", later = "Change this and later dates" }, 200)
   f.apply:SetPoint("LEFT", cancel, "RIGHT", 8, 0)
 end
 

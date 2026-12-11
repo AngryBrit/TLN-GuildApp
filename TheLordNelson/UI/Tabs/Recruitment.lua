@@ -39,7 +39,7 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildList(v)
-  Tab.show = W.Cycle(v, SHOW, SHOW_LABEL, 150, nil, function()
+  Tab.show = W.Dropdown(v, SHOW, SHOW_LABEL, 150, nil, function()
     Tab.list.offset = 0
     Tab:RefreshList()
   end)
@@ -202,7 +202,7 @@ local function BuildForm(v)
   f.source = W.Input(v, 400, "e.g. Trade chat, or a friend of Hardyy", 60)
   f.source:SetPoint("TOPLEFT", 0, -104)
   W.FieldLabel(v, "Status", 416, -88)
-  f.status = W.Cycle(v, { "applied", "trial", "accepted", "declined" },
+  f.status = W.Dropdown(v, { "applied", "trial", "accepted", "declined" },
     { applied = "Applied", trial = "On trial", accepted = "Accepted", declined = "Declined" }, 140)
   f.status:SetPoint("TOPLEFT", 416, -104)
 

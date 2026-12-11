@@ -29,6 +29,12 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+### Changed
+
+- **Every choice is a dropdown.** Roles, filters, event and group options, poll lengths, severity,
+  recruitment status and the export format all open a list to pick from, like Settings already did,
+  instead of stepping through one choice per click.
+
 ### Added
 
 - **See who's running the addon.** In the roster, a green dot after a name means they're online with the

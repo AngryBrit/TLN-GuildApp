@@ -33,7 +33,7 @@ local function BuildList(v)
   Tab.search = W.Input(v, 230, "Search name, guild or report", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function() Tab.list.offset = 0 Tab:RefreshList() end
-  Tab.filter = W.Cycle(v, FILTERS, FILTER_LABEL, 150, nil, function()
+  Tab.filter = W.Dropdown(v, FILTERS, FILTER_LABEL, 150, nil, function()
     Tab.list.offset = 0
     Tab:RefreshList()
   end)
@@ -136,13 +136,8 @@ local function BuildDetail(v)
   d.officer = CreateFrame("Frame", nil, v)
   d.officer:SetPoint("BOTTOMLEFT", 0, 0)
   d.officer:SetSize(650, 24)
-  d.sevBtn = W.Button(d.officer, "", 170, function()
-    local e = BL.All()[Tab.current]
-    if e then
-      local i = 1
-      for n, s in ipairs(BL.SEVERITIES) do if s == e.severity then i = n end end
-      BL.SetSeverity(Tab.current, BL.SEVERITIES[i % #BL.SEVERITIES + 1])
-    end
+  d.sevBtn = W.Dropdown(d.officer, BL.SEVERITIES, BL.SEVERITY_LABEL, 190, "Severity: ", function(sev)
+    if BL.All()[Tab.current] then BL.SetSeverity(Tab.current, sev) end
   end)
   d.sevBtn:SetPoint("LEFT", 0, 0)
   d.confirm = W.Button(d.officer, "Confirm blacklist", 130, function() BL.SetStatus(Tab.current, "active") end)
@@ -191,7 +186,7 @@ function Tab:ShowDetail(k)
   local officer = TLN.IAmOfficer()
   d.officer:SetShown(officer)
   d.memberNote:SetShown(not officer)
-  d.sevBtn:SetLabel("Severity: " .. BL.SEVERITY_LABEL[e.severity])
+  d.sevBtn:SetValue(e.severity)
   -- Lay out only the officer buttons that apply.
   local prev = d.sevBtn
   for _, pair in ipairs({ { d.confirm, e.status ~= "active" }, { d.clear, e.status ~= "cleared" }, { d.delete, true } }) do
@@ -249,7 +244,7 @@ local function BuildForm(v)
   f.where = W.Input(v, 276, "Zone or dungeon", 60)
   f.where:SetPoint("TOPLEFT", 0, -184)
   f.sevLabel = W.FieldLabel(v, "Severity (officers)", 284, -168)
-  f.sev = W.Cycle(v, BL.SEVERITIES, BL.SEVERITY_LABEL, 170)
+  f.sev = W.Dropdown(v, BL.SEVERITIES, BL.SEVERITY_LABEL, 170)
   f.sev:SetPoint("TOPLEFT", 284, -184)
 
   W.FieldLabel(v, "What happened", 0, -222)

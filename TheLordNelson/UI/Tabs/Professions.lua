@@ -187,7 +187,7 @@ local function StatusText(r)
 end
 
 local function BuildRequests(v)
-  Tab.show = W.Cycle(v, SHOW, SHOW_LABEL, 150, nil, function()
+  Tab.show = W.Dropdown(v, SHOW, SHOW_LABEL, 150, nil, function()
     Tab.requests.offset = 0
     Tab:RefreshRequests()
   end)

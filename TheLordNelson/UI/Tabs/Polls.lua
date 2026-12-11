@@ -199,7 +199,7 @@ local function BuildForm(v)
   end
 
   W.FieldLabel(v, "Closes in", 0, -206)
-  f.days = W.Cycle(v, PO.LENGTHS, PO.LENGTH_LABEL, 120)
+  f.days = W.Dropdown(v, PO.LENGTHS, PO.LENGTH_LABEL, 120)
   f.days:SetPoint("TOPLEFT", 0, -222)
   f.days:SetValue(3)
 

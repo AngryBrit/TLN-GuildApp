@@ -316,7 +316,7 @@ local function BuildForm(v)
   f.difficulty:SetPoint("TOPLEFT", 512, -106)
 
   W.FieldLabel(v, "Event", 0, -146)
-  f.event = W.Cycle(v, eventValues, eventLabels, 342)
+  f.event = W.Dropdown(v, eventValues, eventLabels, 342)
   f.event:SetPoint("TOPLEFT", 0, -162)
   W.FieldLabel(v, "Day", 358, -146)
   f.day = W.Stepper(v, 358, -162, 160, function(dir)

@@ -159,26 +159,10 @@ function W.Button(parent, text, width, onClick, primary)
   return b
 end
 
--- A button that steps through a list of values. labels[value] gives the text.
-function W.Cycle(parent, values, labels, width, prefix, onChange)
-  local b
-  b = W.Button(parent, "", width, function()
-    local i = 1
-    for n, v in ipairs(values) do if v == b.value then i = n end end
-    b:SetValue(values[i % #values + 1])
-    if onChange then onChange(b.value) end
-  end)
-  function b:SetValue(v)
-    self.value = v
-    self:SetLabel((prefix or "") .. (labels[v] or tostring(v)))
-  end
-  b:SetValue(values[1])
-  return b
-end
-
 ---------------------------------------------------------------------------
--- Dropdown: a field showing the current choice; clicking it opens a list to pick from. It takes the
--- same arguments as W.Cycle, so one can replace the other. onChange runs only when the choice changes.
+-- Dropdown: a field showing the current choice; clicking it opens a list to pick from. Every choice
+-- in the window uses one. labels[value] gives the text, after an optional prefix ("As: ").
+-- onChange runs only when the choice changes.
 ---------------------------------------------------------------------------
 
 local ARROW = "Interface\\AddOns\\" .. ADDON .. "\\Media\\arrow" -- white, tinted to the theme
@@ -736,7 +720,7 @@ function W.CopyBox(title, build)
     end)
     box:SetScript("OnEscapePressed", function() copy:Hide() end)
     copy.box = box
-    copy.format = W.Cycle(copy, EX.FORMATS, EX.FORMAT_LABEL, 170, nil, function() copy:Fill() end)
+    copy.format = W.Dropdown(copy, EX.FORMATS, EX.FORMAT_LABEL, 170, nil, function() copy:Fill() end)
     copy.format:SetPoint("BOTTOMLEFT", 18, 18)
     local close = W.Button(copy, "Close", 80, function() copy:Hide() end)
     close:SetPoint("BOTTOMRIGHT", -18, 18)

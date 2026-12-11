@@ -260,7 +260,7 @@
             <div class="lbl" style="left:0;top:88px">Answers (2 to 6; leave the rest blank)</div>
             <div id="pofOptions"></div>
             <div class="lbl" style="left:0;top:206px">Closes in</div>
-            <button class="btn" id="pofDays" style="left:0;top:222px;width:120px"></button>
+            <button class="dd" id="pofDays" style="left:0;top:222px;width:120px"></button>
             <div class="abs muted" style="left:0;top:262px;width:658px">Everyone sees how many votes each answer has, not who voted. Votes are shared with the guild like sign-ups, so they aren't secret. You can't change the answers once the poll starts.</div>
             <button class="btn primary" id="pofSave" style="left:0;bottom:0;width:100px">Start poll</button>
             <button class="btn" id="pofCancel" style="left:108px;bottom:0;width:80px">Cancel</button>
@@ -271,7 +271,7 @@
         <!-- EVENTS -->
         <div class="tab" id="tab-events">
           <div class="view" id="events-list">
-            <button class="btn" id="eShow" style="left:0;top:0;width:150px"></button>
+            <button class="dd" id="eShow" style="left:0;top:0;width:150px"></button>
             <button class="btn primary" id="eCreate" style="right:0;top:0;width:120px">Create event</button>
             <div class="plist" id="eventsList" style="top:38px"></div>
           </div>
@@ -288,8 +288,8 @@
               <button class="btn primary" data-reply="accept" style="left:0;bottom:0;width:80px">Coming</button>
               <button class="btn" data-reply="tentative" style="left:88px;bottom:0;width:70px">Maybe</button>
               <button class="btn" data-reply="decline" style="left:166px;bottom:0;width:90px">Can't come</button>
-              <button class="btn" id="evRole" style="left:272px;bottom:0;width:100px"></button>
-              <div class="abs tech" id="evMine" style="left:384px;bottom:5px;white-space:nowrap"></div>
+              <button class="dd" id="evRole" style="left:272px;bottom:0;width:116px"></button>
+              <div class="abs tech" id="evMine" style="left:400px;bottom:5px;white-space:nowrap"></div>
             </div>
             <div class="abs" id="evOfficer" style="left:0;bottom:0;width:650px;height:24px">
               <button class="btn" id="evEdit" style="left:0;bottom:0;width:60px">Edit</button>
@@ -311,7 +311,7 @@
             <div class="lbl" style="left:0;top:34px">Title</div>
             <input class="inp" id="efTitle" style="left:0;top:50px;width:400px" placeholder="e.g. Molten Core" maxlength="60">
             <div class="lbl" style="left:416px;top:34px">Type</div>
-            <button class="btn" id="efKind" style="left:416px;top:50px;width:120px"></button>
+            <button class="dd" id="efKind" style="left:416px;top:50px;width:120px"></button>
             <div class="lbl" style="left:0;top:88px">Day</div>
             <button class="btn" id="efDayPrev" style="left:0;top:104px;width:24px">&lt;</button>
             <div class="valbox" id="efDay" style="left:28px;top:104px;width:160px"></div>
@@ -321,22 +321,22 @@
             <div class="valbox" id="efTime" style="left:264px;top:104px;width:70px"></div>
             <button class="btn" id="efTimeNext" style="left:338px;top:104px;width:24px">&gt;</button>
             <div class="lbl" style="left:390px;top:88px">Length</div>
-            <button class="btn" id="efDur" style="left:390px;top:104px;width:110px"></button>
+            <button class="dd" id="efDur" style="left:390px;top:104px;width:110px"></button>
             <div class="lbl efRepeat" style="left:516px;top:88px">Repeat</div>
-            <button class="btn efRepeat" id="efEvery" style="left:516px;top:104px;width:142px"></button>
+            <button class="dd efRepeat" id="efEvery" style="left:516px;top:104px;width:142px"></button>
             <div class="lbl" style="left:0;top:142px">How many do you need? Leave at 0 if it doesn't matter.</div>
             <input class="inp" id="efTank" style="left:0;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:52px;top:162px">tanks</div>
             <input class="inp" id="efHealer" style="left:120px;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:172px;top:162px">healers</div>
             <input class="inp" id="efDps" style="left:250px;top:158px;width:46px" placeholder="0" maxlength="2"><div class="abs" style="left:302px;top:162px">DPS</div>
             <div class="lbl" style="left:390px;top:142px">Sign-ups close</div>
-            <button class="btn" id="efCloses" style="left:390px;top:158px;width:130px"></button>
+            <button class="dd" id="efCloses" style="left:390px;top:158px;width:130px"></button>
             <div class="lbl" style="left:530px;top:142px">Needs attunement</div>
-            <button class="btn" id="efAttune" style="left:530px;top:158px;width:128px"></button>
+            <button class="dd" id="efAttune" style="left:530px;top:158px;width:128px"></button>
             <div class="lbl" style="left:0;top:196px">Details</div>
             <textarea class="inp" id="efDesc" style="left:0;top:212px;width:658px;height:200px" placeholder="What to bring, where to meet, anything else" maxlength="500"></textarea>
             <button class="btn primary" id="efSave" style="left:0;bottom:0;width:120px">Create event</button>
             <button class="btn" id="efCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
-            <button class="btn" id="efApply" style="left:216px;bottom:0;width:200px"></button>
+            <button class="dd" id="efApply" style="left:216px;bottom:0;width:200px"></button>
             <div class="abs" id="efError" style="left:430px;bottom:6px"></div>
           </div>
         </div>
@@ -364,7 +364,7 @@
             <div class="lbl" style="left:0;top:34px">What are you doing?</div>
             <input class="inp" id="gfActivity" style="left:0;top:50px;width:400px" placeholder="e.g. Deadmines, or Hogger for the quest" maxlength="50">
             <div class="lbl" style="left:416px;top:34px">Type</div>
-            <button class="btn" id="gfKind" style="left:416px;top:50px;width:120px"></button>
+            <button class="dd" id="gfKind" style="left:416px;top:50px;width:120px"></button>
             <div class="lbl" style="left:0;top:90px">Who do you need? Leave them all off if anyone's welcome.</div>
             <div class="tog" id="gfNeed-tank" style="left:0;top:110px"><div class="box"><i></i></div>Tank</div>
             <div class="tog" id="gfNeed-healer" style="left:110px;top:110px"><div class="box"><i></i></div>Healer</div>
@@ -372,7 +372,7 @@
             <div class="lbl" style="left:0;top:144px">Note</div>
             <input class="inp" id="gfNote" style="left:0;top:160px;width:658px" placeholder="Anything else, e.g. need the key, or starting from Sentinel Hill" maxlength="100">
             <div class="lbl" style="left:0;top:198px">List it for</div>
-            <button class="btn" id="gfMinutes" style="left:0;top:214px;width:120px"></button>
+            <button class="dd" id="gfMinutes" style="left:0;top:214px;width:120px"></button>
             <button class="btn primary" id="gfSave" style="left:0;bottom:0;width:120px">Post group</button>
             <button class="btn" id="gfCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
             <div class="abs" id="gfError" style="left:220px;bottom:6px"></div>
@@ -383,8 +383,8 @@
         <div class="tab" id="tab-roster">
           <div class="view" id="roster-main">
             <input class="inp" id="rSearch" style="left:0;top:0;width:170px" placeholder="Name, class, profession" maxlength="40">
-            <button class="btn" id="rRole" style="left:178px;top:0;width:100px"></button>
-            <button class="btn" id="rAtt" style="left:286px;top:0;width:124px"></button>
+            <button class="dd" id="rRole" style="left:178px;top:0;width:100px"></button>
+            <button class="dd" id="rAtt" style="left:286px;top:0;width:124px"></button>
             <div class="tog" id="rOnline" style="left:422px;top:4px"><div class="box"><i></i></div>Online only</div>
             <button class="btn primary" id="rMine" style="right:0;top:0;width:120px">Edit my profile</button>
             <div class="plist" id="rosterList" style="top:38px"></div>
@@ -431,7 +431,7 @@
             <div class="lbl" style="left:0;top:34px">Is this an alt? Main's name</div>
             <input class="inp" id="pfMain" style="left:0;top:50px;width:200px" placeholder="Leave blank for your main" maxlength="24">
             <div class="lbl" style="left:216px;top:34px">Role</div>
-            <button class="btn" id="pfRole" style="left:216px;top:50px;width:110px"></button>
+            <button class="dd" id="pfRole" style="left:216px;top:50px;width:110px"></button>
             <div class="lbl" style="left:342px;top:34px">Spec</div>
             <input class="inp" id="pfSpec" style="left:342px;top:50px;width:316px" placeholder="e.g. Holy, Feral tank" maxlength="40">
             <div class="lbl" style="left:0;top:88px">When are you usually on?</div>
@@ -499,7 +499,7 @@
             <div class="lbl" style="left:512px;top:90px">Difficulty</div>
             <input class="inp" id="lfDifficulty" style="left:512px;top:106px;width:146px" placeholder="e.g. Heroic" maxlength="30">
             <div class="lbl" style="left:0;top:146px">Event</div>
-            <button class="btn" id="lfEvent" style="left:0;top:162px;width:342px"></button>
+            <button class="dd" id="lfEvent" style="left:0;top:162px;width:342px"></button>
             <div class="lbl" style="left:358px;top:146px">Day</div>
             <button class="btn" id="lfDayPrev" style="left:358px;top:162px;width:24px">&lt;</button>
             <div class="valbox" id="lfDay" style="left:386px;top:162px;width:160px"></div>
@@ -531,7 +531,7 @@
             <button class="btn" id="pmWhisper" style="left:86px;bottom:0;width:80px">Whisper</button>
           </div>
           <div class="view" id="professions-requests">
-            <button class="btn" id="prShow" style="left:0;top:0;width:150px"></button>
+            <button class="dd" id="prShow" style="left:0;top:0;width:150px"></button>
             <button class="btn primary" id="prAsk2" style="right:108px;top:0;width:140px">Ask for something</button>
             <button class="btn" id="prDir" style="right:0;top:0;width:100px">Directory</button>
             <div class="plist" id="prRequests" style="top:38px"></div>
@@ -563,7 +563,7 @@
         <!-- RECRUITMENT (officers only) -->
         <div class="tab" id="tab-recruitment">
           <div class="view" id="recruitment-list">
-            <button class="btn" id="rcShow" style="left:0;top:0;width:150px"></button>
+            <button class="dd" id="rcShow" style="left:0;top:0;width:150px"></button>
             <div class="abs muted" style="left:162px;top:5px;font-size:11px">Only officers can see this tab.</div>
             <button class="btn primary" id="rcAdd" style="right:0;top:0;width:120px">Add applicant</button>
             <div class="plist" id="rcList" style="top:38px"></div>
@@ -593,7 +593,7 @@
             <div class="lbl" style="left:0;top:88px">Where did they come from?</div>
             <input class="inp" id="rcfSource" style="left:0;top:104px;width:400px" placeholder="e.g. Trade chat, or a friend of Hardyy" maxlength="60">
             <div class="lbl" style="left:416px;top:88px">Status</div>
-            <button class="btn" id="rcfStatus" style="left:416px;top:104px;width:140px"></button>
+            <button class="dd" id="rcfStatus" style="left:416px;top:104px;width:140px"></button>
             <div class="lbl" style="left:0;top:142px">Notes (only officers see these)</div>
             <textarea class="inp" id="rcfNotes" style="left:0;top:158px;width:658px;height:230px" placeholder="How they play, who they know, how the trial is going" maxlength="800"></textarea>
             <button class="btn primary" id="rcfSave" style="left:0;bottom:0;width:120px">Add applicant</button>
@@ -616,7 +616,7 @@
         <div class="tab" id="tab-blacklist">
           <div class="view" id="bl-list">
             <input class="inp" id="bSearch" style="left:0;top:0;width:230px" placeholder="Search name, guild or report" maxlength="40">
-            <button class="btn" id="bFilter" style="left:238px;top:0;width:150px"></button>
+            <button class="dd" id="bFilter" style="left:238px;top:0;width:150px"></button>
             <button class="btn primary" id="bAdd" style="right:0;top:0;width:120px">Report a player</button>
             <div class="plist" id="blList" style="top:38px"></div>
           </div>
@@ -648,7 +648,7 @@
             <div class="lbl" style="left:0;top:168px">Where</div>
             <input class="inp" id="fWhere" style="left:0;top:184px;width:276px" placeholder="Zone or dungeon" maxlength="60">
             <div class="lbl" id="fSevLbl" style="left:284px;top:168px">Severity (officers)</div>
-            <button class="btn" id="fSev" style="left:284px;top:184px;width:170px"></button>
+            <button class="dd" id="fSev" style="left:284px;top:184px;width:170px"></button>
             <div class="lbl" style="left:0;top:222px">What happened</div>
             <input class="inp" id="fText" style="left:0;top:238px;width:658px" placeholder="Stick to the facts: what they did, and anything that backs it up" maxlength="200">
             <div class="abs muted" style="left:0;top:274px;width:658px;font-size:11px;line-height:1.4">Reports from members show as Reported until an officer confirms them. Everyone in the guild with the addon sees reports, so keep them factual. Take a screenshot if you can.</div>
@@ -664,7 +664,7 @@
           <div class="abs tech" id="cbTitle" style="left:18px;top:14px;font-size:16px"></div>
           <div class="abs muted" style="left:18px;top:38px;font-size:11px">It's all selected. Press Ctrl+C to copy, then Esc to close.</div>
           <textarea class="inp" id="cbText" readonly spellcheck="false" style="left:18px;top:58px;width:544px;height:300px;white-space:pre;overflow:auto;font-size:11px"></textarea>
-          <button class="btn" id="cbFormat" style="left:18px;bottom:18px;width:170px"></button>
+          <button class="dd" id="cbFormat" style="left:18px;bottom:18px;width:170px"></button>
           <button class="btn" id="cbClose" style="right:18px;bottom:18px;width:80px">Close</button>
         </div>
 
@@ -998,7 +998,6 @@ const key = n => (typeof n === "string" && n.trim()) ? n.trim().split("-")[0].tr
 const pretty = n => { n = String(n || "").replace(/\|/g, "").trim().split("-")[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
 const now = () => Math.floor(Date.now() / 1000);
 const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "unknown date";
-const nextIn = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 const amOfficer = () => db.role === "officer";
 // Guild only (mirrors TLN.Active): a character outside The Lord Nelson gets nothing from the addon.
 const inGuild = () => db.role !== "outsider";
@@ -1929,11 +1928,12 @@ function evForm(id) {
 const efAttuneLabel = id => { const a = AT.get(id); return a ? (a.name.length <= 16 ? a.name : a.short) : "Nothing"; };
 function efShow() { $("efEvery").textContent = REPEAT_LABEL[ef.every]; $("efCloses").textContent = CLOSES_LABEL[ef.closes]; $("efAttune").textContent = efAttuneLabel(ef.attune);
   $("efApply").textContent = ef.apply === "later" ? "Change this and later dates" : "Change this date only"; $("efKind").textContent = KIND_LABEL[ef.kind]; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efTime").textContent = hm(ef.start); }
-$("eShow").onclick = () => { eShow = eShow === "past" ? "upcoming" : "past"; eventsList.offset = 0; eventsView("list"); };
+$("eShow").onclick = () => openDropdown($("eShow"), ["upcoming", "past"], { upcoming: "Showing: upcoming", past: "Showing: past" }, eShow,
+  v => { eShow = v; eventsList.offset = 0; eventsView("list"); });
 $("eCreate").onclick = () => evForm();
 $("evBack").onclick = () => eventsView("list");
 $("evReply").onclick = ev => { const s = ev.target.dataset.reply; if (s) evSignUp(tabState.evCurrent, s, evRole); };
-$("evRole").onclick = () => { evRole = nextIn(EV_ROLES, evRole); $("evRole").textContent = "As: " + ROLE_ONE[evRole]; const m = EV.mine(tabState.evCurrent); if (m) evSignUp(tabState.evCurrent, m.status, evRole); };
+$("evRole").onclick = () => openDropdown($("evRole"), EV_ROLES, ROLE_ONE, evRole, v => { evRole = v; $("evRole").textContent = "As: " + ROLE_ONE[evRole]; const m = EV.mine(tabState.evCurrent); if (m) evSignUp(tabState.evCurrent, m.status, evRole); });
 $("evEdit").onclick = () => evForm(tabState.evCurrent);
 $("evInvite").onclick = () => evInvite(tabState.evCurrent);
 $("evAttend").onclick = () => evTakeAttendance(tabState.evCurrent);
@@ -1944,12 +1944,14 @@ $("evCancel").onclick = () => {
 };
 $("evRemove").onclick = () => { const e = db.events[tabState.evCurrent];
   confirmPopup(`Remove ${esc(e.title)} and its sign-ups for everyone?`, () => { e.deleted = true; touch(e); eventsView("list"); }); };
-$("efKind").onclick = () => { ef.kind = nextIn(KINDS, ef.kind); efShow(); };
-$("efDur").onclick = () => { ef.duration = nextIn(DURATIONS, ef.duration); efShow(); };
-$("efEvery").onclick = () => { ef.every = nextIn(REPEATS, ef.every); efShow(); };
-$("efCloses").onclick = () => { ef.closes = nextIn(CLOSES, ef.closes); efShow(); };
-$("efAttune").onclick = () => { ef.attune = nextIn(["", ...AT.list().map(a => a.id)], ef.attune); efShow(); };
-$("efApply").onclick = () => { ef.apply = ef.apply === "later" ? "one" : "later"; efShow(); };
+$("efKind").onclick = () => openDropdown($("efKind"), KINDS, KIND_LABEL, ef.kind, v => { ef.kind = v; efShow(); });
+$("efDur").onclick = () => openDropdown($("efDur"), DURATIONS, DUR_LABEL, ef.duration, v => { ef.duration = v; efShow(); });
+$("efEvery").onclick = () => openDropdown($("efEvery"), REPEATS, REPEAT_LABEL, ef.every, v => { ef.every = v; efShow(); });
+$("efCloses").onclick = () => openDropdown($("efCloses"), CLOSES, CLOSES_LABEL, ef.closes, v => { ef.closes = v; efShow(); });
+$("efAttune").onclick = () => { const ids = ["", ...AT.list().map(a => a.id)];
+  openDropdown($("efAttune"), ids, Object.fromEntries(ids.map(id => [id, efAttuneLabel(id)])), ef.attune, v => { ef.attune = v; efShow(); }); };
+$("efApply").onclick = () => openDropdown($("efApply"), ["one", "later"], { one: "Change this date only", later: "Change this and later dates" }, ef.apply || "one",
+  v => { ef.apply = v; efShow(); });
 $("evStop").onclick = () => { const e = EV.get(tabState.evCurrent);
   if (e && e.series) confirmPopup(`Stop ${esc(e.title)} repeating? Dates that haven't started yet are removed.`, () => { evStopSeries(e.series); evDetail(tabState.evCurrent); }); };
 $("evStandby").onclick = () => standbyView(tabState.evCurrent);
@@ -2050,8 +2052,8 @@ $("gClose").onclick = () => {
   if (r.owner === MEK) { GF.close(); groupsView("list"); }
   else confirmPopup(`Close ${esc(r.name)}'s group post?`, () => { GF.close(r.id); groupsView("list"); });
 };
-$("gfKind").onclick = () => { gf.kind = nextIn(GF_KINDS, gf.kind); gfShow(); };
-$("gfMinutes").onclick = () => { gf.minutes = nextIn(GF_LENGTHS, gf.minutes); gfShow(); };
+$("gfKind").onclick = () => openDropdown($("gfKind"), GF_KINDS, GF_KIND_LABEL, gf.kind, v => { gf.kind = v; gfShow(); });
+$("gfMinutes").onclick = () => openDropdown($("gfMinutes"), GF_LENGTHS, GF_LENGTH_LABEL, gf.minutes, v => { gf.minutes = v; gfShow(); });
 $("gfCancel").onclick = () => groupsView("list");
 $("gfSave").onclick = () => {
   const need = Object.fromEntries(EV_ROLES.map(x => [x, $("gfNeed-" + x).classList.contains("on")]));
@@ -2143,7 +2145,7 @@ $("ldRemove").onclick = () => { const r = db.loot[tabState.lCurrent];
   confirmPopup(`Remove ${esc(r.item)} (${esc(r.player)}) from the loot history for everyone?`, () => { r.deleted = true; touch(r); lootView("list"); }); };
 $("ldItem").onmouseenter = () => { const r = LOOT.get(tabState.lCurrent); if (r) itemTip(r); };
 $("ldItem").onmouseleave = hideTip;
-$("lfEvent").onclick = () => { lf.event = nextIn(lf.events.map(([id]) => id), lf.event); lfShow(); };
+$("lfEvent").onclick = () => openDropdown($("lfEvent"), lf.events.map(([id]) => id), Object.fromEntries(lf.events), lf.event, v => { lf.event = v; lfShow(); });
 $("lfDayPrev").onclick = () => { lf.at -= DAY; lfShow(); };
 $("lfDayNext").onclick = () => { lf.at += DAY; lfShow(); };
 $("lfCancel").onclick = () => lootView(lf.pid ? "pending" : "list");
@@ -2330,7 +2332,7 @@ $("prSearch").oninput = () => { prCrafters.offset = prResults.offset = 0; profVi
 $("prAsk").onclick = $("prAsk2").onclick = () => prForm();
 $("prRequestsBtn").onclick = () => profView("requests");
 $("prDir").onclick = () => profView("main");
-$("prShow").onclick = () => { prShow = nextIn(PR_SHOW, prShow); prRequests.offset = 0; profView("requests"); };
+$("prShow").onclick = () => openDropdown($("prShow"), PR_SHOW, PR_SHOW_LABEL, prShow, v => { prShow = v; prRequests.offset = 0; profView("requests"); });
 $("pmBack").onclick = () => profView("main");
 $("pmWhisper").onclick = () => { const r = PROF.getList(tabState.prMember); if (r) { $("chatInput").value = `/w ${r.name} `; $("chatInput").focus(); } };
 $("rfCancel").onclick = () => profView(prEditing ? "requests" : "main");
@@ -2404,7 +2406,8 @@ function rcForm(k, name) {
   setView("recruitment", "form");
   if (!r && !name) $("rcfName").focus();
 }
-$("rcShow").onclick = () => { rcShow = rcShow === "all" ? "active" : "all"; rcList.offset = 0; rcView("list"); };
+$("rcShow").onclick = () => openDropdown($("rcShow"), ["active", "all"], { active: "Showing: active", all: "Showing: all" }, rcShow,
+  v => { rcShow = v; rcList.offset = 0; rcView("list"); });
 $("rcAdd").onclick = () => rcForm();
 $("rcBack").onclick = () => rcView("list");
 $("rcYes").onclick = () => RC.vote(tabState.rcCurrent, "yes");
@@ -2412,7 +2415,7 @@ $("rcNo").onclick = () => RC.vote(tabState.rcCurrent, "no");
 $("rcWhisper").onclick = () => { const r = RC.get(tabState.rcCurrent); if (r) { $("chatInput").value = `/w ${r.name} `; $("chatInput").focus(); } };
 $("rcInvite").onclick = () => { const r = RC.get(tabState.rcCurrent);
   if (r) confirmPopup(`Send ${esc(r.name)} a guild invite?`, () => { print(TAG + `Sent a guild invite to ${esc(r.name)}.`); chat(`You have invited ${esc(r.name)} to join your guild.`, "c-system"); }); };
-$("rcfStatus").onclick = () => { rcfStatus = nextIn(RC_STATUSES, rcfStatus); $("rcfStatus").textContent = RC_STATUS[rcfStatus]; };
+$("rcfStatus").onclick = () => openDropdown($("rcfStatus"), RC_STATUSES, RC_STATUS, rcfStatus, v => { rcfStatus = v; $("rcfStatus").textContent = RC_STATUS[rcfStatus]; });
 $("rcfCancel").onclick = () => rcView("list");
 $("rcfSave").onclick = () => {
   const [r, err] = RC.save({ name: $("rcfName").value, level: $("rcfLevel").value, class: $("rcfClass").value, spec: $("rcfSpec").value,
@@ -2483,7 +2486,7 @@ $("poBack").onclick = () => poView("list");
 $("poExport").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) copyBox("Poll: " + p.question, f => exPoll(f, p.id)); };
 $("poClose").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) confirmPopup(`Close "${esc(p.question)}" now? Nobody can vote after that.`, () => PO.close(p.id)); };
 $("poRemove").onclick = () => { const p = PO.get(tabState.poCurrent); if (p) confirmPopup("Remove this poll and its votes for everyone?", () => { PO.remove(p.id); poView("list"); }); };
-$("pofDays").onclick = () => { pofDays = nextIn(PO_LENGTHS, pofDays); $("pofDays").textContent = PO_LENGTH_LABEL[pofDays]; };
+$("pofDays").onclick = () => openDropdown($("pofDays"), PO_LENGTHS, PO_LENGTH_LABEL, pofDays, v => { pofDays = v; $("pofDays").textContent = PO_LENGTH_LABEL[pofDays]; });
 $("pofCancel").onclick = () => poView("list");
 $("pofSave").onclick = () => {
   const [p, err] = PO.save({ question: $("pofQuestion").value, options: [...$("pofOptions").children].map(el => el.value), days: pofDays });
@@ -2601,8 +2604,9 @@ function rosterForm() {
   setView("roster", "form");
 }
 $("rSearch").oninput = () => { rosterList.offset = 0; rosterView("main"); };
-$("rRole").onclick = () => { rRole = nextIn(ROLE_FILTERS, rRole); rosterList.offset = 0; rosterView("main"); };
-$("rAtt").onclick = () => { rAtt = nextIn(["any", ...AT.list().map(a => a.id)], rAtt); rosterList.offset = 0; rosterView("main"); };
+$("rRole").onclick = () => openDropdown($("rRole"), ROLE_FILTERS, ROLE_FILTER_LABEL, rRole, v => { rRole = v; rosterList.offset = 0; rosterView("main"); });
+$("rAtt").onclick = () => openDropdown($("rAtt"), ["any", ...AT.list().map(a => a.id)],
+  Object.fromEntries([["any", "Any attunement"], ...AT.list().map(a => [a.id, "Not attuned: " + a.short])]), rAtt, v => { rAtt = v; rosterList.offset = 0; rosterView("main"); });
 const atList = pagedList($("atList"), { rows: 12, columns: [["Raid", 8, 170], ["Short", 182, 56], ["What's checked", 242, 340, true], ["You", 586, 70]],
   onClick: a => { if (amOfficer()) attuneForm(a.id); }, onScroll: () => attuneView() });
 function attuneView() {
@@ -2643,7 +2647,7 @@ $("rMine").onclick = $("pEdit").onclick = rosterForm;
 $("pBack").onclick = () => rosterView("main");
 $("pWhisper").onclick = () => { const n = $("pName").textContent; $("chatInput").value = `/w ${n} `; $("chatInput").focus(); };
 $("pInvite").onclick = () => chat(`You have invited ${esc($("pName").textContent)} to join your group.`, "c-system");
-$("pfRole").onclick = () => { pfRole = nextIn(ROLES, pfRole); $("pfRole").textContent = ROLE_LABEL[pfRole]; };
+$("pfRole").onclick = () => openDropdown($("pfRole"), ROLES, ROLE_LABEL, pfRole, v => { pfRole = v; $("pfRole").textContent = ROLE_LABEL[pfRole]; });
 $("pfCancel").onclick = () => rosterView("main");
 $("pfSave").onclick = () => {
   let main = pretty($("pfMain").value);
@@ -2694,7 +2698,7 @@ function blDetail(k) {
   $("dReports").innerHTML = [...e.reports].reverse().map(r => `<div style="margin-bottom:14px"><span class="tech">${fmtDate(r.at)}</span>  ·  ${esc(r.by)}  ·  ${esc(BL.reasonsText(BL.parse(r.r)))}<br>${esc(r.text)}</div>`).join("") || "No reports yet.";
   const officer = amOfficer();
   $("dOfficer").style.display = officer ? "" : "none"; $("dMemberNote").style.display = officer ? "none" : "";
-  const btns = [`<button class="btn" data-a="sev" style="width:170px">Severity: ${SEV_LABEL[e.severity]}</button>`];
+  const btns = [`<button class="dd" data-a="sev" style="width:190px">Severity: ${SEV_LABEL[e.severity]}</button>`];
   if (e.status !== "active") btns.push('<button class="btn" data-a="confirm" style="width:130px">Confirm blacklist</button>');
   if (e.status !== "cleared") btns.push('<button class="btn" data-a="clear" style="width:70px">Clear</button>');
   btns.push('<button class="btn" data-a="remove" style="width:80px">Remove</button>');
@@ -2705,7 +2709,7 @@ function blDetail(k) {
 $("dOfficer").onclick = ev => {
   const a = ev.target.dataset.a, k = tabState.blCurrent, e = db.blacklist[k];
   if (!a || !e || !officerOnly()) return;
-  if (a === "sev") { e.severity = nextIn(SEVS, e.severity); touch(e); }
+  if (a === "sev") { openDropdown(ev.target, SEVS, SEV_LABEL, e.severity, v => { e.severity = v; touch(e); }); return; }
   if (a === "confirm") { e.status = "active"; touch(e); }
   if (a === "clear") { e.status = "cleared"; touch(e); }
   if (a === "remove") confirmPopup(`Remove ${esc(e.name)} from The Lord Nelson blacklist for everyone?`, () => { e.deleted = true; touch(e); print(TAG + esc(e.name) + " has been removed from the blacklist."); blView("list"); });
@@ -2732,7 +2736,7 @@ function blForm(name) {
   if (!$("fName").value) $("fName").focus();
 }
 $("bSearch").oninput = () => { blList.offset = 0; blView("list"); };
-$("bFilter").onclick = () => { blFilter = nextIn(BL_FILTERS, blFilter); blList.offset = 0; blView("list"); };
+$("bFilter").onclick = () => openDropdown($("bFilter"), BL_FILTERS, BL_FILTER_LABEL, blFilter, v => { blFilter = v; blList.offset = 0; blView("list"); });
 $("bAdd").onclick = () => blForm();
 $("dBack").onclick = () => blView("list");
 $("dAdd").onclick = () => blForm(db.blacklist[tabState.blCurrent].name);
@@ -2743,7 +2747,7 @@ $("dWarn").onclick = () => {
 };
 $("fTarget").onclick = () => { const [n, c, g] = targetInfo(); if (!n) { $("fError").textContent = "Target a player first."; return; }
   $("fName").value = n; $("fClass").value = c; $("fGuild").value = g; $("fError").textContent = ""; };
-$("fSev").onclick = () => { formSev = nextIn(SEVS, formSev); $("fSev").textContent = SEV_LABEL[formSev]; };
+$("fSev").onclick = () => openDropdown($("fSev"), SEVS, SEV_LABEL, formSev, v => { formSev = v; $("fSev").textContent = SEV_LABEL[formSev]; });
 $("fCancel").onclick = () => blView("list");
 $("fSubmit").onclick = () => {
   const reasons = {}; for (const [k, t] of Object.entries(reasonToggles)) if (t.classList.contains("on")) reasons[k] = true;
@@ -2804,7 +2808,7 @@ function copyBox(title, build) {
   copyBuild = build; $("cbTitle").textContent = title; $("copyBox").style.display = "block"; fillCopy();
 }
 function fillCopy() { $("cbFormat").textContent = EX_FORMAT_LABEL[copyFormat]; const t = $("cbText"); t.value = copyBuild(copyFormat); t.scrollTop = 0; t.focus(); t.select(); }
-$("cbFormat").onclick = () => { copyFormat = nextIn(["sheet", "chat"], copyFormat); fillCopy(); };
+$("cbFormat").onclick = () => openDropdown($("cbFormat"), ["sheet", "chat"], EX_FORMAT_LABEL, copyFormat, v => { copyFormat = v; fillCopy(); });
 $("cbClose").onclick = () => $("copyBox").style.display = "none";
 $("cbText").onkeydown = e => { if (e.key === "Escape") $("copyBox").style.display = "none"; };
 $("rExport").onclick = () => copyBox("Roster", exRoster);
@@ -2888,6 +2892,8 @@ function openDropdown(field, values, labels, current, onPick) {
   if (values.length > 10) { const m = document.createElement("div"); m.className = "ddmore muted"; m.textContent = "Scroll for more"; list.appendChild(m); }
   list.owner = field;
   field.offsetParent.appendChild(list); ddOpen = list;
+  const room = list.offsetParent ? list.offsetParent.clientHeight : Infinity;
+  if (list.offsetTop + list.offsetHeight > room) list.style.top = (field.offsetTop - list.offsetHeight - 2) + "px";
   const on = rows.querySelector(".on"); // open with the current choice in view
   if (on) rows.scrollTop = on.offsetTop - rows.offsetTop - rows.clientHeight / 2 + 10;
 }

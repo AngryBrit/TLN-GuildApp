@@ -134,7 +134,7 @@ local function BuildForm(v)
   f.activity = W.Input(v, 400, "e.g. Deadmines, or Hogger for the quest", 50)
   f.activity:SetPoint("TOPLEFT", 0, -50)
   W.FieldLabel(v, "Type", 416, -34)
-  f.kind = W.Cycle(v, GF.KINDS, GF.KIND_LABEL, 120)
+  f.kind = W.Dropdown(v, GF.KINDS, GF.KIND_LABEL, 120)
   f.kind:SetPoint("TOPLEFT", 416, -50)
 
   W.FieldLabel(v, "Who do you need? Leave them all off if anyone's welcome.", 0, -90)
@@ -150,7 +150,7 @@ local function BuildForm(v)
   f.note:SetPoint("TOPLEFT", 0, -160)
 
   W.FieldLabel(v, "List it for", 0, -198)
-  f.minutes = W.Cycle(v, GF.LENGTHS, GF.LENGTH_LABEL, 120)
+  f.minutes = W.Dropdown(v, GF.LENGTHS, GF.LENGTH_LABEL, 120)
   f.minutes:SetPoint("TOPLEFT", 0, -214)
 
   f.error = W.Label(v, 12)
