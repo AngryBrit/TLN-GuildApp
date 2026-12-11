@@ -14,7 +14,7 @@ no website, server or account to set up.
 ## Get it
 
 The easy way: install **The Lord Nelson** from
-[CurseForge](https://www.curseforge.com/projects/1865359) with the CurseForge app, on your WoW
+[CurseForge](https://www.curseforge.com/wow/addons/the-lord-nelson) with the CurseForge app, on your WoW
 Forever install. The app keeps it up to date.
 
 Or download `TheLordNelson-<version>.zip` from the

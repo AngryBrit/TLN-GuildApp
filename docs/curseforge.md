@@ -1,6 +1,6 @@
 # The CurseForge project page
 
-The text for the addon's [CurseForge](https://www.curseforge.com/wow) project. Paste the summary into
+The text for the addon's [CurseForge project](https://www.curseforge.com/wow/addons/the-lord-nelson). Paste the summary into
 **Summary** and everything under "Description" into **Description**, with the editor set to
 Markdown. Keep it in step with the [README](../README.md) when features change.
 

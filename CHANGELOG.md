@@ -31,6 +31,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ### Changed
 
+- **The update notice points to CurseForge.** When a guildie has a newer version, the addon now says
+  to update it in the CurseForge app or get it from [CurseForge](https://www.curseforge.com/wow/addons/the-lord-nelson).
 - **Pick dates from a calendar.** When you create or edit an event, click the day and a calendar for
   the month opens: pick a day, or change month with the arrows or the mouse wheel. Today is
   highlighted. The start time is two quick lists, hour and minutes, instead of stepping through it a

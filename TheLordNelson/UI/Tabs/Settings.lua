@@ -51,7 +51,7 @@ function Tab:Refresh()
   self.lootFrame:SetShown(officer)
   -- below the left column, and below the quiet hours block on the right
   self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 86), self.quietBottom))
-  local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Get it from "
+  local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Update it in the CurseForge app, or get it from "
     .. TLN.DOWNLOAD .. ", then restart the game.|r\n") or ""
   self.info:SetText(update .. string.format(
     "Version %s.  Guild ranks 0 to %d count as officers (0 is the Guild Master). Change it with "

@@ -354,7 +354,7 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
       TLN.newerVersion = TLN.Clean(msg:sub(2), 12)
       if not warnedVersion then
         warnedVersion = true
-        TLN.Print("Version " .. TLN.newerVersion .. " is out (you have " .. TLN.VERSION .. "). Get it from "
+        TLN.Print("Version " .. TLN.newerVersion .. " is out (you have " .. TLN.VERSION .. "). Update it in the CurseForge app, or get it from "
           .. TLN.TECH .. TLN.DOWNLOAD .. "|r, then restart the game.")
         TLN.Changed()
       end

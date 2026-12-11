@@ -119,7 +119,7 @@ Useful switches:
 
 ### CurseForge
 
-The addon is published on [CurseForge](https://www.curseforge.com/wow) for **WoW Forever** only, since
+The addon is published on [CurseForge](https://www.curseforge.com/wow/addons/the-lord-nelson) for **WoW Forever** only, since
 it only switches on in the guild. The project page text is in [curseforge.md](curseforge.md).
 
 The release uploads to CurseForge once both of these are in place:

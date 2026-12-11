@@ -116,7 +116,7 @@ check(#ToGuild() == 0, "someone else on our version answering first means we sta
 ns.Sync.OnAddonMessage("TLN", "V9.9.9", "WHISPER", "Memberlass-")
 check(not Printed("is out"), "version notices only count from the guild channel")
 ns.Sync.OnAddonMessage("TLN", "V9.9.9", "GUILD", "Memberlass-")
-check(Printed("Version 9.9.9 is out") and Printed("AngryBrit/TLN%-GuildApp/releases") and TLN.newerVersion == "9.9.9",
+check(Printed("Version 9.9.9 is out") and Printed("CurseForge app") and Printed("curseforge.com/wow/addons/the%-lord%-nelson") and TLN.newerVersion == "9.9.9",
   "told when the guild is on a newer version, and where to get it")
 ClearPrints()
 ns.Sync.OnAddonMessage("TLN", "V9.9.10", "GUILD", "Altylass-")
