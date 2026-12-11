@@ -33,7 +33,7 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 - **See who's running the addon.** In the roster, a green dot after a name means they're online with the
   addon, and a yellow one means an older version. The footer counts them, and their profile shows the
-  version. Players on older versions show up once they've updated.
+  version. Players on 2.7.2 or earlier only show if they log in after you, until they update.
 - **Recipes by category, with links.** A crafter's recipes are grouped under the same headings as the
   game's profession window, and each heading folds away. Next to each recipe is the item it makes:
   hover over either for the game's tooltip, or shift-click to link it in chat. Lists show their
@@ -68,9 +68,6 @@ Bullets under any other heading aren't picked up, so anything you want published
 ## [2.7.0] - 2026-12-10
 ### Added
 
-- **See who's running the addon.** In the roster, a green dot after a name means they're online with the
-  addon, and a yellow one means an older version. The footer counts them, and their profile shows the
-  version. Players on older versions show up once they've updated.
 - **Polls.** Officers ask a question with two to six answers; everyone votes and can change their
   vote until the poll closes. Results show counts, not names. A new Polls tab shows how many you
   haven't voted in.
@@ -102,9 +99,6 @@ The first public release. Earlier versions were test builds and have been withdr
 
 ### Added
 
-- **See who's running the addon.** In the roster, a green dot after a name means they're online with the
-  addon, and a yellow one means an older version. The footer counts them, and their profile shows the
-  version. Players on older versions show up once they've updated.
 - **One guild window with a tab for each feature.** Open it with `/tln`, the minimap button or the
   AddOns button by the minimap. Tab badges show what needs your attention.
 - **Only for members of The Lord Nelson.** The addon only runs on characters in the guild. On any
