@@ -83,6 +83,10 @@ local primary = PR.PrimaryProfs(old)
 check(#primary == 2 and primary[1].n == "Tailoring" and primary[2].n == "Mining",
   "only primary professions: no cooking, first aid or fishing")
 check(PR.ProfIcon(primary[1]) == "Interface\\Icons\\Trade_Tailoring", "a name-only profession gets the usual icon")
+local secondary = PR.SecondaryProfs(old)
+check(#secondary == 3 and secondary[1].n == "Cooking" and secondary[2].n == "First Aid" and secondary[3].n == "Fishing",
+  "the secondary ones are kept for the tooltip")
+check(PR.ProfIcon(secondary[3]) == "Interface\\Icons\\Trade_Fishing", "with their usual icons too")
 check(PR.ProfIcons(old) == "|TInterface\\Icons\\Trade_Tailoring:18:18|t |TInterface\\Icons\\Trade_Mining:18:18|t",
   "shown as icons")
 local foreign = { profs = { { n = "Schneiderei", k = 197, i = 136249 }, { n = "Kochkunst", k = 185, i = 133971 } } }

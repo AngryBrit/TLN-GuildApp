@@ -112,21 +112,28 @@ local PRIMARY = {
   [393] = { "skinning", "Interface\\Icons\\INV_Misc_Pelt_Wolf_01" },
   [197] = { "tailoring", "Interface\\Icons\\Trade_Tailoring" },
 }
-local PRIMARY_BY_NAME = {}
-for line, v in pairs(PRIMARY) do PRIMARY_BY_NAME[v[1]] = line end
-local SECONDARY_NAMES = { cooking = true, fishing = true, ["first aid"] = true, archaeology = true }
+local SECONDARY = {
+  [185] = { "cooking", "Interface\\Icons\\INV_Misc_Food_15" },
+  [356] = { "fishing", "Interface\\Icons\\Trade_Fishing" },
+  [129] = { "first aid", "Interface\\Icons\\Spell_Holy_SealOfSacrifice" },
+  [794] = { "archaeology", "Interface\\Icons\\Trade_Archaeology" },
+}
+local BY_NAME = {} -- English name to skill line, for either kind
+for line, v in pairs(PRIMARY) do BY_NAME[v[1]] = line end
+for line, v in pairs(SECONDARY) do BY_NAME[v[1]] = line end
 
 -- true for a primary profession: a crafting or gathering one, not cooking, fishing, first aid or archaeology.
 function PR.IsPrimary(x)
   if x.k then return PRIMARY[x.k] ~= nil end
-  return not SECONDARY_NAMES[strlower(x.n)]
+  return not SECONDARY[BY_NAME[strlower(x.n)] or 0]
 end
 
 -- The profession's icon: the game's, else the usual one for its name, else nil.
 function PR.ProfIcon(x)
   if x.i then return x.i end
-  local line = x.k or PRIMARY_BY_NAME[strlower(x.n)]
-  return line and PRIMARY[line] and PRIMARY[line][2] or nil
+  local line = x.k or BY_NAME[strlower(x.n)]
+  local known = line and (PRIMARY[line] or SECONDARY[line])
+  return known and known[2] or nil
 end
 
 -- A character's primary professions, in the order the game lists them.
@@ -134,6 +141,15 @@ function PR.PrimaryProfs(p)
   local out = {}
   for _, x in ipairs(p and p.profs or {}) do
     if PR.IsPrimary(x) then out[#out + 1] = x end
+  end
+  return out
+end
+
+-- The rest: cooking, fishing, first aid and archaeology.
+function PR.SecondaryProfs(p)
+  local out = {}
+  for _, x in ipairs(p and p.profs or {}) do
+    if not PR.IsPrimary(x) then out[#out + 1] = x end
   end
   return out
 end
