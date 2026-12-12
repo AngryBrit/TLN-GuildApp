@@ -35,6 +35,9 @@ Bullets under any other heading aren't picked up, so anything you want published
   as the game's own icons, leaving out cooking, fishing and first aid. Hover over them for the names
   and skill of every profession, secondary ones included. A member's profile still lists every profession. Icons from the game itself show once
   that member has logged in with this version; until then, the usual icon is matched by name.
+- **Attunement icons in the roster.** The Attuned column shows an icon for each raid a member is
+  attuned to, taken from the game: the achievement's icon, or the item's (the Drakefire Amulet for
+  Onyxia's Lair). Hover over it to see every attunement and whether they have it.
 
 Nothing yet.
 

@@ -18,6 +18,42 @@ local ATT_FILTERS, ATT_FILTER_LABEL = { "any" }, { any = "Any attunement" }
 -- List
 ---------------------------------------------------------------------------
 
+-- Tooltips for the columns that show icons.
+local function TipLine(icon, text, right, muted)
+  local c = muted and W.MUTED or W.WHITE
+  GameTooltip:AddDoubleLine((icon and ("|T" .. icon .. ":14:14|t ") or "") .. text, right or "", 1, 1, 1, c[1], c[2], c[3])
+end
+
+-- Every profession, primary ones first, with skill.
+local function ProfsTip(cell, name)
+  local p = PR.Get(name)
+  local primary, secondary = PR.PrimaryProfs(p), PR.SecondaryProfs(p)
+  if #primary + #secondary == 0 then return end
+  GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Professions", W.TECH[1], W.TECH[2], W.TECH[3])
+  for _, list in ipairs({ primary, secondary }) do
+    for _, x in ipairs(list) do
+      TipLine(PR.ProfIcon(x), x.n, (x.s and x.s > 0) and (x.s .. (x.m and x.m > 0 and (" / " .. x.m) or "")) or "")
+    end
+  end
+  GameTooltip:Show()
+end
+
+-- Every attunement in use, and whether they have it.
+local function AttTip(cell, name)
+  local list = AT.List()
+  if #list == 0 then return end
+  local known = AT.ShortText(name) ~= nil
+  GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Attunements", W.TECH[1], W.TECH[2], W.TECH[3])
+  for _, a in ipairs(list) do
+    local yes = AT.Status(name, a.id) == true
+    TipLine(AT.Icon(a), a.name, not known and "Not known" or yes and "Attuned" or "Not attuned", not yes)
+  end
+  if not known then GameTooltip:AddLine("Known once they log in with the addon.", W.MUTED[1], W.MUTED[2], W.MUTED[3], true) end
+  GameTooltip:Show()
+end
+
 local function BuildMain(v)
   Tab.search = W.Input(v, 170, "Name, class, profession", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
@@ -52,24 +88,10 @@ local function BuildMain(v)
     },
     onClick = function(m) Tab:ShowDetail(m.key) end,
     onScroll = function() Tab:RefreshMain() end,
-    -- the professions column shows primary ones as icons: hovering it lists every profession, with skill
-    hotColumns = { [5] = true },
-    onCellEnter = function(cell, it)
-      local p = PR.Get(it.m.name)
-      local primary, secondary = PR.PrimaryProfs(p), PR.SecondaryProfs(p)
-      if #primary + #secondary == 0 then return end
-      GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
-      GameTooltip:AddLine("Professions", W.TECH[1], W.TECH[2], W.TECH[3])
-      local function Add(list)
-        for _, x in ipairs(list) do
-          local icon = PR.ProfIcon(x)
-          GameTooltip:AddDoubleLine((icon and ("|T" .. icon .. ":14:14|t ") or "") .. x.n,
-            (x.s and x.s > 0) and (x.s .. (x.m and x.m > 0 and (" / " .. x.m) or "")) or "", 1, 1, 1, 1, 1, 1)
-        end
-      end
-      Add(primary) -- one list, primary professions first
-      Add(secondary)
-      GameTooltip:Show()
+    -- Professions (primary ones) and Attuned show icons; hovering them lists everything in words.
+    hotColumns = { [5] = true, [6] = true },
+    onCellEnter = function(cell, it, n)
+      if n == 5 then ProfsTip(cell, it.m.name) else AttTip(cell, it.m.name) end
     end,
   })
 end
@@ -100,7 +122,7 @@ local function AddonDot(name)
 end
 
 local function AttText(name)
-  local t = AT.ShortText(name)
+  local t = AT.Icons(name)
   if t == nil then return "|cffb8c4ceUnknown|r" end
   return t
 end

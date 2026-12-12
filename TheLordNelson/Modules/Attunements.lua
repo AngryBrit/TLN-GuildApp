@@ -145,6 +145,41 @@ function AT.ShortText(name)
   return table.concat(t, ", ")
 end
 
+-- A picture for an attunement, from the game: its achievement's icon, else the icon of the first item
+-- it needs (for Onyxia's Lair, the Drakefire Amulet), else a key.
+local KEY_ICON = "Interface\\Icons\\INV_Misc_Key_03"
+local function GameIcon(v)
+  if TLN.IsSecret(v) then return nil end
+  if type(v) == "number" and v > 0 then return v end
+  if type(v) == "string" and v:match("^[%w\\_%-%.]+$") then return v end
+  return nil
+end
+function AT.Icon(a)
+  if (a.achievement or 0) > 0 and GetAchievementInfo then
+    -- id, name, points, completed, month, day, year, description, flags, icon
+    local ok, _, _, _, _, _, _, _, _, _, icon = pcall(GetAchievementInfo, a.achievement)
+    if ok and GameIcon(icon) then return GameIcon(icon) end
+  end
+  local itemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  for _, id in ipairs(AT.Ids(a.items)) do
+    local icon = itemIcon and GameIcon(TLN.Safe(itemIcon, id))
+    if icon then return icon end
+  end
+  return KEY_ICON
+end
+
+-- The icons of what a character is attuned to, for the roster: "" for none, nil if not known.
+function AT.Icons(name, size)
+  local p = TLN.Profiles.Get(name)
+  if not p or p.att == nil then return nil end
+  local s = size or 18
+  local t = {}
+  for _, a in ipairs(AT.List()) do
+    if AT.Status(name, a.id) then t[#t + 1] = "|T" .. AT.Icon(a) .. ":" .. s .. ":" .. s .. "|t" end
+  end
+  return table.concat(t, " ")
+end
+
 ---------------------------------------------------------------------------
 -- Checking my own character
 ---------------------------------------------------------------------------

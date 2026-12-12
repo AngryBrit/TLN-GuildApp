@@ -1166,6 +1166,15 @@ const PR = {
 const PROF_ICON = { alchemy: "⚗️", blacksmithing: "⚒️", enchanting: "✨", engineering: "⚙️", herbalism: "🌿", inscription: "📜",
   jewelcrafting: "💎", leatherworking: "🧤", mining: "⛏️", skinning: "🔪", tailoring: "🧵",
   cooking: "🍳", fishing: "🎣", "first aid": "🩹", archaeology: "🏺" };
+// Every attunement in use, and whether they have it (mirrors AttTip in UI/Tabs/Roster.lua).
+function attTip(name) {
+  const list = AT.list(); if (!list.length) return;
+  const known = AT.shortText(name) !== null;
+  $("tooltip").innerHTML = '<div class="n tech">Attunements</div>' + list.map(a => { const yes = AT.status(name, a.id) === true;
+    return `<div style="display:flex;justify-content:space-between;gap:12px"><span>${AT.icon(a)} ${esc(a.name)}</span><span class="${yes ? "" : "muted"}">${!known ? "Not known" : yes ? "Attuned" : "Not attuned"}</span></div>`; }).join("")
+    + (known ? "" : '<div class="muted">Known once they log in with the addon.</div>');
+  $("tooltip").style.display = "block";
+}
 // The tooltip names every profession in one list, primary ones first (mirrors UI/Tabs/Roster.lua).
 function profsTip(p) {
   const primary = PR.primaryProfs(p), secondary = (p && p.profs || []).filter(x => !primary.includes(x));
@@ -1195,6 +1204,10 @@ const AT = {
   checksText: a => [...AT.ids(a.quests).map(i => "quest " + i), ...AT.ids(a.items).map(i => "item " + i), ...(a.achievement ? ["achievement " + a.achievement] : [])].join(", or "),
   status(name, id) { const p = PR.get(name); if (!p || p.att == null) return null; return p.att.split(",").includes(id); },
   shortText(name) { const p = PR.get(name); if (!p || p.att == null) return null; return AT.list().filter(a => AT.status(name, a.id)).map(a => a.short).join(", "); },
+  // In game: the achievement's icon, else the first item's (Onyxia's Lair: the Drakefire Amulet), else a key
+  // (mirrors AT.Icon). The demo has no game art, so symbols stand in.
+  icon: a => a.achievement ? "🏆" : AT.ids(a.items).length ? (AT.ids(a.items)[0] === 16309 ? "📿" : "💠") : "🔑",
+  icons(name) { const p = PR.get(name); if (!p || p.att == null) return null; return AT.list().filter(a => AT.status(name, a.id)).map(a => `<span class="picon">${AT.icon(a)}</span>`).join(" "); },
   shortOf: (short, name) => (short || "").trim().slice(0, 8) || name.replace(/'/g, "").split(/\W+/).filter(Boolean).map(w => w[0].toUpperCase()).join("").slice(0, 4),
   save(id, f) {
     if (!amOfficer()) return [null, "Only officers can change attunements."];
@@ -2568,7 +2581,7 @@ const rosterList = pagedList($("rosterList"), { rows: 15,
   columns: [["Name", 8, 110], ["Rank", 122, 78, true], ["Level and class", 204, 94, true], ["Role", 302, 44], ["Professions", 350, 100, true],
     ["Attuned", 454, 88], ["Attends", 546, 46], ["Last seen", 596, 60, true]],
   // the professions column shows icons: hovering it names them, with their skill
-  hotColumns: [4], onCellEnter: (c, it) => profsTip(PR.get(it.m.name)),
+  hotColumns: [4, 5], onCellEnter: (c, it, n) => n === 4 ? profsTip(PR.get(it.m.name)) : attTip(it.m.name),
   onClick: it => rosterDetail(it.m.key), onScroll: () => rosterView("main") });
 // Who's online with the addon (in game: the V and H messages in Core/Sync.lua). "old" is an older version.
 const DEMO_ADDON = { trafalgar: "same", hardyy: "same", collingwud: "same", pellew: "2.6.0" };
@@ -2608,8 +2621,8 @@ function rosterView(v) {
     c[0].innerHTML = (it.alt ? `&nbsp;&nbsp;&nbsp;<span class="muted">${esc(m.name)}</span>` : esc(m.name)) + addonDot(m);
     c[1].textContent = m.rank; c[2].textContent = `${m.level} ${m.cls}`;
     c[3].textContent = p && p.role ? ROLE_LABEL[p.role] : ""; c[4].innerHTML = PR.profIcons(p);
-    const att = AT.shortText(m.name);
-    c[5].innerHTML = att === null ? '<span class="muted">Unknown</span>' : esc(att);
+    const att = AT.icons(m.name);
+    c[5].innerHTML = att === null ? '<span class="muted">Unknown</span>' : att;
     c[6].textContent = it.alt ? "" : EV.attendanceText(m.name);
     c[7].textContent = m.seen; if (m.online) c[7].style.color = "var(--tech)";
   });

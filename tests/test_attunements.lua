@@ -92,6 +92,21 @@ Receive(ns, "profiles", "altylass", { owner = "Altylass", name = "Altylass", cla
   updated = NOW + 1, updatedBy = "Altylass" }, "GUILD", "Altylass-")
 check(PR.Get("Altylass").att == "fresh" and AT.Status("Altylass", "std-ony") == false, "shared attunements are tidied")
 
+-- Icons for the roster, from the game
+local KEY = "Interface\\Icons\\INV_Misc_Key_03"
+check(AT.Icon({ items = "", achievement = 0 }) == KEY, "with nothing to take an icon from, a key")
+C_Item.GetItemIconByID = function(id) return id == 16309 and 134125 or nil end
+check(AT.Icon(AT.DEFAULTS[1]) == 134125, "Onyxia's Lair shows the Drakefire Amulet")
+local realAchievement = GetAchievementInfo
+GetAchievementInfo = function(id) return id, "Achievement", 10, true, 1, 1, 26, "", 0, 236000 end
+check(AT.Icon(AT.Get("fresh")) == 236000, "an achievement attunement shows the achievement's icon")
+check(AT.Icons("Altylass") == "|T236000:18:18|t", "the roster shows icons for what they're attuned to")
+GetAchievementInfo = function(id) return id, "Achievement", 10, true, 1, 1, 26, "", 0, "|Tbad|t" end
+check(AT.Icon(AT.Get("fresh")) == KEY, "an odd icon is never used")
+GetAchievementInfo = realAchievement
+C_Item.GetItemIconByID = nil
+check(AT.Icons("Nobodyhere") == nil, "unknown stays unknown")
+
 -- Events that need an attunement
 SetMe("Officerguy", 1)
 local e = EV.Save(nil, { title = "Onyxia", kind = "raid", start = NOW + DAY, duration = 90, need = {}, attune = "std-ony" })

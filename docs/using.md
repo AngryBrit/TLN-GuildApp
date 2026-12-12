@@ -63,7 +63,7 @@ Click someone's post to **whisper** them or **ask to join**. Asking sends them a
 
 ![The Roster tab](images/roster.png)
 
-The whole guild, with alts grouped under their mains, and each main's attendance. The Professions column shows each member's primary professions as the game's icons (not cooking, fishing or first aid): hover over them to see every profession, secondary ones included, with skill. A member's profile lists every profession, and also shows their recent loot and raid attunements. Search by name, class or profession, filter by role, or show only people who are online. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
+The whole guild, with alts grouped under their mains, and each main's attendance. The Professions column shows each member's primary professions as the game's icons (not cooking, fishing or first aid): hover over them to see every profession, secondary ones included, with skill. The Attuned column shows an icon for each raid they're attuned to (for Onyxia's Lair, the Drakefire Amulet): hover over it to see every attunement and whether they have it. A member's profile lists every profession, and also shows their recent loot and raid attunements. Search by name, class or profession, filter by role, or show only people who are online. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
 
 A green dot after a name means that person is online and running the addon; a yellow dot means they're on an older version, and their profile says which. Anyone online without a dot isn't running it, or hasn't logged in since they updated to a version that answers.
 
