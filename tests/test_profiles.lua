@@ -116,3 +116,27 @@ Receive(ns, "profiles", "altylass", {
 }, "GUILD", "Altylass-")
 local got = PR.Get("Altylass").profs
 check(got[1].i == nil and got[1].k == nil and got[2].i == nil and got[2].k == 171, "bad icons and skill lines are dropped")
+
+-- Copies of records filed under a first name before the change to full names, kept by other players:
+-- dropped from this copy once the roster has loaded, or filed under the full name if still good
+local Store_ = ns.Store
+check(TLN.Key("collingwud") == "collingwud ashford", "the first name finds the full name")
+Store_.All("recipes")["collingwud:tailoring"] = { id = "collingwud:tailoring", owner = "collingwud", name = "Collingwud",
+  prof = "Tailoring", ids = "1", updated = NOW - 100, updatedBy = "Collingwud" }
+Store_.All("profiles").collingwud = { id = "collingwud", owner = "collingwud", name = "Collingwud", role = "tank", profs = {},
+  updated = NOW - 100, updatedBy = "Collingwud" }
+Store_.All("requests")["old-req"] = { id = "old-req", owner = "collingwud", name = "Collingwud", item = "Flask of Titans",
+  status = "claimed", crafter = "pellew brightwater", crafterName = "Pellew Brightwater", updated = NOW - 100, updatedBy = "Collingwud" }
+Store_.All("requests")["old-req2"] = { id = "old-req2", owner = "pellew brightwater", name = "Pellew Brightwater", item = "Bolt of Silk",
+  status = "claimed", crafter = "collingwud", crafterName = "Collingwud", updated = NOW - 100, updatedBy = "Collingwud" }
+Store_.All("profiles").pellew.updatedBy = "Pellew"
+local sentBefore = #SENT
+local n = Store_.TidyFirstNames()
+check(Store_.All("recipes")["collingwud:tailoring"] == nil and Store_.All("profiles").collingwud == nil,
+  "a recipe list and profile under the old first name are dropped, so the crafter shows once")
+check(Store_.Get("requests", "old-req").owner == "collingwud ashford", "a request is kept, filed under the full name")
+check(Store_.Get("requests", "old-req2").crafter == "collingwud ashford", "and so is one they're crafting")
+check(Store_.Get("profiles", "pellew") ~= nil, "a guildie whose whole name is that first name is left alone")
+-- five: these four, and the deletion marker the first-name tidy-up above left under the old name
+check(n == 5 and #SENT == sentBefore, "only this copy changes: nothing is sent")
+check(Store_.TidyFirstNames() == 0, "and there's nothing left to do the second time")

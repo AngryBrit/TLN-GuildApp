@@ -33,13 +33,20 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 - **Profession icons in the roster.** The Professions column shows each member's primary professions
   as the game's own icons, leaving out cooking, fishing and first aid. Hover over them for the names
-  and skill of every profession, secondary ones included. A member's profile still lists every profession. Icons from the game itself show once
-  that member has logged in with this version; until then, the usual icon is matched by name.
+  and skill of every profession, secondary ones included. A member's profile still lists every
+  profession. Icons from the game itself show once that member has logged in with this version;
+  until then, the usual icon is matched by name.
 - **Attunement icons in the roster.** The Attuned column shows an icon for each raid a member is
   attuned to, taken from the game: the achievement's icon, or the item's (the Drakefire Amulet for
   Onyxia's Lair). Hover over it to see every attunement and whether they have it.
 
-Nothing yet.
+### Fixed
+
+- **Crafters listed twice.** Someone with a surname could show up twice in Professions, once under
+  their first name and once under their full name ("Collingwud" and "Collingwud Ashford").
+  Those first-name copies were left over from before the addon used full names. They're now cleared away once the
+  guild roster has loaded, and anything else filed under a first name, such as a crafting request,
+  is moved to the full name.
 
 ## [2.10.0] - 2026-12-11
 ### Changed

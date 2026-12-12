@@ -199,6 +199,52 @@ function Store.Prune()
   end
 end
 
+-- Records filed under a bare first name ("collingwud"), from before names were keyed by the full name,
+-- are refused now: the first name finds the member's full name ("collingwud ashford"). Copies kept from
+-- before that would show a member twice, so once the roster has loaded, each such record is checked
+-- as if it had just arrived. One that would be refused is dropped from this copy of the data only
+-- (nothing is sent); one that's still good is filed under the full name. Returns how many changed.
+local NAME_FIELDS = { "owner", "crafter" }
+
+local function StaleName(r)
+  for _, f in ipairs(NAME_FIELDS) do
+    local v = r[f]
+    if type(v) == "string" and v ~= "" and not v:find(" ", 1, true) and TLN.Key(v) ~= v then return true end
+  end
+  return false
+end
+
+function Store.TidyFirstNames()
+  local changed = 0
+  for col, def in pairs(defs) do
+    local all = Store.All(col)
+    for id, r in pairs(all) do
+      if type(r) == "table" and StaleName(r) then
+        local ok, clean = pcall(def.sanitize or Copy, Copy(r))
+        if not ok or not clean then
+          all[id] = nil
+        else
+          for _, f in ipairs(NAME_FIELDS) do
+            if type(r[f]) == "string" and type(clean[f]) == "string" then r[f] = clean[f] end
+          end
+        end
+        changed = changed + 1
+      end
+    end
+  end
+  if changed > 0 then TLN.Changed() end
+  return changed
+end
+
+-- Once a session, when the roster first loads (it's what turns first names into full names). This
+-- event arrives even while the addon's dormant, when the roster is another guild's, so check first.
+local tidied = false
+TLN.On("GUILD_ROSTER_UPDATE", function()
+  if tidied or not TLN.Active() or not TLN.RosterLoaded() then return end
+  tidied = true
+  Store.TidyFirstNames()
+end)
+
 function Store.Init()
   -- The early, unpublished blacklist-only build kept the blacklist in TLN_DB.entries.
   if TLN_DB.entries then
