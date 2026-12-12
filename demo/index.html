@@ -94,6 +94,8 @@
   #tooltip { position: absolute; right: 24px; bottom: 120px; min-width: 220px; max-width: 280px; display: none; background: #0a0c18f0;
     border: 1px solid #999; border-radius: 4px; padding: 8px 10px; font-size: 13px; z-index: 80; }
   #tooltip .n { font-size: 15px; } #tooltip .gap { height: 8px; }
+  .picon { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 12px; background: #000;
+    border: 1px solid #555; border-radius: 2px; vertical-align: middle; }
   .popup { position: absolute; top: 230px; left: 50%; transform: translateX(-50%); width: 340px; display: none; background: rgba(0,0,0,.9);
     border: 2px solid #8a7a55; border-radius: 6px; padding: 14px; text-align: center; font-size: 14px; z-index: 90; }
   .wow-btn { font-family: var(--font); background: #7a1010; color: #ffd100; border: 1px solid #c9a04b; padding: 4px 18px; cursor: pointer; font-size: 13px; margin: 12px 6px 0; }
@@ -861,9 +863,9 @@ function seed() {
   const prof = (name, main, role, spec, availability, about, profs, ago) => ({ owner: name.toLowerCase(), name, main, role, spec, availability, about,
     profs: profs.map(([n, s]) => ({ n, s })), updated: NOW - ago * DAY, updatedBy: name });
   const profiles = {};
-  [ prof("Hardyy", "", "tank", "Protection", "Most evenings", "Guild Master. Ask me anything.", [["Mining", 300], ["Blacksmithing", 300]], 4),
+  [ prof("Hardyy", "", "tank", "Protection", "Most evenings", "Guild Master. Ask me anything.", [["Mining", 300], ["Blacksmithing", 300], ["Cooking", 300], ["Fishing", 150]], 4),
     prof("Trafalgar", "", "healer", "Holy", "Weeknights after 8pm", "Raid leader for Sunday runs.", [["Herbalism", 285], ["Alchemy", 300]], 2),
-    prof("Collingwud", "", "healer", "Discipline", "Thursdays and Sundays", "", [["Tailoring", 300], ["Enchanting", 290]], 7),
+    prof("Collingwud", "", "healer", "Discipline", "Thursdays and Sundays", "", [["Tailoring", 300], ["Enchanting", 290], ["First Aid", 300]], 7),
     prof("Emmaham", "", "tank", "Feral", "Weekends", "Happy to tank dungeons for alts.", [["Leatherworking", 300], ["Skinning", 300]], 10),
     prof("Victorybell", "", "dps", "Marksmanship", "Late nights", "", [["Engineering", 260], ["Mining", 270]], 1),
     prof("Duckworth", "", "dps", "Frost", "Evenings", "", [["Tailoring", 220], ["Enchanting", 215]], 12),
@@ -1155,7 +1157,21 @@ const PR = {
   mainKey(n) { const p = PR.get(n); return (p && p.main && key(p.main)) || key(n); },
   altsOf(n) { const k = key(n); return Object.values(db.profiles).filter(p => p.main && key(p.main) === k && p.owner !== k).map(p => p.name).sort(); },
   profsText: p => p && p.profs && p.profs.length ? p.profs.map(x => x.s ? `${x.n} ${x.s}` : x.n).join(", ") : "",
+  // Primary professions only (mirrors PR.PrimaryProfs and PR.ProfIcons): no cooking, fishing, first aid or archaeology.
+  primaryProfs: p => (p && p.profs || []).filter(x => !["cooking", "fishing", "first aid", "archaeology"].includes(x.n.toLowerCase())),
+  profIcons: p => PR.primaryProfs(p).map(x => PROF_ICON[x.n.toLowerCase()]
+    ? `<span class="picon">${PROF_ICON[x.n.toLowerCase()]}</span>` : esc(x.n)).join(" "),
 };
+// In game these are the professions' own icons; the demo has no game art, so it stands in with symbols.
+const PROF_ICON = { alchemy: "⚗️", blacksmithing: "⚒️", enchanting: "✨", engineering: "⚙️", herbalism: "🌿", inscription: "📜",
+  jewelcrafting: "💎", leatherworking: "🧤", mining: "⛏️", skinning: "🔪", tailoring: "🧵" };
+function profsTip(p) {
+  const list = PR.primaryProfs(p);
+  if (!list.length) return;
+  $("tooltip").innerHTML = '<div class="n tech">Professions</div>' + list.map(x =>
+    `<div style="display:flex;justify-content:space-between;gap:12px"><span>${PROF_ICON[x.n.toLowerCase()] || ""} ${esc(x.n)}</span><span>${x.s ? x.s + (x.m ? " / " + x.m : "") : ""}</span></div>`).join("");
+  $("tooltip").style.display = "block";
+}
 
 // ============ Attunements logic (mirrors Modules/Attunements.lua) ============
 // Each member's addon checks its own character and shares the result on its profile (p.att).
@@ -2549,6 +2565,8 @@ let rRole = "all", rAtt = "any";
 const rosterList = pagedList($("rosterList"), { rows: 15,
   columns: [["Name", 8, 110], ["Rank", 122, 78, true], ["Level and class", 204, 94, true], ["Role", 302, 44], ["Professions", 350, 100, true],
     ["Attuned", 454, 88], ["Attends", 546, 46], ["Last seen", 596, 60, true]],
+  // the professions column shows icons: hovering it names them, with their skill
+  hotColumns: [4], onCellEnter: (c, it) => profsTip(PR.get(it.m.name)),
   onClick: it => rosterDetail(it.m.key), onScroll: () => rosterView("main") });
 // Who's online with the addon (in game: the V and H messages in Core/Sync.lua). "old" is an older version.
 const DEMO_ADDON = { trafalgar: "same", hardyy: "same", collingwud: "same", pellew: "2.6.0" };
@@ -2587,7 +2605,7 @@ function rosterView(v) {
     const m = it.m, p = PR.get(m.name);
     c[0].innerHTML = (it.alt ? `&nbsp;&nbsp;&nbsp;<span class="muted">${esc(m.name)}</span>` : esc(m.name)) + addonDot(m);
     c[1].textContent = m.rank; c[2].textContent = `${m.level} ${m.cls}`;
-    c[3].textContent = p && p.role ? ROLE_LABEL[p.role] : ""; c[4].textContent = PR.profsText(p);
+    c[3].textContent = p && p.role ? ROLE_LABEL[p.role] : ""; c[4].innerHTML = PR.profIcons(p);
     const att = AT.shortText(m.name);
     c[5].innerHTML = att === null ? '<span class="muted">Unknown</span>' : esc(att);
     c[6].textContent = it.alt ? "" : EV.attendanceText(m.name);

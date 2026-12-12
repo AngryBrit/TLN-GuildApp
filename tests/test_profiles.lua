@@ -75,3 +75,40 @@ check(TLN.Key("Pellew") == "pellew", "a member with no surname keeps their own f
 Store.All("profiles").pellew = { id = "pellew", owner = "pellew", name = "Pellew", role = "dps", profs = {}, updated = NOW - 10 }
 PR.TidyFirstName()
 check(Store.Get("profiles", "pellew") ~= nil, "a guildie called just my first name keeps their profile")
+
+-- The roster shows primary professions as icons
+local old = { profs = { { n = "Cooking", s = 300 }, { n = "Tailoring", s = 280, m = 300 }, { n = "First Aid", s = 225 },
+  { n = "Fishing", s = 150 }, { n = "Mining", s = 75 } } }
+local primary = PR.PrimaryProfs(old)
+check(#primary == 2 and primary[1].n == "Tailoring" and primary[2].n == "Mining",
+  "only primary professions: no cooking, first aid or fishing")
+check(PR.ProfIcon(primary[1]) == "Interface\\Icons\\Trade_Tailoring", "a name-only profession gets the usual icon")
+check(PR.ProfIcons(old) == "|TInterface\\Icons\\Trade_Tailoring:18:18|t |TInterface\\Icons\\Trade_Mining:18:18|t",
+  "shown as icons")
+local foreign = { profs = { { n = "Schneiderei", k = 197, i = 136249 }, { n = "Kochkunst", k = 185, i = 133971 } } }
+primary = PR.PrimaryProfs(foreign)
+check(#primary == 1 and PR.ProfIcon(primary[1]) == 136249, "the skill line decides, in any language, with the game's own icon")
+check(PR.ProfIcons({ profs = { { n = "Basketweaving" } } }) == "Basketweaving", "a profession with no icon shows its name")
+check(PR.ProfIcons(nil) == "" and #PR.PrimaryProfs(nil) == 0, "no profile, nothing shown")
+
+-- The game's icon and skill line are shared with the profile, and checked when received
+local realInfo = GetProfessionInfo
+GetProfessionInfo = function(i)
+  if i == 1 then return "Mining", 4620680, 150, 300, 0, 0, 186 end
+  return "Engineering", 4620673, 150, 300, 0, 0, 202
+end
+RunTimers()
+ClearSent()
+PR.RefreshFromGame()
+RunTimers()
+local profs = PR.Mine().profs
+check(profs[1].i == 4620680 and profs[1].k == 186 and profs[2].k == 202, "icon and skill line read from the game")
+check(#SentRecords(ns) == 1, "and shared once")
+GetProfessionInfo = realInfo
+Receive(ns, "profiles", "altylass", {
+  owner = "Altylass", name = "Altylass", main = "", role = "", spec = "", availability = "", about = "",
+  class = "Priest", level = 21, updated = NOW + 50, updatedBy = "Altylass",
+  profs = { { n = "Herbalism", s = 1, m = 75, i = "|Tbad|t", k = 182.5 }, { n = "Alchemy", s = 1, i = -4, k = 171 } },
+}, "GUILD", "Altylass-")
+local got = PR.Get("Altylass").profs
+check(got[1].i == nil and got[1].k == nil and got[2].i == nil and got[2].k == 171, "bad icons and skill lines are dropped")

@@ -27,6 +27,13 @@ function PR.CleanAtt(v)
   return table.concat(ids, ",")
 end
 
+-- A whole number from 1 up to the game's largest ids, or nil: for icon file ids and skill lines.
+local function GameId(v)
+  v = tonumber(v)
+  if v and v >= 1 and v < 2^31 and v == math.floor(v) then return v end
+  return nil
+end
+
 local function Sanitize(r)
   local owner = TLN.Key(r.owner)
   if not owner or owner ~= r.id then return nil end
@@ -35,7 +42,10 @@ local function Sanitize(r)
     for _, p in ipairs(r.profs) do
       if type(p) == "table" and #profs < 6 then
         local n = TLN.Clean(p.n, 40)
-        if n ~= "" then profs[#profs + 1] = { n = n, s = tonumber(p.s) or 0, m = tonumber(p.m) or 0 } end
+        -- i: the game's icon for it, k: its skill line (both optional: added in 2.11.0)
+        if n ~= "" then
+          profs[#profs + 1] = { n = n, s = tonumber(p.s) or 0, m = tonumber(p.m) or 0, i = GameId(p.i), k = GameId(p.k) }
+        end
       end
     end
   end
@@ -87,6 +97,57 @@ function PR.PersonKeys(name)
   return keys
 end
 
+-- The primary professions by skill line, with the game's icon for each. A profile from before 2.11.0
+-- has only names, so they're matched by English name too.
+local PRIMARY = {
+  [171] = { "alchemy", "Interface\\Icons\\Trade_Alchemy" },
+  [164] = { "blacksmithing", "Interface\\Icons\\Trade_BlackSmithing" },
+  [333] = { "enchanting", "Interface\\Icons\\Trade_Engraving" },
+  [202] = { "engineering", "Interface\\Icons\\Trade_Engineering" },
+  [182] = { "herbalism", "Interface\\Icons\\Trade_Herbalism" },
+  [773] = { "inscription", "Interface\\Icons\\INV_Inscription_Tradeskill01" },
+  [755] = { "jewelcrafting", "Interface\\Icons\\INV_Misc_Gem_01" },
+  [165] = { "leatherworking", "Interface\\Icons\\Trade_LeatherWorking" },
+  [186] = { "mining", "Interface\\Icons\\Trade_Mining" },
+  [393] = { "skinning", "Interface\\Icons\\INV_Misc_Pelt_Wolf_01" },
+  [197] = { "tailoring", "Interface\\Icons\\Trade_Tailoring" },
+}
+local PRIMARY_BY_NAME = {}
+for line, v in pairs(PRIMARY) do PRIMARY_BY_NAME[v[1]] = line end
+local SECONDARY_NAMES = { cooking = true, fishing = true, ["first aid"] = true, archaeology = true }
+
+-- true for a primary profession: a crafting or gathering one, not cooking, fishing, first aid or archaeology.
+function PR.IsPrimary(x)
+  if x.k then return PRIMARY[x.k] ~= nil end
+  return not SECONDARY_NAMES[strlower(x.n)]
+end
+
+-- The profession's icon: the game's, else the usual one for its name, else nil.
+function PR.ProfIcon(x)
+  if x.i then return x.i end
+  local line = x.k or PRIMARY_BY_NAME[strlower(x.n)]
+  return line and PRIMARY[line] and PRIMARY[line][2] or nil
+end
+
+-- A character's primary professions, in the order the game lists them.
+function PR.PrimaryProfs(p)
+  local out = {}
+  for _, x in ipairs(p and p.profs or {}) do
+    if PR.IsPrimary(x) then out[#out + 1] = x end
+  end
+  return out
+end
+
+-- The primary professions as icons, for a list: the name where there's no icon.
+function PR.ProfIcons(p, size)
+  local t = {}
+  for _, x in ipairs(PR.PrimaryProfs(p)) do
+    local icon = PR.ProfIcon(x)
+    t[#t + 1] = icon and ("|T" .. icon .. ":" .. (size or 18) .. ":" .. (size or 18) .. "|t") or x.n
+  end
+  return table.concat(t, " ")
+end
+
 function PR.ProfsText(p)
   if not p or not p.profs or #p.profs == 0 then return "" end
   local t = {}
@@ -109,8 +170,11 @@ local function ReadProfessions()
   for i = 1, 5 do
     local idx = list[i]
     if idx then
-      local name, _, skill, max = TLN.Safe(GetProfessionInfo, idx)
-      if name then out[#out + 1] = { n = name, s = skill or 0, m = max or 0 } end
+      -- name, icon, skill, max, abilities, spell offset, skill line (TLN.Safe gives only four back)
+      local ok2, name, icon, skill, max, _, _, line = pcall(GetProfessionInfo, idx)
+      if ok2 and type(name) == "string" and not TLN.IsSecret(name) and name ~= "" then
+        out[#out + 1] = { n = name, s = skill or 0, m = max or 0, i = GameId(icon), k = GameId(line) }
+      end
     end
   end
   return out

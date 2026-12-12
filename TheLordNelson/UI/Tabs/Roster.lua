@@ -52,6 +52,20 @@ local function BuildMain(v)
     },
     onClick = function(m) Tab:ShowDetail(m.key) end,
     onScroll = function() Tab:RefreshMain() end,
+    -- the professions column shows icons: hovering it names them, with their skill
+    hotColumns = { [5] = true },
+    onCellEnter = function(cell, it)
+      local profs = PR.PrimaryProfs(PR.Get(it.m.name))
+      if #profs == 0 then return end
+      GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+      GameTooltip:AddLine("Professions", W.TECH[1], W.TECH[2], W.TECH[3])
+      for _, x in ipairs(profs) do
+        local icon = PR.ProfIcon(x)
+        GameTooltip:AddDoubleLine((icon and ("|T" .. icon .. ":14:14|t ") or "") .. x.n,
+          (x.s and x.s > 0) and (x.s .. (x.m and x.m > 0 and (" / " .. x.m) or "")) or "", 1, 1, 1, 1, 1, 1)
+      end
+      GameTooltip:Show()
+    end,
   })
 end
 
@@ -150,7 +164,7 @@ function Tab:RefreshMain()
     cells[2]:SetText(m.rank)
     cells[3]:SetText((m.level > 0 and (m.level .. " ") or "") .. m.class)
     cells[4]:SetText(p and p.role ~= "" and PR.ROLE_LABEL[p.role] or "")
-    cells[5]:SetText(PR.ProfsText(p))
+    cells[5]:SetText(PR.ProfIcons(p)) -- primary professions only: no cooking, fishing or first aid
     cells[6]:SetText(AttText(m.name))
     cells[7]:SetText(it.alt and "" or TLN.Events.AttendanceText(m.name))
     cells[8]:SetText(m.seen)
