@@ -1017,8 +1017,8 @@ const UNITS = [
   { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v10") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v10", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v11") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v11", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {};
