@@ -29,6 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.11.0] - 2026-12-12
 ### Changed
 
 - **Profession icons in the roster.** The Professions column shows each member's primary professions
@@ -219,7 +222,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.10.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.11.0...HEAD
+[2.11.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.7.2...v2.8.0
