@@ -33,7 +33,7 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 - **Profession icons in the roster.** The Professions column shows each member's primary professions
   as the game's own icons, leaving out cooking, fishing and first aid. Hover over them for the names
-  and skill, with the secondary professions listed underneath. A member's profile still lists every profession. Icons from the game itself show once
+  and skill of every profession, secondary ones included. A member's profile still lists every profession. Icons from the game itself show once
   that member has logged in with this version; until then, the usual icon is matched by name.
 
 Nothing yet.

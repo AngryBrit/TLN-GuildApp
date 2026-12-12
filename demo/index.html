@@ -1166,13 +1166,12 @@ const PR = {
 const PROF_ICON = { alchemy: "⚗️", blacksmithing: "⚒️", enchanting: "✨", engineering: "⚙️", herbalism: "🌿", inscription: "📜",
   jewelcrafting: "💎", leatherworking: "🧤", mining: "⛏️", skinning: "🔪", tailoring: "🧵",
   cooking: "🍳", fishing: "🎣", "first aid": "🩹", archaeology: "🏺" };
-// The tooltip names every profession: primary ones, then the secondary ones (mirrors UI/Tabs/Roster.lua).
+// The tooltip names every profession in one list, primary ones first (mirrors UI/Tabs/Roster.lua).
 function profsTip(p) {
   const primary = PR.primaryProfs(p), secondary = (p && p.profs || []).filter(x => !primary.includes(x));
   if (!primary.length && !secondary.length) return;
-  const section = (title, list) => !list.length ? "" : `<div class="n tech">${title}</div>` + list.map(x =>
+  $("tooltip").innerHTML = '<div class="n tech">Professions</div>' + [...primary, ...secondary].map(x => // one list, primary first
     `<div style="display:flex;justify-content:space-between;gap:12px"><span>${PROF_ICON[x.n.toLowerCase()] || ""} ${esc(x.n)}</span><span>${x.s ? x.s + (x.m ? " / " + x.m : "") : ""}</span></div>`).join("");
-  $("tooltip").innerHTML = section("Professions", primary) + section("Secondary", secondary);
   $("tooltip").style.display = "block";
 }
 
