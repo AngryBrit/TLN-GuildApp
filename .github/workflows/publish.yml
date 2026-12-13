@@ -54,7 +54,7 @@ jobs:
 
       # The default branch, not the tag: its CHANGELOG has every released version's notes, and its
       # release.ps1 is the newest, so retrying an old version works too.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
