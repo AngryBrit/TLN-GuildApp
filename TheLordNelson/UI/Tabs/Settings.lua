@@ -15,7 +15,7 @@ local GENERAL = {
 }
 
 local LOOT = {
-  { key = "lootCapture", label = "Collect good drops while I'm in a group, so I can record them" },
+  { key = "lootCapture", label = "Record good drops while I'm in a group" },
 }
 
 local function Section(v, text, y)
@@ -50,7 +50,7 @@ function Tab:Refresh()
   self.lootHeading:SetShown(officer)
   self.lootFrame:SetShown(officer)
   -- below the left column, and below the quiet hours block on the right
-  self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 86), self.quietBottom))
+  self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 114), self.quietBottom))
   local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Update it in the CurseForge app, or get it from "
     .. TLN.DOWNLOAD .. ", then restart the game.|r\n") or ""
   self.info:SetText(update .. string.format(
@@ -64,7 +64,7 @@ end
 function Tab:OnShow() self:Refresh() end
 
 UI.RegisterTab("settings", {
-  label = "Settings", order = 1000, bottom = true,
+  label = "Settings", order = 1000, bottom = 30,
   build = function(frame)
     local y = 0
     y = Section(frame, "General", y)
@@ -84,12 +84,12 @@ UI.RegisterTab("settings", {
     -- Sounds, in the same column: one choice per kind of alert, with a button to hear it
     local snd = CreateFrame("Frame", nil, frame)
     snd:SetPoint("TOPLEFT", 430, -100)
-    snd:SetSize(228, 160)
+    snd:SetSize(228, 184)
     Section(snd, "Sounds", 0)
     Tab.sounds = {}
     local choices = TLN.SoundChoices()
     for i, kind in ipairs(TLN.SOUND_KINDS) do
-      local y = -24 - (i - 1) * 44
+      local y = -24 - (i - 1) * 40
       local l = W.Label(snd, 11, W.MUTED)
       l:SetPoint("TOPLEFT", 0, y)
       l:SetText(kind.label)
@@ -105,7 +105,7 @@ UI.RegisterTab("settings", {
 
     -- Quiet hours, under Sounds: no sounds or screen alerts at these times
     local q = CreateFrame("Frame", nil, frame)
-    q:SetPoint("TOPLEFT", 430, -258)
+    q:SetPoint("TOPLEFT", 430, -288)
     q:SetSize(228, 150)
     Section(q, "Quiet hours", 0)
     local function QuietToggle(key, label, y)
@@ -128,7 +128,7 @@ UI.RegisterTab("settings", {
     local note = W.Label(q, 11, W.MUTED)
     note:SetPoint("TOPLEFT", 0, -132)
     note:SetText("Chat messages still show.")
-    Tab.quietBottom = -258 - 150
+    Tab.quietBottom = -288 - 150
 
     y = Section(frame, "Blacklist warnings", y)
     y = AddToggles(frame, TLN.Blacklist.SETTINGS, y) - 10
@@ -140,13 +140,17 @@ UI.RegisterTab("settings", {
     y = y - 24
     Tab.lootFrame = CreateFrame("Frame", nil, frame)
     Tab.lootFrame:SetPoint("TOPLEFT", 0, y)
-    Tab.lootFrame:SetSize(658, 56)
+    Tab.lootFrame:SetSize(400, 84)
     AddToggles(Tab.lootFrame, LOOT, 0)
-    Tab.quality = W.Dropdown(Tab.lootFrame, TLN.Loot.QUALITIES, TLN.Loot.QUALITY_LABEL, 200, "Collect: ", function(q)
+    Tab.quality = W.Dropdown(Tab.lootFrame, TLN.Loot.QUALITIES, TLN.Loot.QUALITY_LABEL, 200, "Record: ", function(q)
       TLN_DB.settings.lootQuality = q
     end)
     Tab.quality:SetPoint("TOPLEFT", 24, -26)
-    y = y - 62
+    local auto = W.Toggle(Tab.lootFrame, "Straight away (untick to check each one in Waiting first)",
+      function(on) TLN_DB.settings.lootAuto = on end)
+    auto:SetPoint("TOPLEFT", 24, -58)
+    Tab.toggles.lootAuto = auto
+    y = y - 90
 
     Tab.info = W.Label(frame, 11, W.MUTED)
     Tab.info:SetPoint("TOPLEFT", 0, y)

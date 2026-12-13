@@ -36,6 +36,57 @@ local MARGIN = 86400 -- resend a day's overlap to cover clock skew and missed me
 
 local high, low, pumping = {}, {}, false
 
+-- Whispering someone who's offline makes the game print "No player named 'X' is currently playing."
+-- once per message, and a catch-up reply is hundreds of messages. So whispers to anyone who's gone
+-- are dropped before they're sent, and the game's line is hidden when our own whisper caused it.
+local GONE_SECONDS = 300  -- after the game says someone isn't playing, don't whisper them for this long
+local HEARD_SECONDS = 60  -- someone we heard from this recently is online, whatever the roster says
+local whispered = {}      -- [key] = GetTime() of our last whisper to them
+local gone = {}           -- [key] = GetTime() the game told us they weren't playing
+local heard = {}          -- [key] = GetTime() of their last message to us
+
+-- True if a whisper to target would fail. The guild roster can lag a few seconds behind someone
+-- logging in, so it only counts when we haven't heard from them lately.
+function Sync.Offline(target)
+  local key = TLN.Key(target)
+  if not key then return false end
+  local now = GetTime()
+  if gone[key] and now - gone[key] < GONE_SECONDS then return true end
+  if heard[key] and now - heard[key] < HEARD_SECONDS then return false end
+  local e = TLN.RosterEntry(target)
+  return e ~= nil and not e.online
+end
+
+-- Drops every queued whisper to this person.
+local function DropWhispers(key)
+  for _, q in ipairs({ high, low }) do
+    for i = #q, 1, -1 do
+      if q[i].channel == "WHISPER" and TLN.Key(q[i].target) == key then table.remove(q, i) end
+    end
+  end
+end
+
+local notFound
+-- The name in the game's "No player named 'X' is currently playing." line, or nil for any other line.
+local function NotFoundName(text)
+  if type(text) ~= "string" or TLN.IsSecret(text) then return nil end
+  if not notFound then
+    local fmt = ERR_CHAT_PLAYER_NOT_FOUND_S or "No player named '%s' is currently playing."
+    notFound = "^" .. fmt:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
+  end
+  return text:match(notFound)
+end
+
+-- The game says someone isn't playing. If we whispered them lately, it was us: stop whispering them.
+-- Returns true when the line was caused by our whispers, so it can be hidden.
+function Sync.OnNotFound(text)
+  local key = TLN.Key(NotFoundName(text))
+  if not key or not whispered[key] or GetTime() - whispered[key] > 30 then return false end
+  gone[key] = GetTime()
+  DropWhispers(key)
+  return true
+end
+
 local function SendResult(ok, r)
   if not ok then return "fail" end
   if r == nil or r == true then return "ok" end
@@ -65,10 +116,19 @@ local function Pump()
     C_Timer.After(0.2, Pump)
     return
   end
+  if item.channel == "WHISPER" and Sync.Offline(item.target) then
+    DropWhispers(TLN.Key(item.target)) -- gone: this and everything else waiting for them
+    C_Timer.After(0.2, Pump)
+    return
+  end
   local res = SendResult(pcall(C_ChatInfo.SendAddonMessage, PREFIX, item.msg, item.channel, item.target))
   if res == "throttle" then
     C_Timer.After(1.5, Pump)
     return
+  end
+  if item.channel == "WHISPER" then
+    local key = TLN.Key(item.target)
+    if key then whispered[key] = GetTime() end
   end
   table.remove(q, 1)
   C_Timer.After(0.2, Pump)
@@ -143,8 +203,23 @@ end
 -- Public
 ---------------------------------------------------------------------------
 
+TLN.On("CHAT_MSG_SYSTEM", function(text) Sync.OnNotFound(text) end)
+
+-- Hides the game's "isn't playing" line when our whispers caused it. Chat frames may see the line
+-- before the event above does, so the filter checks for itself (running it twice is harmless). The
+-- line still shows for anyone we haven't whispered in the last 30 seconds.
+local function NotFoundFilter(_, _, text)
+  if not TLN.Active() then return false end
+  return Sync.OnNotFound(text)
+end
+
 function Sync.Init()
   C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+  local addFilter = ChatFrame_AddMessageEventFilter or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter)
+  if addFilter and not Sync.filtered then
+    Sync.filtered = true
+    pcall(addFilter, "CHAT_MSG_SYSTEM", NotFoundFilter)
+  end
   if IsInGuild() then
     C_Timer.After(5, function() Enqueue("V" .. TLN.VERSION, "GUILD") end)
     C_Timer.After(15, function() Sync.Request(false) end)
@@ -283,6 +358,7 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
   if not sk or sk == me then return end
   local fromGuild = channel == "GUILD" or channel == "OFFICER"
   if not fromGuild and not (channel == "WHISPER" and TLN.IsGuildMember(sender)) then return end
+  heard[sk], gone[sk] = GetTime(), nil -- they're online
 
   local kind = msg:sub(1, 1)
 

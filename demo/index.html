@@ -186,6 +186,15 @@
   .adot.old { background: #e8c53a; }
   .plist .footer { position: absolute; left: 0; bottom: 2px; font-size: 11px; color: var(--muted); }
   .plist .empty { position: absolute; top: 110px; left: 89px; width: 480px; text-align: center; font-size: 13px; color: var(--muted); }
+  .gmlist .empty { top: 56px; }
+  .gsq { position: absolute; box-sizing: border-box; background: var(--dark2); cursor: pointer; }
+  .gsq:hover, .gsq.hov { box-shadow: inset 0 0 0 99px rgba(50,160,177,.2); }
+  .gsq.win { box-shadow: inset 0 0 0 99px rgba(50,160,177,.35); }
+  .gsq.still { cursor: default; } .gsq.still:hover { box-shadow: none; }
+  .gsq.ttt { font-size: 46px; line-height: 88px; text-align: center; }
+  .gsq.c4 { background: none; } .gsq i { position: absolute; }
+  .c4box { position: absolute; } .c4box::before { content: ""; position: absolute; inset: 0; background: var(--tech); opacity: .22; }
+  .disc { position: absolute; inset: 3px; border-radius: 50%; }
   .gslot { position: absolute; width: 34px; height: 34px; box-sizing: border-box; border: 2px solid; background: #0c1014;
     display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: default; }
   .gslot.empty { opacity: .4; filter: grayscale(1); border-color: var(--edge); }
@@ -431,6 +440,36 @@
           </div>
         </div>
 
+        <!-- GAMES -->
+        <div class="tab" id="tab-games">
+          <div class="view" id="games-lobby">
+            <div class="abs muted" style="left:0;top:6px;width:650px">Challenge a guildie to a game. You both need this version of the addon, and moves may not get through in dungeons and raids, so play in the open world or a city.</div>
+            <div class="lbl" style="left:0;top:44px">Challenge</div>
+            <button class="dd" id="gmWho" style="left:0;top:60px;width:240px"></button>
+            <button class="dd" id="gmGame" style="left:248px;top:60px;width:190px"></button>
+            <button class="btn primary" id="gmChallenge" style="left:446px;top:60px;width:100px">Challenge</button>
+            <div class="abs muted" id="gmError" style="left:0;top:88px;width:650px;font-size:11px"></div>
+            <div class="plist gmlist" id="gmGames" style="top:106px;bottom:auto;height:168px"></div>
+            <div class="abs tech" style="left:0;top:292px;font-size:13px">Leaderboard</div>
+            <button class="dd" id="gmFilter" style="left:468px;top:286px;width:190px"></button>
+            <div class="plist gmlist" id="gmBoard" style="top:316px"></div>
+          </div>
+          <div class="view" id="games-game">
+            <div class="abs" id="gmTitle" style="left:0;top:2px;font-size:18px"></div>
+            <div class="abs muted" id="gmWhoLine" style="left:0;top:28px"></div>
+            <div class="abs" id="gmStatus" style="left:0;top:50px;width:650px;font-size:14px"></div>
+            <div class="abs" id="gmArea" style="left:0;top:80px;width:658px;height:300px"></div>
+            <button class="btn" id="gmBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn primary" id="gmAccept" style="left:86px;bottom:0;width:90px">Accept</button>
+            <button class="btn" id="gmDecline" style="left:184px;bottom:0;width:90px">Decline</button>
+            <button class="btn" id="gmCancel" style="left:86px;bottom:0;width:150px">Take back challenge</button>
+            <button class="btn" id="gmShuffle" style="left:86px;bottom:0;width:110px">Shuffle ships</button>
+            <button class="btn primary" id="gmReady" style="left:204px;bottom:0;width:80px">Ready</button>
+            <button class="btn" id="gmResign" style="right:0;bottom:0;width:80px">Resign</button>
+            <button class="btn" id="gmClose" style="right:0;bottom:0;width:100px">Close game</button>
+          </div>
+        </div>
+
         <!-- ROSTER -->
         <div class="tab" id="tab-roster">
           <div class="view" id="roster-main">
@@ -518,7 +557,14 @@
             <button class="btn" id="lWish" style="left:306px;top:0;width:100px">My wishlist</button>
             <button class="btn" id="lPending" style="right:118px;top:0;width:110px"></button>
             <button class="btn primary" id="lRecord" style="right:0;top:0;width:110px">Record loot</button>
+            <div class="plist" id="nightList" style="top:38px"></div>
             <div class="plist" id="lootList" style="top:38px"></div>
+          </div>
+          <div class="view" id="loot-night">
+            <div class="abs tech" id="lnTitle" style="left:0;top:0;font-size:16px"></div>
+            <div class="abs muted" id="lnMeta" style="left:0;top:24px;width:560px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <button class="btn" id="lnBack" style="right:0;top:0;width:70px">Back</button>
+            <div class="plist" id="lnList" style="top:50px"></div>
           </div>
           <div class="view" id="loot-detail">
             <div class="abs" id="ldItem" style="left:0;top:0;font-size:18px;cursor:default"></div>
@@ -760,6 +806,7 @@
         <button class="wide" id="simAnnounce">An officer posts an announcement</button>
         <button class="wide" id="simOnline">A guildie comes online</button>
         <button class="wide" id="simPollVote">A guildie votes in a poll</button>
+        <button class="wide" id="simChallenge">A guildie challenges you to a game</button>
       </div>
     </section>
     <section>
@@ -977,9 +1024,10 @@ function seed() {
 
   const loot = {};
   const PLACE = { p1: "Onyxia's Lair", p2: "Molten Core", p3: "Zul'Gurub" };
+  let nth = 0;
   const lo = (id, item, player, source, eventId, daysAgo, note, author) => loot[id] = { item, q: ITEMS[item][0], player, source, event: eventId,
     instance: PLACE[eventId] || "", difficulty: eventId ? "Normal" : "",
-    at: eventId ? events[eventId].start + 3600 : NOW - daysAgo * DAY, note, author, updated: NOW - daysAgo * DAY, updatedBy: author };
+    at: eventId ? events[eventId].start + 1800 + (nth++ % 4) * 1500 : NOW - daysAgo * DAY, note, author, updated: NOW - daysAgo * DAY, updatedBy: author };
   lo("l1", "Head of Onyxia", "Hardyy Blackmoor", "Onyxia", "p1", 5, "for the guild quest", "Hardyy Blackmoor");
   lo("l2", "Ring of Binding", "Hardyy Blackmoor", "Onyxia", "p1", 5, "", "Hardyy Blackmoor");
   lo("l3", "Vis'kag the Bloodletter", "Victorybell Drake", "Onyxia", "p1", 5, "", "Hardyy Blackmoor");
@@ -1062,6 +1110,16 @@ function seed() {
   pv("p1", "Hardyy Blackmoor", 1); pv("p1", "Collingwud Ashford", 2); pv("p1", "Pellew Thorne", 1); pv("p1", "Victorybell Drake", 3); pv("p1", "Duckworth Grey", 1);
   pv("p2", "Hardyy Blackmoor", 1); pv("p2", "Collingwud Ashford", 1); pv("p2", "Pellew Thorne", 3); pv("p2", "Trafalgar Hood", 1); pv("p2", "Victorybell Drake", 2);
 
+  // Games leaderboard: one result per game, written by the loser (or for a draw, the first by name).
+  const gameresults = {};
+  [["ttt", "Collingwud Ashford", "Pellew Thorne", false, 1], ["c4", "Victorybell Drake", "Collingwud Ashford", false, 2], ["bs", "Hardyy Blackmoor", "Victorybell Drake", false, 2],
+   ["ttt", "Pellew Thorne", "Trafalgar Hood", true, 3], ["c4", "Collingwud Ashford", "Hardyy Blackmoor", false, 4], ["ttt", "Trafalgar Hood", "Pellew Thorne", false, 5],
+   ["bs", "Collingwud Ashford", "Trafalgar Hood", false, 6], ["c4", "Pellew Thorne", "Victorybell Drake", false, 8], ["ttt", "Victorybell Drake", "Hardyy Blackmoor", true, 9],
+   ["c4", "Trafalgar Hood", "Emmaham Lyons", false, 12], ["bs", "Emmaham Lyons", "Pellew Thorne", false, 15]].forEach(([game, winner, loser, draw, ago], i) => {
+    const writer = draw ? [winner, loser].sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1)[0] : loser;
+    gameresults["g" + (i + 1)] = { id: "g" + (i + 1), game, winner, loser, draw, at: NOW - ago * DAY, owner: writer.toLowerCase(), updated: NOW - ago * DAY, updatedBy: writer };
+  });
+
   // Officer log (kept by each officer's own copy; not synced).
   let seq = 0;
   const au = (hoursAgo, who, col, action, label) => ({ n: ++seq, at: NOW - Math.round(hoursAgo * 3600), who, col, action, label });
@@ -1072,10 +1130,10 @@ function seed() {
     au(2, "Duckworth Grey", "signups", "added", "Duckworth Grey for Onyxia's Lair (Coming)")];
 
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
-    polls, pollvotes, audit, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
+    polls, pollvotes, audit, gameresults, games: {}, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
-      groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1, theme: "nelson", minimap: true,
-      soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck" },
+      groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "nelson", minimap: true,
+      soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite" },
     role: "officer", pos: null };
 }
 
@@ -1087,11 +1145,13 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v17") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v17", JSON.stringify(db));
-db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
+let db = JSON.parse(localStorage.getItem("tln-demo-v18") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v18", JSON.stringify(db));
+db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {};
+db.games = db.games || {}; db.gameresults = db.gameresults || {};
+if (db.settings.lootAuto === undefined) db.settings.lootAuto = true;
 db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audit || []; db.attunements = db.attunements || {}; // settings added after the seed's shape was last bumped
 
 // ============ Helpers ============
@@ -1125,7 +1185,7 @@ const SOUNDS = [["raidwarning", "Raid warning", [660, 880], .18, "triangle"], ["
   ["none", "No sound"]];
 const SOUND_LABEL = Object.fromEntries(SOUNDS.map(([k, l]) => [k, l]));
 const SOUND_KINDS = [["warning", "soundWarning", "Blacklist warnings", "raidwarning"], ["reminder", "soundReminder", "Event reminders and finished crafts", "raidwarning"],
-  ["group", "soundGroup", "Someone asks to join your group", "readycheck"]];
+  ["group", "soundGroup", "Someone asks to join your group", "readycheck"], ["game", "soundGame", "Someone challenges you to a game", "invite"]];
 let audio;
 function playSound(key) {
   const s = SOUNDS.find(x => x[0] === key);
@@ -1139,7 +1199,7 @@ function playSound(key) {
       o.connect(g).connect(audio.destination); o.start(t + i * gap); o.stop(t + i * gap + gap); });
   } catch {}
 }
-// kind: "warning" (default), "reminder" or "group", like TLN.PlayAlertSound
+// kind: "warning" (default), "reminder", "group" or "game", like TLN.PlayAlertSound
 function beep(kind = "warning") {
   if (!db.settings.sound || !inGuild() || quiet()) return;
   const k = SOUND_KINDS.find(x => x[0] === kind);
@@ -1570,6 +1630,28 @@ const LOOT = {
       .filter(r => !s || [r.item, r.player, r.source, r.instance, r.note].some(x => (x || "").toLowerCase().includes(s)))
       .sort((a, b) => b.at - a.at);
   },
+  // Raid nights (mirrors Loot.Nights): by instance and evening; before 6am counts as the night before.
+  nights() {
+    const by = {}, out = [];
+    LOOT.list().forEach(r => {
+      const evening = r.at - 6 * 3600, dd = new Date(evening * 1000), inst = r.instance || "";
+      const k = inst.toLowerCase() + "|" + dd.getFullYear() + pad(dd.getMonth() + 1) + pad(dd.getDate());
+      let n = by[k];
+      if (!n) { n = by[k] = { key: k, instance: inst, difficulty: r.difficulty || "", event: "", night: evening, items: [], players: [], seen: new Set() }; out.push(n); }
+      n.items.push(r);
+      n.night = Math.min(n.night, evening);
+      if ((r.difficulty || "") !== n.difficulty) n.difficulty = "";
+      if (!n.event && r.event) n.event = r.event;
+      if (!n.seen.has(key(r.player))) { n.seen.add(key(r.player)); n.players.push(r.player); }
+    });
+    return out;
+  },
+  night: k => LOOT.nights().find(n => n.key === k),
+  nightTitle(n) {
+    if (n.instance) return n.instance + (n.difficulty ? ` (${n.difficulty})` : "");
+    const e = n.event && EV.get(n.event);
+    return e ? e.title : "Other loot";
+  },
   forPlayer(name, days = 90) {
     const mk = PR.mainKey(name), keys = new Set([mk, key(name), ...PR.altsOf(mk).map(key)]);
     return LOOT.list().filter(r => r.at >= now() - days * DAY && keys.has(key(r.player)));
@@ -1946,21 +2028,22 @@ const TABS = [
   { key: "recruitment", label: "Recruitment", visible: amOfficer, badge: () => RC.appliedCount() },
   { key: "log", label: "Officer log", visible: amOfficer },
   { key: "blacklist", label: "Blacklist", badge: () => amOfficer() ? BL.counts()[1] : 0 },
-  { key: "settings", label: "Settings", bottom: true },
+  { key: "games", label: "Games", badge: () => GMS.badge(), bottom: 60 },
+  { key: "settings", label: "Settings", bottom: 30 },
 ];
-const tabState = { current: "home", views: { home: "main", events: "list", groups: "list", roster: "main", professions: "main", loot: "list", recruitment: "list", blacklist: "list", polls: "list", log: "main", bank: "main" } };
+const tabState = { current: "home", views: { home: "main", events: "list", groups: "list", games: "lobby", roster: "main", professions: "main", loot: "list", recruitment: "list", blacklist: "list", polls: "list", log: "main", bank: "main" } };
 function buildRail() {
   const rail = $("rail");
   let y = 0;
   TABS.forEach(t => {
     const b = document.createElement("div");
     b.className = "tabbtn";
-    if (t.bottom) b.style.bottom = "0"; else { b.style.top = y + "px"; y += 30; }
+    if (t.bottom != null) b.style.bottom = t.bottom + "px"; else { b.style.top = y + "px"; y += 30; }
     b.onclick = () => showTab(t.key);
     t.el = b; rail.appendChild(b);
   });
   const sync = document.createElement("button");
-  sync.className = "btn"; sync.style.cssText = "left:0;bottom:30px;width:120px"; sync.textContent = "Sync now";
+  sync.className = "btn"; sync.style.cssText = "left:0;bottom:0;width:120px"; sync.textContent = "Sync now";
   sync.onclick = () => { print(TAG + "Asking online guild members for the latest updates..."); setTimeout(() => print(TAG + "Synced 0 update(s) from the guild. (Demo: nobody else is really online.)"), 2500); };
   rail.appendChild(sync);
 }
@@ -1969,7 +2052,7 @@ function updateRail() {
   TABS.forEach(t => {
     const shown = !t.visible || t.visible();
     t.el.style.display = shown ? "" : "none";
-    if (shown && !t.bottom) { t.el.style.top = y + "px"; y += 30; }
+    if (shown && t.bottom == null) { t.el.style.top = y + "px"; y += 30; }
     const n = t.badge ? t.badge() : 0;
     t.el.innerHTML = esc(t.label) + (n > 0 ? `<span class="badge">${n}</span>` : "");
     toggleEl(t.el, tabState.current === t.key);
@@ -1998,7 +2081,9 @@ function showTab(k, view, arg) {
   if (k === "home") { if (view === "detail") anDetail(arg); else homeView(tabState.views.home === "form" ? "main" : tabState.views.home); }
   if (k === "events") { if (view === "detail") evDetail(arg); else if (view === "form") evForm(arg); else eventsView(tabState.views.events === "form" ? "list" : tabState.views.events); }
   if (k === "groups") { if (view === "detail") gfDetail(arg); else groupsView(tabState.views.groups === "form" ? "list" : tabState.views.groups); }
-  if (k === "loot") { if (view === "detail") lootDetail(arg); else lootView(tabState.views.loot === "form" ? "list" : tabState.views.loot); }
+  if (k === "games") { if (view === "demo") gmSample(arg); else if (view === "game" && arg) gmOpen(arg);
+    else gamesView(tabState.views.games === "game" && db.games[tabState.gmCurrent] ? "game" : "lobby"); }
+  if (k === "loot") { if (view === "detail") lootDetail(arg, "list"); else if (view === "night") lootNight(arg); else lootView(tabState.views.loot === "form" ? "list" : tabState.views.loot); }
   if (k === "professions") {
     const v = tabState.views.professions;
     if (view === "request") prRequest(arg); else if (view === "requests") profView("requests"); else if (view === "member") prMember(arg);
@@ -2034,8 +2119,10 @@ function refresh() {
   if (t === "events" && v === "standby") standbyView(tabState.evCurrent);
   if (t === "groups" && v === "list") groupsView(v);
   if (t === "groups" && v === "detail") gfDetail(tabState.gCurrent);
+  if (t === "games") gamesView(v);
   if (t === "loot" && (v === "list" || v === "pending" || v === "wishlist")) lootView(v);
   if (t === "loot" && v === "detail") lootDetail(tabState.lCurrent);
+  if (t === "loot" && v === "night") lootNight(tabState.lNight);
   if (t === "professions" && (v === "main" || v === "requests")) profView(v);
   if (t === "professions" && v === "request") prRequest(tabState.prCurrent);
   if (t === "recruitment" && v === "list") rcView("list");
@@ -2476,10 +2563,359 @@ $("gfSave").onclick = () => {
   gfDetail(r.id);
 };
 
+// ============ GAMES (mirrors Modules/GameRules.lua, Modules/Games.lua and UI/Tabs/Games.lua) ============
+// In the game the two players' copies whisper each move. The demo has nobody else, so the guildie
+// you play is simulated: they accept after a moment, take a winning move when there is one, and
+// otherwise play at random (in Battleships they fire round their hits).
+const GM_GAMES = ["ttt", "c4", "bs"];
+const GM_LABEL = { ttt: "Noughts and crosses", c4: "Connect four", bs: "Battleships" };
+const GM_GOLD = "#f5c242", GM_HIT = "#db5447", GM_SUNK = "#8c2924";
+const GM_IDLE_MIN = 30, GM_MAX_LIVE = 6;
+const BS_FLEET = [5, 4, 3, 3, 2], BS_CELLS = 17, BS_NAMES = { 5: "carrier", 4: "battleship", 3: "cruiser", 2: "destroyer" };
+const TTT_LINES = [[1, 2, 3], [4, 5, 6], [7, 8, 9], [1, 4, 7], [2, 5, 8], [3, 6, 9], [1, 5, 9], [3, 5, 7]];
+const GR = {
+  mover: n => n % 2 === 1 ? 1 : 2, // player 1, the challenger, makes the odd moves
+  tttBoard: moves => { const b = {}; moves.forEach((c, i) => b[c] = GR.mover(i + 1)); return b; },
+  tttResult(moves) {
+    const b = GR.tttBoard(moves);
+    for (const l of TTT_LINES) { const p = b[l[0]]; if (p && b[l[1]] === p && b[l[2]] === p) return [p, l]; }
+    return [moves.length >= 9 ? 0 : null];
+  },
+  c4Board(moves) { const b = Array.from({ length: 8 }, () => []); moves.forEach((c, i) => b[c].push(GR.mover(i + 1))); return b; }, // b[col][row], row 0 at the bottom
+  c4Result(moves) {
+    const b = GR.c4Board(moves);
+    for (let c = 1; c <= 7; c++) for (let r = 0; r < 6; r++) {
+      const p = b[c][r]; if (!p) continue;
+      for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+        const cells = [[c, r]];
+        for (let k = 1; k < 4; k++) { const cc = c + dc * k, rr = r + dr * k; if (cc > 7 || rr < 0 || rr > 5 || b[cc][rr] !== p) break; cells.push([cc, rr]); }
+        if (cells.length === 4) return [p, cells];
+      }
+    }
+    return [moves.length >= 42 ? 0 : null];
+  },
+  result: (game, moves) => game === "ttt" ? GR.tttResult(moves) : GR.c4Result(moves),
+  legal(game, moves, m) {
+    if (GR.result(game, moves)[0] != null) return false;
+    return game === "ttt" ? m >= 1 && m <= 9 && !GR.tttBoard(moves)[m] : m >= 1 && m <= 7 && GR.c4Board(moves)[m].length < 6;
+  },
+  randomBoard() {
+    for (;;) {
+      const sea = Array(100).fill("."); let ok = true;
+      BS_FLEET.forEach((len, i) => {
+        if (!ok) return;
+        for (let t = 0; t < 200; t++) {
+          const across = Math.random() < .5;
+          const x = Math.floor(Math.random() * (across ? 11 - len : 10)), y = Math.floor(Math.random() * (across ? 10 : 11 - len));
+          const cells = Array.from({ length: len }, (_, k) => across ? y * 10 + x + k : (y + k) * 10 + x);
+          if (cells.every(c => sea[c] === ".")) { cells.forEach(c => sea[c] = String(i + 1)); return; }
+        }
+        ok = false;
+      });
+      if (ok) return sea.join("");
+    }
+  },
+  // "m" a miss, "h" a hit, or "s" and the ship's length when it sinks it. cell is 1-100.
+  answer(board, shotAt, cell) {
+    const ch = board[cell - 1];
+    if (ch === ".") return "m";
+    for (let i = 1; i <= 100; i++) if (i !== cell && board[i - 1] === ch && !shotAt[i]) return "h";
+    return "s" + BS_FLEET[Number(ch) - 1];
+  },
+  hits: answers => answers.filter(a => a === "h" || (a && a[0] === "s")).length,
+};
+
+const GMS = {
+  get: id => db.games[id],
+  live: s => s.state !== "over",
+  myMove: (s, n) => GR.mover(n) === s.p,
+  myTurn: s => !!s && s.state === "play" && (s.game !== "bs" || (s.ready && s.oppReady)) && GMS.myMove(s, s.moves.length + 1),
+  needsMe: s => s.state === "asked" || GMS.myTurn(s) || (s.state === "setup" && !s.ready),
+  badge: () => Object.values(db.games).filter(GMS.needsMe).length,
+  list() {
+    const rank = s => GMS.needsMe(s) ? 1 : GMS.live(s) ? 2 : 3;
+    return Object.values(db.games).sort((a, b) => rank(a) - rank(b) || b.t - a.t);
+  },
+  abandoned: s => GMS.live(s) && (s.state === "play" || s.state === "setup") && now() - s.t >= GM_IDLE_MIN * 60,
+  status(s) {
+    const them = s.oppName, why = s.why ? ". " + s.why : "";
+    if (s.state === "invite") return `Waiting for ${them} to accept`;
+    if (s.state === "asked") return `${them} has challenged you`;
+    if (s.state === "setup") return s.ready ? `Waiting for ${them} to place their ships` : "Place your ships, then press Ready";
+    if (s.state === "play") return GMS.abandoned(s) ? `No move for ${GM_IDLE_MIN} minutes. You can close this game` : GMS.myTurn(s) ? "Your move" : `Waiting for ${them}`;
+    return s.result === "win" ? "You won" + why : s.result === "loss" ? "You lost" + why : s.result === "draw" ? "A draw" : "No result" + why;
+  },
+  // Each player's shots and the answers to them, in order.
+  shots: (s, player) => s.moves.map((cell, i) => ({ n: i + 1, cell, answer: s.answers[i + 1] })).filter(x => GR.mover(x.n) === player),
+  hitsOn: (s, player) => GR.hits(GMS.shots(s, player).map(x => x.answer)),
+  candidates: () => db.roster.filter(m => m.online && m.key !== MEK).sort((a, b) => a.key < b.key ? -1 : 1),
+  leaderboard(game) {
+    const rows = {};
+    const row = name => rows[key(name)] = rows[key(name)] || { key: key(name), name, wins: 0, losses: 0, draws: 0 };
+    live(db.gameresults).map(([, r]) => r).filter(r => !game || r.game === game).forEach(r => {
+      const w = row(r.winner), l = row(r.loser);
+      if (r.draw) { w.draws++; l.draws++; } else { w.wins++; l.losses++; }
+    });
+    return Object.values(rows).map(r => ({ ...r, played: r.wins + r.losses + r.draws, rate: r.wins / Math.max(1, r.wins + r.losses + r.draws) }))
+      .sort((a, b) => b.wins - a.wins || b.rate - a.rate || (a.key < b.key ? -1 : 1));
+  },
+  challenge(name, game) {
+    const m = db.roster.find(x => x.key === key(name));
+    if (!GM_LABEL[game]) return [null, "Pick a game: ttt (noughts and crosses), c4 (Connect four) or bs (Battleships)."];
+    if (!m) return [null, `There's nobody called ${esc(pretty(name))} in the guild.`];
+    if (m.key === MEK) return [null, "You can't challenge yourself."];
+    if (!m.online) return [null, `${esc(m.name)} isn't online.`];
+    if (Object.values(db.games).filter(GMS.live).length >= GM_MAX_LIVE) return [null, `You've got ${GM_MAX_LIVE} games going. Finish one first.`];
+    const s = { id: Date.now().toString(16), game, opp: m.key, oppName: m.name, p: 1, state: "invite", moves: [], answers: {}, created: now(), t: now() };
+    db.games[s.id] = s; save();
+    print(TAG + `Challenged ${esc(m.name)} to ${GM_LABEL[game]}. Waiting for them to accept.`);
+    // (Demo) they accept after a moment
+    setTimeout(() => { const g = db.games[s.id]; if (!g || g.state !== "invite") return;
+      gmBegin(g); print(TAG + `${esc(g.oppName)} accepted your challenge to ${GM_LABEL[g.game]}.`); save(); refresh(); gmSim(g.id); }, 1500);
+    return [s];
+  },
+  accept(id) { const s = db.games[id]; if (!s || s.state !== "asked") return false; gmBegin(s); save(); refresh(); gmSim(id); return true; },
+  decline(id) { const s = db.games[id]; if (!s || (s.state !== "asked" && s.state !== "invite")) return false; delete db.games[id]; save(); refresh(); return true; },
+  move(id, m) {
+    const s = db.games[id];
+    if (!GMS.myTurn(s)) return false;
+    if (s.game === "bs" ? GMS.shots(s, s.p).some(x => x.cell === m) : !GR.legal(s.game, s.moves, m)) return false;
+    s.moves.push(m); s.t = now();
+    if (s.game !== "bs") gmCheckEnd(s);
+    save(); refresh(); gmSim(id);
+    return true;
+  },
+  shuffle(id) { const s = db.games[id]; if (!s || s.state !== "setup" || s.ready) return; s.board = GR.randomBoard(); save(); refresh(); },
+  ready(id) { const s = db.games[id]; if (!s || s.state !== "setup" || s.ready) return; s.ready = true; s.t = now(); if (s.oppReady) s.state = "play"; save(); refresh(); gmSim(id); },
+  resign(id) { const s = db.games[id]; if (!s || (s.state !== "play" && s.state !== "setup")) return; s.resigned = "me"; gmFinish(s, "loss", "You resigned"); },
+  close(id) { const s = db.games[id]; if (!s || (GMS.live(s) && !GMS.abandoned(s))) return false; delete db.games[id]; save(); refresh(); return true; },
+};
+function gmBegin(s) {
+  if (s.game === "bs") { s.state = "setup"; s.board = s.board || GR.randomBoard(); s.oppBoard = GR.randomBoard(); } else s.state = "play";
+  s.t = now();
+}
+// The loser writes the result (for a draw, whoever's name sorts first). The other side is
+// simulated here, so the demo writes it whoever lost.
+function gmRecord(s) {
+  if (s.result === "void") return;
+  const me = ME, them = s.oppName;
+  const [winner, loser] = s.result === "win" ? [me, them] : [them, me];
+  db.gameresults[s.id] = { id: s.id, game: s.game, winner, loser, draw: s.result === "draw", at: now(), owner: key(loser), updated: now(), updatedBy: loser };
+}
+function gmFinish(s, result, why) {
+  if (!GMS.live(s)) return;
+  Object.assign(s, { state: "over", result, why, ended: now(), t: now() });
+  if (s.game === "bs") s.theirBoard = s.oppBoard; // both boards are shown at the end, so answers can be checked
+  gmRecord(s);
+  const l = GM_LABEL[s.game], them = esc(s.oppName);
+  const text = result === "win" ? `You beat ${them} at ${l}.` : result === "loss" ? `${them} beat you at ${l}.`
+    : result === "draw" ? `Your game of ${l} with ${them} is a draw.` : `Your game of ${l} with ${them} ended with no result.`;
+  print(TAG + text + (why ? ` ${esc(why)}.` : ""));
+  save(); refresh();
+}
+function gmCheckEnd(s) {
+  if (s.game === "bs") {
+    if (GMS.hitsOn(s, 3 - s.p) >= BS_CELLS) gmFinish(s, "loss");
+    else if (GMS.hitsOn(s, s.p) >= BS_CELLS) gmFinish(s, "win");
+    return;
+  }
+  const [w] = GR.result(s.game, s.moves);
+  if (w === 0) gmFinish(s, "draw"); else if (w) gmFinish(s, w === s.p ? "win" : "loss");
+}
+// (Demo) The simulated guildie's side: answer my shot, get ready, or take their turn.
+function gmSim(id) {
+  const s = db.games[id];
+  if (!s || !GMS.live(s) || gmSim.busy[id]) return;
+  const later = (ms, fn) => { gmSim.busy[id] = true; setTimeout(() => { delete gmSim.busy[id]; const g = db.games[id]; if (g && GMS.live(g)) { fn(g); save(); refresh(); gmSim(id); } }, ms); };
+  if (s.game === "bs") {
+    const last = s.moves.length;
+    if (last && GMS.myMove(s, last) && !s.answers[last]) {
+      return later(600, g => {
+        const shotAt = {}; GMS.shots(g, g.p).slice(0, -1).forEach(x => shotAt[x.cell] = true);
+        const a = g.answers[last] = GR.answer(g.oppBoard, shotAt, g.moves[last - 1]);
+        if (a[0] === "s") print(TAG + `You sank ${esc(g.oppName)}'s ${BS_NAMES[Number(a.slice(1))]}.`);
+        gmCheckEnd(g);
+      });
+    }
+    if (s.state === "setup" && !s.oppReady) return later(1200, g => { g.oppReady = true; if (g.ready) g.state = "play"; });
+  }
+  if (s.state !== "play" || GMS.myTurn(s) || (s.game === "bs" && !(s.ready && s.oppReady))) return;
+  later(900, g => {
+    if (g.state !== "play" || GMS.myTurn(g)) return;
+    if (g.game === "bs") {
+      const mine = GMS.shots(g, 3 - g.p), shot = new Set(mine.map(x => x.cell));
+      const near = mine.filter(x => x.answer === "h").flatMap(x => [x.cell - 10, x.cell + 10, x.cell % 10 !== 1 ? x.cell - 1 : 0, x.cell % 10 !== 0 ? x.cell + 1 : 0])
+        .filter(c => c >= 1 && c <= 100 && !shot.has(c));
+      const open = Array.from({ length: 100 }, (_, i) => i + 1).filter(c => !shot.has(c));
+      const cell = pick(near.length ? near : open), shotAt = {};
+      shot.forEach(c => shotAt[c] = true);
+      g.moves.push(cell); g.answers[g.moves.length] = GR.answer(g.board, shotAt, cell);
+    } else {
+      const options = (g.game === "ttt" ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6, 7]).filter(m => GR.legal(g.game, g.moves, m));
+      const win = options.find(m => GR.result(g.game, [...g.moves, m])[0] === 3 - g.p);
+      g.moves.push(win || pick(options));
+    }
+    g.t = now();
+    gmCheckEnd(g);
+  });
+}
+gmSim.busy = {};
+const GM_ALIASES = { ttt: "ttt", noughts: "ttt", xo: "ttt", tictactoe: "ttt", c4: "c4", connect: "c4", connect4: "c4", connectfour: "c4",
+  bs: "bs", battleships: "bs", battleship: "bs", ships: "bs" };
+// #games/demo/ttt (or c4, bs): a game part played, for previews and screenshots.
+function gmSample(game) {
+  game = GM_LABEL[game] ? game : "ttt";
+  const id = "demo-" + game;
+  const s = { id, game, opp: "collingwud ashford", oppName: "Collingwud Ashford", p: 1, state: "play", moves: [], answers: {}, created: now(), t: now() };
+  if (game === "ttt") s.moves = [5, 1, 9, 3];
+  if (game === "c4") s.moves = [4, 4, 3, 5, 5, 3, 2, 6];
+  if (game === "bs") {
+    Object.assign(s, { board: GR.randomBoard(), oppBoard: GR.randomBoard(), ready: true, oppReady: true });
+    const shotAt = { 1: {}, 2: {} };
+    for (let n = 1; n <= 28; n++) {
+      const p = GR.mover(n), sea = p === 1 ? s.oppBoard : s.board;
+      // a few shots go where the ships are, so there's something to see
+      const open = Array.from({ length: 100 }, (_, i) => i + 1).filter(c => !shotAt[p][c]);
+      const ships = open.filter(c => sea[c - 1] !== ".");
+      const cell = pick(n % 3 === 0 && ships.length ? ships : open);
+      s.moves.push(cell); s.answers[n] = GR.answer(sea, shotAt[p], cell); shotAt[p][cell] = true;
+    }
+  }
+  db.games[id] = s; save(); gmOpen(id);
+}
+
+// The tab
+const gmGamesList = pagedList($("gmGames"), { rows: 5, columns: [["Your games", 8, 150], ["Against", 166, 170], ["Where it's got to", 344, 306]],
+  onClick: s => gmOpen(s.id), onScroll: () => gamesView("lobby") });
+const gmBoardList = pagedList($("gmBoard"), { rows: 5,
+  columns: [["", 8, 24, true], ["Name", 36, 230], ["Wins", 280, 80], ["Losses", 370, 80], ["Draws", 460, 80], ["Played", 550, 100, true]],
+  onClick: () => {}, onScroll: () => gamesView("lobby") });
+const gm = { who: null, game: "ttt", filter: "all" };
+function gamesView(v) {
+  setView("games", v);
+  if (v === "game") { gmDraw(); return; }
+  const cands = GMS.candidates();
+  if (!cands.some(m => m.name === gm.who)) gm.who = cands[0] ? cands[0].name : null;
+  $("gmWho").textContent = gm.who ? `${gm.who}  (${cands.find(m => m.name === gm.who).level})` : "Nobody online with games yet";
+  $("gmGame").textContent = GM_LABEL[gm.game];
+  $("gmFilter").textContent = gm.filter === "all" ? "All games" : GM_LABEL[gm.filter];
+  const list = GMS.list();
+  gmGamesList.setItems(list, (c, s) => {
+    c[0].textContent = GM_LABEL[s.game]; c[1].textContent = s.oppName;
+    c[2].innerHTML = GMS.needsMe(s) ? `<span class="tech">${esc(GMS.status(s))}</span>` : esc(GMS.status(s));
+  });
+  gmGamesList.empty.textContent = "No games yet. Pick someone above and challenge them.";
+  const waiting = GMS.badge();
+  gmGamesList.footer.textContent = (waiting ? `${waiting} waiting for you` : "") + gmGamesList.pageText();
+  const rows = GMS.leaderboard(gm.filter === "all" ? null : gm.filter);
+  gmBoardList.setItems(rows, (c, r) => {
+    c[0].textContent = rows.indexOf(r) + 1;
+    c[1].innerHTML = r.key === MEK ? `<span class="tech">${esc(r.name)} (you)</span>` : esc(r.name);
+    c[2].textContent = r.wins; c[3].textContent = r.losses; c[4].textContent = r.draws; c[5].textContent = r.played;
+  });
+  gmBoardList.empty.textContent = "No results yet. Win a game to get on the board.";
+  gmBoardList.footer.textContent = "Results from the last year" + gmBoardList.pageText();
+}
+function gmOpen(id) {
+  if (!db.games[id]) { gamesView("lobby"); return; }
+  tabState.gmCurrent = id;
+  gamesView("game");
+}
+const gmColour = p => p === 1 ? "var(--tech)" : GM_GOLD;
+function gmDraw() {
+  const s = db.games[tabState.gmCurrent];
+  if (!s) { gamesView("lobby"); return; }
+  $("gmTitle").textContent = `${GM_LABEL[s.game]} with ${s.oppName}`;
+  if (s.game === "bs") $("gmWhoLine").textContent = s.p === 1 ? "You fire first." : `${s.oppName} fires first.`;
+  else {
+    const marks = s.game === "ttt" ? ["X", "O"] : ["blue", "gold"];
+    $("gmWhoLine").innerHTML = `You're <span style="color:${gmColour(s.p)}">${marks[s.p - 1]}</span>, ${esc(s.oppName)} is `
+      + `<span style="color:${gmColour(3 - s.p)}">${marks[2 - s.p]}</span>. ${s.p === 1 ? "You go first." : "They go first."}`;
+  }
+  $("gmStatus").innerHTML = GMS.needsMe(s) ? `<span class="tech">${esc(GMS.status(s))}</span>` : esc(GMS.status(s));
+  let html = "";
+  if (s.game === "ttt") {
+    const b = GR.tttBoard(s.moves), [, line] = GR.tttResult(s.moves);
+    for (let i = 1; i <= 9; i++) {
+      html += `<div class="gsq ttt${line && line.includes(i) ? " win" : ""}" data-m="${i}" style="left:${((i - 1) % 3) * 96}px;top:${Math.floor((i - 1) / 3) * 96}px;width:88px;height:88px;color:${gmColour(b[i])}">${b[i] === 1 ? "X" : b[i] === 2 ? "O" : ""}</div>`;
+    }
+  } else if (s.game === "c4") {
+    const b = GR.c4Board(s.moves), [, four] = GR.c4Result(s.moves);
+    const win = new Set((four || []).map(([c, r]) => c * 10 + r));
+    html += `<div class="c4box" style="left:0;top:0;width:${7 * 44 + 8}px;height:${6 * 44 + 8}px">`;
+    for (let c = 1; c <= 7; c++) for (let r = 0; r < 6; r++) {
+      const p = b[c][r];
+      html += `<div class="gsq c4 c4col${c}${win.has(c * 10 + r) ? " win" : ""}" data-m="${c}" style="left:${6 + (c - 1) * 44}px;bottom:${6 + r * 44}px;width:40px;height:40px">`
+        + `<div class="disc" style="background:${p ? gmColour(p) : "var(--dark)"}"></div></div>`;
+    }
+    html += "</div>";
+  } else {
+    const board = s.board || ".".repeat(100), theirs = {}, mine = {};
+    GMS.shots(s, 3 - s.p).forEach(x => theirs[x.cell] = x.answer || "?");
+    GMS.shots(s, s.p).forEach(x => mine[x.cell] = x.answer || "?");
+    const mark = (ship, shot) => shot === "h" ? `<i style="inset:2px;background:${GM_HIT}"></i>`
+      : shot && shot[0] === "s" ? `<i style="inset:1px;background:${GM_SUNK}"></i>`
+      : shot ? `<i style="inset:8px;background:var(--muted);opacity:${shot === "?" ? .4 : .9}"></i>`
+      : ship ? `<i style="inset:3px;background:var(--muted);opacity:.45"></i>` : "";
+    const grid = (x, head, cells, ships, fire) => `<div class="abs tech" style="left:${x}px;top:0;font-size:12px">${head}</div>`
+      + Array.from({ length: 100 }, (_, i) => `<div class="gsq bs${fire ? "" : " still"}"${fire ? ` data-m="${i + 1}"` : ""} style="left:${x + (i % 10) * 23}px;top:${20 + Math.floor(i / 10) * 23}px;width:21px;height:21px">${mark(ships && ships[i] !== ".", cells[i + 1])}</div>`).join("");
+    html += grid(0, "Your fleet", theirs, board, false);
+    html += grid(290, GMS.myTurn(s) ? "Their waters: click to fire" : "Their waters", mine, s.theirBoard, true);
+    html += `<div class="abs muted" style="left:0;top:262px;width:560px;font-size:11px">Grey: ships.  Small square: a miss.  <span style="color:${GM_HIT}">Red</span>: a hit.  <span style="color:${GM_SUNK}">Dark red</span>: the shot that sank a ship.</div>`;
+  }
+  $("gmArea").innerHTML = html;
+  $("gmArea").querySelectorAll("[data-m]").forEach(el => {
+    el.onclick = () => GMS.move(s.id, Number(el.dataset.m));
+    if (s.game === "c4") {
+      const col = $("gmArea").querySelectorAll(".c4col" + el.dataset.m);
+      el.onmouseenter = () => { if (GMS.myTurn(db.games[s.id])) col.forEach(x => x.classList.add("hov")); };
+      el.onmouseleave = () => col.forEach(x => x.classList.remove("hov"));
+    }
+  });
+  const liveNow = GMS.live(s), show = (id, on) => $(id).style.display = on ? "" : "none";
+  show("gmAccept", s.state === "asked"); show("gmDecline", s.state === "asked"); show("gmCancel", s.state === "invite");
+  show("gmShuffle", s.state === "setup" && !s.ready); show("gmReady", s.state === "setup" && !s.ready);
+  show("gmClose", !liveNow || GMS.abandoned(s)); show("gmResign", liveNow && !GMS.abandoned(s) && (s.state === "play" || s.state === "setup"));
+}
+$("gmWho").onclick = () => { const c = GMS.candidates(); if (c.length) openDropdown($("gmWho"), c.map(m => m.name), Object.fromEntries(c.map(m => [m.name, `${m.name}  (${m.level})`])), gm.who, v => { gm.who = v; gamesView("lobby"); }); };
+$("gmGame").onclick = () => openDropdown($("gmGame"), GM_GAMES, GM_LABEL, gm.game, v => { gm.game = v; gamesView("lobby"); });
+$("gmFilter").onclick = () => openDropdown($("gmFilter"), ["all", ...GM_GAMES], { all: "All games", ...GM_LABEL }, gm.filter, v => { gm.filter = v; gmBoardList.offset = 0; gamesView("lobby"); });
+$("gmChallenge").onclick = () => {
+  if (!gm.who) return;
+  const [s, err] = GMS.challenge(gm.who, gm.game);
+  $("gmError").innerHTML = s ? "" : err;
+  if (s) gmOpen(s.id);
+};
+$("gmBack").onclick = () => gamesView("lobby");
+$("gmAccept").onclick = () => GMS.accept(tabState.gmCurrent);
+$("gmDecline").onclick = $("gmCancel").onclick = () => { GMS.decline(tabState.gmCurrent); gamesView("lobby"); };
+$("gmShuffle").onclick = () => GMS.shuffle(tabState.gmCurrent);
+$("gmReady").onclick = () => GMS.ready(tabState.gmCurrent);
+$("gmResign").onclick = () => { const s = db.games[tabState.gmCurrent]; if (s) confirmPopup(`Resign your game of ${GM_LABEL[s.game]} with ${esc(s.oppName)}? It counts as a loss.`, () => GMS.resign(s.id)); };
+$("gmClose").onclick = () => { GMS.close(tabState.gmCurrent); gamesView("lobby"); };
+
 // ============ LOOT tab (mirrors UI/Tabs/Loot.lua) ============
+const nightList = pagedList($("nightList"), { rows: 15,
+  columns: [["Night", 8, 100, true], ["Raid", 112, 230], ["Items", 346, 50], ["Who got loot", 400, 252, true]],
+  onClick: n => lootNight(n.key), onScroll: () => lootView("list") });
+const lnList = pagedList($("lnList"), { rows: 14,
+  columns: [["Time", 8, 50, true], ["Item", 62, 236], ["Who got it", 302, 110], ["From", 416, 136, true], ["Note", 556, 96, true]],
+  onClick: r => lootDetail(r.id, "night"), onScroll: () => lootNight(tabState.lNight), onEnter: (row, r) => itemTip(r), onLeave: hideTip });
+function lootNight(k) {
+  const n = k && LOOT.night(k);
+  if (!n) { lootView("list"); return; }
+  tabState.lNight = k;
+  const title = LOOT.nightTitle(n), ev = n.event && EV.get(n.event), dd = new Date(n.night * 1000);
+  $("lnTitle").textContent = title;
+  $("lnMeta").textContent = [`${DL[dd.getDay()]} ${pad(dd.getDate())} ${ML[dd.getMonth()]} ${dd.getFullYear()}`, ev && ev.title !== title && ev.title !== n.instance && ev.title,
+    `${n.items.length} item(s)`, `${n.players.length} player(s)`].filter(Boolean).join("  ·  ");
+  lnList.setItems(n.items, (c, r) => { c[0].textContent = hm(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = r.source || placeText(r); c[4].textContent = r.note; });
+  lnList.footer.textContent = `${n.items.length} item(s)  ·  click one for its details` + lnList.pageText();
+  hideTip(); setView("loot", "night");
+}
 const lootList = pagedList($("lootList"), { rows: 15,
   columns: [["When", 8, 74, true], ["Item", 86, 214], ["Who got it", 304, 104], ["From", 412, 140, true], ["Note", 556, 96, true]],
-  onClick: r => lootDetail(r.id), onScroll: () => lootView("list"), onEnter: (row, r) => itemTip(r), onLeave: hideTip });
+  onClick: r => lootDetail(r.id, "list"), onScroll: () => lootView("list"), onEnter: (row, r) => itemTip(r), onLeave: hideTip });
 const pendingList = pagedList($("pendingList"), { rows: 14,
   columns: [["When", 8, 84, true], ["Item", 96, 214], ["Who got it", 314, 106], ["From", 424, 150, true], ["Wanted", 578, 72]],
   onClick: p => lootForm(null, p.pid), onScroll: () => lootView("pending"), onEnter: (row, p) => itemTip(p), onLeave: hideTip });
@@ -2492,7 +2928,9 @@ function lootView(v) {
     const list = LOOT.pending();
     pendingList.setItems(list, (c, p) => { c[0].textContent = `${DS[new Date(p.at * 1000).getDay()]} ${hm(p.at)}`; c[1].innerHTML = itemHtml(p); c[2].textContent = p.player; c[3].textContent = placeText(p);
       const n = WL.whoWants(p.item).length; c[4].innerHTML = n ? `<span class="tech">${n}</span>` : ""; });
-    pendingList.empty.textContent = db.settings.lootCapture ? `Nothing waiting. ${QUALITY_LABEL[db.settings.lootQuality]} drops show up here while you're in a group.` : "Collecting drops is turned off in Settings.";
+    pendingList.empty.textContent = !db.settings.lootCapture ? "Recording drops is turned off in Settings."
+      : db.settings.lootAuto ? "Nothing waiting. Drops are recorded straight away. Untick that in Settings to check each one here first."
+      : `Nothing waiting. ${QUALITY_LABEL[db.settings.lootQuality]} drops show up here while you're in a group.`;
     pendingList.footer.textContent = `${list.length} waiting` + pendingList.pageText();
     return;
   }
@@ -2500,14 +2938,24 @@ function lootView(v) {
   const officer = amOfficer(), s = $("lSearch").value, list = LOOT.list(s);
   $("lRecord").style.display = $("lPending").style.display = officer ? "" : "none";
   $("lPending").textContent = `Waiting (${LOOT.pendingCount()})`;
+  $("nightList").style.display = s ? "none" : ""; $("lootList").style.display = s ? "" : "none";
+  if (!s) {
+    const nights = LOOT.nights();
+    nightList.setItems(nights, (c, n) => { const dd = new Date(n.night * 1000); c[0].textContent = `${DS[dd.getDay()]} ${pad(dd.getDate())} ${MS[dd.getMonth()]}`;
+      c[1].textContent = LOOT.nightTitle(n); c[2].textContent = n.items.length; c[3].textContent = n.players.join(", "); });
+    nightList.empty.textContent = officer ? "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid." : "No loot recorded yet. Officers record who gets what.";
+    nightList.footer.textContent = `${nights.length} raid night(s), ${list.length} item(s)  ·  click one to see its loot` + nightList.pageText();
+    return;
+  }
   lootList.setItems(list, (c, r) => { c[0].textContent = fmtShort(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = placeText(r); c[4].textContent = r.note; });
-  lootList.empty.textContent = s ? "Nothing matches that search." : officer ? "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid." : "No loot recorded yet. Officers record who gets what.";
+  lootList.empty.textContent = "Nothing matches that search.";
   lootList.footer.textContent = `${list.length} item(s)` + lootList.pageText();
 }
-function lootDetail(id) {
+function lootDetail(id, from) {
   const r = LOOT.get(id);
   if (!r) { lootView("list"); return; }
   tabState.lCurrent = id;
+  if (from) tabState.lFrom = from;
   $("ldItem").innerHTML = itemHtml(r);
   const ev = r.event && EV.get(r.event);
   $("ldMeta").textContent = [`Went to ${r.player} on ${fmtDay(r.at)}`, placeText(r, true) && "from " + placeText(r, true), ev && ev.title, "recorded by " + (r.author || r.updatedBy)].filter(Boolean).join("  ·  ");
@@ -2553,10 +3001,12 @@ $("lRecord").onclick = () => lootForm();
 $("lPending").onclick = () => lootView("pending");
 $("lpBack").onclick = () => lootView("list");
 $("lpClear").onclick = () => confirmPopup("Dismiss every drop waiting to be recorded?", () => { db.pendingLoot = []; save(); refresh(); });
-$("ldBack").onclick = () => lootView("list");
+const lootBack = () => tabState.lFrom === "night" ? lootNight(tabState.lNight) : lootView("list");
+$("lnBack").onclick = () => lootView("list");
+$("ldBack").onclick = lootBack;
 $("ldEdit").onclick = () => lootForm(tabState.lCurrent);
 $("ldRemove").onclick = () => { const r = db.loot[tabState.lCurrent];
-  confirmPopup(`Remove ${esc(r.item)} (${esc(r.player)}) from the loot history for everyone?`, () => { r.deleted = true; touch(r); lootView("list"); }); };
+  confirmPopup(`Remove ${esc(r.item)} (${esc(r.player)}) from the loot history for everyone?`, () => { r.deleted = true; touch(r); lootBack(); }); };
 $("ldItem").onmouseenter = () => { const r = LOOT.get(tabState.lCurrent); if (r) itemTip(r); };
 $("ldItem").onmouseleave = hideTip;
 $("lfEvent").onclick = () => openDropdown($("lfEvent"), lf.events.map(([id]) => id), Object.fromEntries(lf.events), lf.event, v => { lf.event = v; lfShow(); });
@@ -3312,24 +3762,25 @@ function renderSettings() {
     <button class="dd" id="sTheme" style="left:430px;top:24px;width:210px">Theme: ${THEME_LABEL[appliedTheme]}</button>
     <div class="tog${db.settings.minimap ? " on" : ""}" data-k="minimap" style="left:430px;top:56px"><div class="box"><i></i></div>Show the minimap button</div>
     <div class="abs tech" style="left:430px;top:100px;font-size:13px">Sounds</div>` +
-    SOUND_KINDS.map(([, setting, label, def], i) => { const top = 124 + i * 44, v = SOUND_LABEL[db.settings[setting]] ? db.settings[setting] : def;
+    SOUND_KINDS.map(([, setting, label, def], i) => { const top = 124 + i * 40, v = SOUND_LABEL[db.settings[setting]] ? db.settings[setting] : def;
       return `<div class="abs muted" style="left:430px;top:${top}px;font-size:11px">${label}</div>
         <button class="dd sSound" data-s="${setting}" style="left:430px;top:${top + 14}px;width:160px">${SOUND_LABEL[v]}</button>
         <button class="btn sPlay" data-s="${setting}" style="left:594px;top:${top + 14}px;width:46px">Play</button>`; }).join("") +
-    `<div class="abs tech" style="left:430px;top:258px;font-size:13px">Quiet hours</div>
-    <div class="tog${db.settings.quietHours ? " on" : ""}" data-k="quietHours" style="left:430px;top:282px"><div class="box"><i></i></div>Every day between</div>
-    <button class="dd" id="sQFrom" style="left:454px;top:308px;width:86px">${pad(db.settings.quietFrom)}:00</button>
-    <div class="abs muted" style="left:546px;top:313px;font-size:11px">and</div>
-    <button class="dd" id="sQTo" style="left:572px;top:308px;width:86px">${pad(db.settings.quietTo)}:00</button>
-    <div class="tog${db.settings.quietCombat ? " on" : ""}" data-k="quietCombat" style="left:430px;top:336px"><div class="box"><i></i></div>In combat</div>
-    <div class="tog${db.settings.quietInstance ? " on" : ""}" data-k="quietInstance" style="left:430px;top:362px"><div class="box"><i></i></div>In dungeons and raids</div>
-    <div class="abs muted" style="left:430px;top:390px;font-size:11px">Chat messages still show.</div>`;
+    `<div class="abs tech" style="left:430px;top:288px;font-size:13px">Quiet hours</div>
+    <div class="tog${db.settings.quietHours ? " on" : ""}" data-k="quietHours" style="left:430px;top:312px"><div class="box"><i></i></div>Every day between</div>
+    <button class="dd" id="sQFrom" style="left:454px;top:338px;width:86px">${pad(db.settings.quietFrom)}:00</button>
+    <div class="abs muted" style="left:546px;top:343px;font-size:11px">and</div>
+    <button class="dd" id="sQTo" style="left:572px;top:338px;width:86px">${pad(db.settings.quietTo)}:00</button>
+    <div class="tog${db.settings.quietCombat ? " on" : ""}" data-k="quietCombat" style="left:430px;top:366px"><div class="box"><i></i></div>In combat</div>
+    <div class="tog${db.settings.quietInstance ? " on" : ""}" data-k="quietInstance" style="left:430px;top:392px"><div class="box"><i></i></div>In dungeons and raids</div>
+    <div class="abs muted" style="left:430px;top:420px;font-size:11px">Chat messages still show.</div>`;
   section("Blacklist warnings"); toggles(BL_SETTINGS); y += 10;
   if (amOfficer()) {
-    section("Loot (officers)"); toggles([["lootCapture", "Collect good drops while I'm in a group, so I can record them"]]);
-    html += `<button class="dd" id="sQuality" style="left:24px;top:${y}px;width:200px">Collect: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 36;
+    section("Loot (officers)"); toggles([["lootCapture", "Record good drops while I'm in a group"]]);
+    html += `<button class="dd" id="sQuality" style="left:24px;top:${y}px;width:200px">Record: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 32;
+    html += `<div class="tog${db.settings.lootAuto ? " on" : ""}" data-k="lootAuto" style="left:24px;top:${y}px"><div class="box"><i></i></div>Straight away (untick to check each one in Waiting first)</div>`; y += 32;
   }
-  y = Math.max(y, 408); // below the quiet hours block too
+  y = Math.max(y, 438); // below the quiet hours block too
   html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.15.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
@@ -3564,6 +4015,13 @@ $("simJoin").onclick = () => {
     setTimeout(() => { group.push(m.name); inGroup = true; chat(`${esc(m.name)} joins the party.`, "c-system"); }, 1500);
   });
 };
+$("simChallenge").onclick = () => {
+  const m = pick(GMS.candidates()), game = pick(GM_GAMES), id = Date.now().toString(16);
+  db.games[id] = { id, game, opp: m.key, oppName: m.name, p: 2, state: "asked", moves: [], answers: {}, created: now(), t: now() };
+  save(); refresh();
+  print(TAG + `<span class="c-tech">${esc(m.name)}</span> challenges you to ${GM_LABEL[game]}. Type <span class="c-tech">/tln games</span> to play.`); beep("game");
+  confirmPopup(`${esc(m.name)} challenges you to ${GM_LABEL[game]}. Play?`, () => { if (GMS.accept(id)) showTab("games", "game", id); });
+};
 const SIM_DROPS = [["Lucifron", "Choker of Enlightenment"], ["Magmadar", "Earthshaker"], ["Garr", "Brutality Blade"],
   ["Baron Geddon", "Talisman of Ephemeral Power"], ["Ragnaros", "Onslaught Girdle"], ["Golemagg the Incinerator", "Robe of Volatile Power"],
   ["Ragnaros", "Eye of Sulfuras"]];
@@ -3577,9 +4035,16 @@ function simRaid() {
 // A drop in the demo's Molten Core raid. source: the boss, or the mob (only named if you looted it yourself).
 function simDrop(source, item, who) {
   chat(who === ME ? `You receive loot: ${itemHtml({ item, q: itemQ(item) })}.` : `${esc(who)} receives loot: ${itemHtml({ item, q: itemQ(item) })}.`, "c-loot");
-  if (!amOfficer()) { print("(Demo) Drops are only collected for officers. Switch to officer to see them in Loot."); return; }
-  if (!db.settings.lootCapture) { print("(Demo) Collecting drops is turned off in Settings."); return; }
-  if (itemQ(item) >= db.settings.lootQuality) lootAddPending(item, who, source, "Molten Core", "Normal");
+  if (!amOfficer()) { print("(Demo) Officers' copies of the addon record drops. Switch to officer to see it happen."); return; }
+  if (!db.settings.lootCapture) { print("(Demo) Recording drops is turned off in Settings."); return; }
+  if (itemQ(item) < db.settings.lootQuality) return;
+  if (!db.settings.lootAuto) { lootAddPending(item, who, source, "Molten Core", "Normal"); return; }
+  // Recorded straight away (mirrors Loot.AutoRecord): after a short wait, in case another officer got there first
+  const cur = EV.list().find(e => EV.isNow(e)), at = now();
+  setTimeout(() => {
+    const [r] = LOOT.save(null, { item, player: who, source, instance: "Molten Core", difficulty: "Normal", event: cur ? cur.id : "", at });
+    if (r) { print(TAG + `${esc(who)} got ${itemHtml(r)}. It's recorded in <span class="c-tech">Loot</span>.`); refresh(); }
+  }, 1000 + Math.random() * 2000);
 }
 $("simBoss").onclick = () => {
   simRaid();
@@ -3752,6 +4217,11 @@ $("chatInput").addEventListener("keydown", ev => {
     if (!arg) { const r = GF.mine(); print(TAG + (r ? `Your post: ${esc(r.activity)}, ${GF.timeLeft(r)}. Type /tln lfg off to close it.` : "Usage: /tln lfg Deadmines, need a healer")); }
     else if (arg.toLowerCase() === "off") print(TAG + (GF.mine() && GF.close() ? "Your group post is closed." : "You don't have a group posted."));
     else { const [r, err] = GF.post({ activity: arg, kind: "other", minutes: 60 }); print(TAG + (r ? `Posted: ${esc(r.activity)}. Guildies can ask to join for the next hour.` : err)); }
+  } else if (cmd === "games" || cmd === "game") showTab("games");
+  else if (cmd === "challenge") {
+    const cm = arg.match(/^(.*\S)\s+(\S+)$/), game = cm && GM_ALIASES[cm[2].toLowerCase()];
+    if (!game) print(TAG + "Usage: /tln challenge &lt;name&gt; &lt;ttt|c4|bs&gt;, for example /tln challenge Collingwud Ashford c4");
+    else { const [r, err] = GMS.challenge(cm[1], game); if (!r) print(TAG + err); else showTab("games", "game", r.id); }
   } else if (cmd === "loot") {
     if (!arg) showTab("loot");
     else {
@@ -3823,6 +4293,7 @@ $("chatInput").addEventListener("keydown", ev => {
      ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look a player or guild up on the blacklist"],
      ["/tln list", "list every player and guild currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
+     ["/tln games", "play noughts and crosses, Connect four or Battleships with a guildie"], ["/tln challenge &lt;name&gt; &lt;ttt|c4|bs&gt;", "challenge a guildie to a game"],
      ["/tln loot [name]", "open the loot history, or list what someone has had recently"],
      ["/tln bank [item]", "show the guild bank, or search it for an item"], ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"], ["/tln polls", "open guild polls"], ["/tln attune [quests]", "your raid attunements, or the ids of the quests in your log"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
   }
@@ -3863,6 +4334,7 @@ addEventListener("resize", fit);
 
 // ============ Start ============
 fit(); buildRail(); placeWindow(); fillSimPlayers(); setRole(db.role, true);
+Object.keys(db.games).forEach(gmSim); // the simulated players carry on where they left off
 if (inGuild()) print(TAG + 'Loaded. Type <span class="c-tech">/tln</span> to open the guild window.');
 const unreadAtLogin = AN.unreadCount();
 if (inGuild() && unreadAtLogin && db.settings.loginAnnouncements) print(TAG + `${unreadAtLogin} unread announcement(s). Type <span class="c-tech">/tln</span> to read them.`);

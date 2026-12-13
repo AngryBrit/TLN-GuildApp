@@ -34,7 +34,9 @@ Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
 | `data[collection][id]` | The shared records, one table per collection. |
 | `settings` | This player's settings, filled from `TLN.DEFAULTS` for anything missing. |
 | `sync` | When this player last finished a catch-up, per scope (guild and officer). |
-| `pendingLoot` | Drops waiting for an officer to record. Never shared. |
+| `pendingLoot` | Drops waiting for an officer to record, when they record by hand. Never shared. |
+| `autoLoot` | Drops this officer recorded automatically in the last day, so a repeated message isn't recorded twice. Never shared. |
+| `games[character]` | That character's games in progress, and finished ones for a day. Shared only with the opponent, a move at a time. |
 | `seen`, `reminded`, `pos` | Read announcements, reminders already shown, and the window position. |
 | `audit`, `auditSince`, `auditSeq` | The officer log. Never shared, only kept while the character is an officer. |
 
@@ -93,6 +95,7 @@ Each module registers its collections with `Store.Register`:
 | `requests` | `cr` | Guild | See below | 14 days once done, otherwise 45 |
 | `recruits` | `rr` | Officer | Officers | 365 days once accepted or declined |
 | `votes` | `rv` | Officer | Each officer, only their own vote (`recruit:officer`) | 365 days |
+| `gameresults` | `gm` | Guild | The player who lost (for a draw, the one whose name sorts first) | 365 days |
 | `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
 
 The write rules are `"officer"`, `"owner"`, `"member"`, or a function for anything finer:
@@ -156,13 +159,39 @@ messages and lets a record be cut into chunks anywhere.
 | `S<name>` / `T<name>` | Guild / Officer | "I'm answering this person", so everyone else stands down. |
 | `D<id>:<i>:<n>:<chunk>` | Any | Chunk `i` of `n` of one record (220 characters each, 60 chunks at most). |
 | `J<role>` | Whisper | Group finder: "please invite me to your group". |
+| `G<sub><game id>[:fields]` | Whisper | Games, between the two players. See below. |
 
 Modules can add their own one-letter kinds with `Sync.Handle`, and send them with `Sync.Whisper`.
 
 **The `Q` request has to fit in one message.** The game limits an addon message to 255 bytes, and
-`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 15 guild
-collections it's about 210 bytes, so there's room for three more. `test_store.lua` checks it with
+`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 16 guild
+collections it's about 224 bytes, so there's room for two more. `test_store.lua` checks it with
 every collection at its longest. Past that, the request would need splitting.
+
+**Games** are whispered between the two players with the `G` kind. Each message is `G`, a sub-kind,
+the game's id, and any fields after colons:
+
+| Sub-kind | Fields | Meaning |
+|----------|--------|---------|
+| `i` | game: `ttt`, `c4` or `bs` | Invite |
+| `a` | | Accept |
+| `d` | | Decline, take back a challenge, or close a quiet game. Also the answer to `p` for a game this player doesn't have |
+| `m` | move number, move | A move: a cell 1-9, a column 1-7, or a Battleships shot at a cell 1-100 |
+| `y` | | Battleships: "my ships are placed" |
+| `r` | move number, answer | Battleships: the answer to a shot, `h` hit, `m` miss or `s` and the ship's length for sunk |
+| `v` | board | Battleships: my board as 100 characters (`.` or the ship's number), sent when the game ends |
+| `q` | | Resign |
+| `p` | moves I have, my first unanswered shot | "Send me anything I've missed." Sent after a `/reload`, on opening a game, and when a move arrives out of order |
+
+A receiver takes a message only from its opponent in that game, and a move only if it's the next one,
+it's that player's turn and it's legal. Every message can be sent twice safely, so `p` repairs a lost
+whisper. Games are saved in `TLN_DB.games`, per character, and finished ones are cleared after a day.
+
+Results go in the `gameresults` collection, written by the loser, so the `"owner"` write rule and
+`sanitize` (the owner must be the loser, or for a draw the player whose key sorts first) stop anyone
+recording a win for themselves. In Battleships each player's copy answers the shots at its own fleet.
+When the game ends both copies send `v`, and the loser writes the result only once the winner's board
+matches every answer it gave.
 
 **Live changes** go to the guild channel (or the officer channel for officer-only collections). A
 record arriving there must come from the same player as its `updatedBy`, on the collection's own
@@ -178,6 +207,13 @@ relays, so the receiver checks the write rule against the claimed author instead
 
 **Sending is paced.** Two queues, live changes first and catch-up after, are sent a message at a
 time. If the game reports throttling, the queue waits and tries again.
+
+**Whispers to someone who's logged off are dropped.** Each one would make the game print "No player
+named 'X' is currently playing.", and a catch-up reply can be hundreds of messages. Before sending a
+whisper, the queue skips it if the roster shows that person offline and they haven't sent us
+anything in the last minute (the roster can lag behind someone logging in). If the game prints that
+line for someone we whispered in the last 30 seconds, everything still waiting for them is dropped,
+the line is hidden, and they aren't whispered again for five minutes, or until they send something.
 
 Only guild members' messages are processed at all. Officer-scope requests are answered only by
 officers, only to officers, and only on the officer channel.
@@ -199,7 +235,12 @@ capture might not fire in combat, but nothing errors.
 ## Features worth knowing about
 
 - **Loot capture** builds patterns from the game's own `LOOT_ITEM` strings, so it reads "X receives
-  loot" in any language. Captures go into `pendingLoot` on the officer's computer only. Each loot
+  loot" in any language. Each officer in the group records a drop straight away (the `lootAuto`
+  setting), or puts it in `pendingLoot` on their own computer to check first. An automatic record's id
+  is `auto-<item id>-<player>-<night>-<n>`: the night is the raid night's date (before 6am counts as
+  the day before) and `n` counts copies of that item to that player that night. Every officer in the
+  raid works out the same id, waits 1 to 5 seconds at random, and writes it only if no record with
+  that id has arrived (or been removed) by then, so two officers make one record between them. Each loot
   record has `source` (boss or mob), plus the optional `instance` and `difficulty` fields, which come
   from `GetInstanceInfo` in a dungeon, raid or scenario. Older versions ignore those two fields. The
   `source` is chosen in this order:

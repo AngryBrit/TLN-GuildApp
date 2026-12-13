@@ -169,7 +169,9 @@ local guildCols = 0
 for name, def in pairs(Store.defs) do
   if def.channel == "GUILD" then
     guildCols = guildCols + 1
-    Store.All(name).sizecheck = { id = "sizecheck", updated = 9999999999 }
+    -- Ten digits, like every server time until 2286. (A bigger number would print as "….0" in the
+    -- test's Lua, which the game doesn't do, and overstate the size.)
+    Store.All(name).sizecheck = { id = "sizecheck", updated = 2147483647 }
   end
 end
 RunTimers()
@@ -181,3 +183,49 @@ for _, m in ipairs(SENT) do if m.msg:sub(1, 1) == "Q" then q = m.msg end end
 check(q and #q <= 255, "the catch-up request fits in one message (" .. (q and #q or 0) .. " bytes, "
   .. guildCols .. " collections)")
 for name in pairs(Store.defs) do Store.All(name).sizecheck = nil end
+
+-- Whispers to someone who's logged off: dropped, and the game's "isn't playing" line hidden
+local Sync = ns.Sync
+SetNow(NOW + 600) -- long enough that nobody has been heard from lately
+RunTimers()
+ClearSent()
+local function SentTo(name)
+  local n = 0
+  for _, m in ipairs(SENT) do if m.channel == "WHISPER" and ns.TLN.Key(m.target) == ns.TLN.Key(name) then n = n + 1 end end
+  return n
+end
+local NOT_FOUND = "No player named 'Memberlass Hart' is currently playing."
+
+Sync.Whisper("Jtank", "Altylass Hart")
+RunTimers()
+check(SentTo("Altylass Hart") == 0, "a whisper to someone the roster shows offline isn't sent")
+ns.Sync.OnAddonMessage("TLN", "V1.0.0", "GUILD", "Altylass Hart-")
+RunTimers()
+ClearSent()
+Sync.Whisper("Jtank", "Altylass Hart")
+RunTimers()
+check(SentTo("Altylass Hart") == 1, "someone we've just heard from gets it, though the roster hasn't caught up")
+
+check(Sync.OnNotFound(NOT_FOUND) == false, "the line shows when we haven't whispered them")
+Sync.Whisper("Jtank", "Memberlass Hart")
+RunTimers()
+check(SentTo("Memberlass Hart") == 1, "a whisper to someone online is sent")
+ClearSent()
+for i = 1, 5 do Sync.Whisper("Ga" .. i, "Memberlass Hart") end -- say, the rest of a catch-up reply
+FireEvent("CHAT_MSG_SYSTEM", NOT_FOUND)
+check(Sync.OnNotFound(NOT_FOUND) == true, "the game's line is hidden when our whisper caused it")
+RunTimers()
+check(SentTo("Memberlass Hart") == 0, "once they've logged off, nothing else waiting for them is sent")
+Sync.Whisper("Jtank", "Memberlass Hart")
+RunTimers()
+check(SentTo("Memberlass Hart") == 0, "and later whispers to them are skipped for a while")
+ns.Sync.OnAddonMessage("TLN", "V1.0.0", "GUILD", "Memberlass Hart-")
+RunTimers()
+ClearSent()
+Sync.Whisper("Jtank", "Memberlass Hart")
+RunTimers()
+check(SentTo("Memberlass Hart") == 1, "until they're back")
+SECRETS["secret line"] = true
+check(Sync.OnNotFound("secret line") == false and Sync.OnNotFound("Someone has gone offline.") == false,
+  "secret and other system lines are left alone")
+SECRETS["secret line"] = nil

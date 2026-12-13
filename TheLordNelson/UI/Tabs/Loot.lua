@@ -1,5 +1,6 @@
 -- The Lord Nelson – guild addon
--- Loot tab: the guild's loot history, plus (for officers) recording loot and pending drops.
+-- Loot tab: the guild's loot history grouped into raid nights, plus (for officers) recording loot and
+-- pending drops. Searching lists matching items from every night.
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -43,11 +44,19 @@ local function BuildList(v)
   local wish = W.Button(v, "My wishlist", 100, function() Tab:Show("wishlist") end)
   wish:SetPoint("LEFT", Tab.export, "RIGHT", 8, 0)
 
+  -- Raid nights, shown when not searching
+  Tab.nights = W.PagedList(v, {
+    top = -38, rows = 15,
+    columns = { { "Night", 8, 100, true }, { "Raid", 112, 230 }, { "Items", 346, 50 }, { "Who got loot", 400, 252, true } },
+    onClick = function(n) Tab:ShowNight(n.key) end,
+    onScroll = function() Tab:RefreshList() end,
+  })
+  -- Matching items, shown while searching
   Tab.list = W.PagedList(v, {
     top = -38, rows = 15,
     columns = { { "When", 8, 74, true }, { "Item", 86, 214 }, { "Who got it", 304, 104 }, { "From", 412, 140, true },
       { "Note", 556, 96, true } },
-    onClick = function(r) Tab:ShowDetail(r.id) end,
+    onClick = function(r) Tab:ShowDetail(r.id, "list") end,
     onScroll = function() Tab:RefreshList() end,
     onEnter = ShowItemTip, onLeave = W.HideTooltip,
   })
@@ -55,10 +64,28 @@ end
 
 function Tab:RefreshList()
   local officer = TLN.IAmOfficer()
-  local list = Loot.List(self.search:GetText())
+  local searching = self.search:GetText() ~= ""
   self.record:SetShown(officer)
   self.pendingBtn:SetShown(officer)
   self.pendingBtn:SetLabel("Waiting (" .. Loot.PendingCount() .. ")")
+  self.nights:SetShown(not searching)
+  self.list:SetShown(searching)
+  if not searching then
+    local nights, items = Loot.Nights(), 0
+    for _, n in ipairs(nights) do items = items + #n.items end
+    self.nights:SetItems(nights, function(c, n)
+      c[1]:SetText(date("%a %d %b", n.night))
+      c[2]:SetText(Loot.NightTitle(n))
+      c[3]:SetText(#n.items)
+      c[4]:SetText(table.concat(n.players, ", "))
+    end)
+    self.nights.empty:SetText(officer and "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid."
+      or "No loot recorded yet. Officers record who gets what.")
+    self.nights.footer:SetText(#nights .. " raid night(s), " .. items .. " item(s)  ·  click one to see its loot"
+      .. self.nights:PageText())
+    return
+  end
+  local list = Loot.List(self.search:GetText())
   self.list:SetItems(list, function(c, r)
     c[1]:SetText(date("%d %b", r.at))
     c[2]:SetText(Loot.ItemText(r))
@@ -66,11 +93,49 @@ function Tab:RefreshList()
     c[4]:SetText(Loot.PlaceText(r))
     c[5]:SetText(r.note)
   end)
-  local searching = self.search:GetText() ~= ""
-  self.list.empty:SetText(searching and "Nothing matches that search." or
-    (officer and "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid."
-      or "No loot recorded yet. Officers record who gets what."))
+  self.list.empty:SetText("Nothing matches that search.")
   self.list.footer:SetText(#list .. " item(s)" .. self.list:PageText())
+end
+
+---------------------------------------------------------------------------
+-- One raid night
+---------------------------------------------------------------------------
+
+local function BuildNight(v)
+  Tab.nightTitle = W.Label(v, 16, W.TECH)
+  Tab.nightTitle:SetPoint("TOPLEFT", 0, -2)
+  Tab.nightMeta = W.Cell(v, 11, W.MUTED, 560)
+  Tab.nightMeta:SetPoint("TOPLEFT", 0, -24)
+  local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
+  back:SetPoint("TOPRIGHT", 0, 0)
+  Tab.nightList = W.PagedList(v, {
+    top = -50, rows = 14,
+    columns = { { "Time", 8, 50, true }, { "Item", 62, 236 }, { "Who got it", 302, 110 }, { "From", 416, 136, true },
+      { "Note", 556, 96, true } },
+    onClick = function(r) Tab:ShowDetail(r.id, "night") end,
+    onScroll = function() Tab:ShowNight(Tab.night) end,
+    onEnter = ShowItemTip, onLeave = W.HideTooltip,
+  })
+end
+
+function Tab:ShowNight(key)
+  local n = key and Loot.Night(key)
+  if not n then self:Show("list") return end
+  self.night = key
+  self.nightTitle:SetText(Loot.NightTitle(n))
+  local meta = { date("%A %d %B %Y", n.night), #n.items .. " item(s)", #n.players .. " player(s)" }
+  local ev = EventTitle(n.event)
+  if ev and ev ~= n.instance and ev ~= self.nightTitle:GetText() then table.insert(meta, 2, ev) end
+  self.nightMeta:SetText(table.concat(meta, "  ·  "))
+  self.nightList:SetItems(n.items, function(c, r)
+    c[1]:SetText(date("%H:%M", r.at))
+    c[2]:SetText(Loot.ItemText(r))
+    c[3]:SetText(r.player)
+    c[4]:SetText(r.source ~= "" and r.source or Loot.PlaceText(r))
+    c[5]:SetText(r.note)
+  end)
+  self.nightList.footer:SetText(#n.items .. " item(s)  ·  click one for its details" .. self.nightList:PageText())
+  self:Show("night")
 end
 
 ---------------------------------------------------------------------------
@@ -101,7 +166,9 @@ local function BuildDetail(v)
   d.history:SetPoint("TOPLEFT", 0, -90)
   d.history:SetPoint("BOTTOMRIGHT", 0, 34)
 
-  local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
+  local back = W.Button(v, "Back", 70, function()
+    if Tab.from == "night" then Tab:ShowNight(Tab.night) else Tab:Show("list") end
+  end)
   back:SetPoint("BOTTOMLEFT", 0, 0)
   d.edit = W.Button(v, "Edit", 70, function() Tab:OpenForm(Tab.current) end)
   d.edit:SetPoint("LEFT", back, "RIGHT", 16, 0)
@@ -110,7 +177,7 @@ local function BuildDetail(v)
     if r then
       W.Confirm("Remove " .. r.item .. " (" .. r.player .. ") from the loot history for everyone?", function()
         Loot.Delete(r.id)
-        Tab:Show("list")
+        if Tab.from == "night" then Tab:ShowNight(Tab.night) else Tab:Show("list") end
       end)
     end
   end)
@@ -125,10 +192,12 @@ local function BuildDetail(v)
   d.wish:SetPoint("BOTTOMRIGHT", 0, 0)
 end
 
-function Tab:ShowDetail(id)
+-- from: "night" when opened from a raid night, so Back goes there; otherwise kept as it was.
+function Tab:ShowDetail(id, from)
   local r = id and Loot.Get(id)
   if not r then self:Show("list") return end
   self.current = id
+  if from then self.from = from end
   local d = self.d
   d.itemText:SetText(Loot.ItemText(r))
   local meta = { "Went to " .. r.player .. " on " .. date("%a %d %b %Y", r.at) }
@@ -254,9 +323,10 @@ function Tab:RefreshPending()
     c[5]:SetText(n > 0 and (TLN.TECH .. n .. "|r") or "")
   end)
   local q = Loot.QUALITY_LABEL[TLN_DB.settings.lootQuality] or "Epic and better"
-  self.pending.empty:SetText(TLN_DB.settings.lootCapture
-    and ("Nothing waiting. " .. q .. " drops show up here while you're in a group.")
-    or "Collecting drops is turned off in Settings.")
+  local s = TLN_DB.settings
+  self.pending.empty:SetText(not s.lootCapture and "Recording drops is turned off in Settings."
+    or s.lootAuto and "Nothing waiting. Drops are recorded straight away. Untick that in Settings to check each one here first."
+    or ("Nothing waiting. " .. q .. " drops show up here while you're in a group."))
   self.pending.footer:SetText(#list .. " waiting" .. self.pending:PageText())
 end
 
@@ -393,7 +463,8 @@ function Tab:Show(view)
 end
 
 function Tab:OnShow(view, id)
-  if view == "detail" and id then self:ShowDetail(id)
+  if view == "detail" and id then self:ShowDetail(id, "list")
+  elseif view == "night" and id then self:ShowNight(id)
   elseif view == "pending" and TLN.IAmOfficer() then self:Show("pending")
   elseif view == "form" then self:OpenForm(id)
   else self:Show(self.view == "form" and "list" or (self.view or "list")) end
@@ -403,6 +474,7 @@ function Tab:Refresh()
   if self.view == "list" then self:RefreshList()
   elseif self.view == "pending" then self:RefreshPending()
   elseif self.view == "wishlist" then self:RefreshWishlist()
+  elseif self.view == "night" then self:ShowNight(self.night)
   elseif self.view == "detail" then self:ShowDetail(self.current) end
 end
 
@@ -412,9 +484,10 @@ UI.RegisterTab("loot", {
   build = function(frame)
     Loot = TLN.Loot
     Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame), pending = W.View(frame),
-      wishlist = W.View(frame) }
+      wishlist = W.View(frame), night = W.View(frame) }
     BuildWishlist(Tab.views.wishlist)
     BuildList(Tab.views.list)
+    BuildNight(Tab.views.night)
     BuildDetail(Tab.views.detail)
     BuildPending(Tab.views.pending)
     BuildForm(Tab.views.form)

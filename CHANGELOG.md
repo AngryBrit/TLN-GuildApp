@@ -29,7 +29,31 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Games: challenge a guildie to noughts and crosses, Connect four or Battleships from the new Games
+  tab or with `/tln challenge <name> <ttt|c4|bs>`. Moves are whispered between your two copies of
+  the addon, and games carry on after a `/reload`. Both players need this version.
+- A guild leaderboard of wins, losses and draws from the last year, for each game or all of them.
+  Each result is written by the player who lost, so nobody can give themselves a win.
+- A sound setting for being challenged to a game.
+
+### Changed
+
+- The Loot tab groups loot into raid nights: each raid and evening is one row, with how many items
+  dropped and who got them. Click one to see its loot. Loot after midnight counts as the night
+  before. Searching still lists matching items from every night.
+- Officers' copies of the addon record good drops in their group straight away, instead of keeping
+  them in Waiting to be checked. Two officers in the same raid still make one record for each drop.
+  Untick **Straight away** under Loot in Settings to check each drop first, as before.
+- Games and Settings sit together at the foot of the tab list, with Sync now below them.
+
+### Fixed
+
+- Chat no longer fills with "No player named ... is currently playing." when a guildie logs off while
+  your addon is still sending them updates. Messages for someone who's gone are dropped, and the
+  game's line is hidden when the addon caused it.
+
 
 ## [2.15.0] - 2026-12-13
 ### Added

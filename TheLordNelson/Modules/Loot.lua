@@ -1,6 +1,7 @@
 -- The Lord Nelson – guild addon
 -- Loot: a history of who got what. Officers record it. While an officer is in a group, good drops
--- are collected into a pending list on their own client, ready to confirm or dismiss.
+-- are recorded straight away (lootAuto), or collected into a pending list on their own client, ready
+-- to confirm or dismiss.
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -132,6 +133,54 @@ function Loot.ForPlayer(name, days)
   local list = Store.List(COL, function(r) return r.at >= since and keys[TLN.Key(r.player)] end)
   table.sort(list, Newest)
   return list
+end
+
+-- Raid nights: loot grouped by instance and evening, newest night first. Loot before 6 in the morning
+-- counts as the night before, so a raid that runs past midnight stays together. Each night is
+-- { key, instance, difficulty, event, night (its evening, for the date), items (newest first), players }.
+-- difficulty is "" when the night's loot doesn't agree; event is the first one any of its loot names.
+Loot.NIGHT_HOURS = 6
+
+function Loot.Nights()
+  local byKey, nights = {}, {}
+  for _, r in ipairs(Loot.List()) do
+    local evening = (r.at or 0) - Loot.NIGHT_HOURS * 3600
+    local instance = r.instance or ""
+    local key = strlower(instance) .. "|" .. date("%Y%m%d", evening)
+    local n = byKey[key]
+    if not n then
+      n = { key = key, instance = instance, difficulty = r.difficulty or "", event = "", night = evening, items = {},
+        players = {}, seen = {} }
+      byKey[key] = n
+      nights[#nights + 1] = n
+    end
+    n.items[#n.items + 1] = r
+    n.night = math.min(n.night, evening)
+    if (r.difficulty or "") ~= n.difficulty then n.difficulty = "" end
+    if n.event == "" and (r.event or "") ~= "" then n.event = r.event end
+    local pk = TLN.Key(r.player)
+    if pk and not n.seen[pk] then
+      n.seen[pk] = true
+      n.players[#n.players + 1] = r.player
+    end
+  end
+  for _, n in ipairs(nights) do n.seen = nil end
+  return nights
+end
+
+function Loot.Night(key)
+  for _, n in ipairs(Loot.Nights()) do
+    if n.key == key then return n end
+  end
+end
+
+-- A night's heading: "Molten Core (Heroic)", or its event's title, or "Other loot" when neither is known.
+function Loot.NightTitle(n)
+  if n.instance ~= "" then
+    return n.instance .. (n.difficulty ~= "" and (" (" .. n.difficulty .. ")") or "")
+  end
+  local e = n.event ~= "" and TLN.Events and TLN.Events.Get(n.event)
+  return e and e.title or "Other loot"
 end
 
 ---------------------------------------------------------------------------
@@ -287,6 +336,61 @@ function Loot.ConfirmPending(pid, fields)
 end
 
 ---------------------------------------------------------------------------
+-- Recording drops straight away (officers, lootAuto)
+---------------------------------------------------------------------------
+
+-- Drops this client has recorded lately: [base id] = { n, at }. A drop announced twice is kept once,
+-- and a second copy of the same item to the same person that night gets a record of its own.
+-- Saved so a /reload mid-raid keeps counting; forgotten after a day.
+local function AutoSeen()
+  TLN_DB.autoLoot = TLN_DB.autoLoot or {}
+  return TLN_DB.autoLoot
+end
+
+-- The id of a drop recorded automatically: the item, who got it, the raid night and which copy it is
+-- that night. Every officer in the raid works out the same id for the same drop, so their copies of
+-- the addon make one record between them, not one each.
+function Loot.AutoId(itemId, player, at, n)
+  local who = (TLN.Key(player) or "x"):gsub("[^%w]", "_"):sub(1, 40)
+  return string.format("auto-%d-%s-%s-%d", itemId or 0, who, date("%Y%m%d", at - Loot.NIGHT_HOURS * 3600), n or 1)
+end
+
+Loot.AUTO_WAIT = 5 -- at most this many seconds before writing, so another officer's record can arrive first
+
+-- Records a drop for the guild. Returns the record's id, or nil if it was a repeat. It's written after
+-- a short random wait, and only if nobody has written (or removed) that drop by then.
+function Loot.AutoRecord(link, player)
+  local parsed, itemId = Loot.ParseLink(link)
+  local who = TLN.Pretty(TLN.Clean(player, 48))
+  if not parsed or not TLN.Key(who) then return nil end
+  local now, seen = GetServerTime(), AutoSeen()
+  for k, s in pairs(seen) do
+    if type(s) ~= "table" or now - (s.at or 0) > DAY then seen[k] = nil end
+  end
+  local base = Loot.AutoId(itemId, who, now, 0)
+  local s = seen[base]
+  if s and now - s.at < 120 then return nil end -- the same drop announced again (rolls, master loot)
+  local n = (s and s.n or 0) + 1
+  seen[base] = { n = n, at = now }
+  local id = Loot.AutoId(itemId, who, now, n)
+  local current = TLN.Events and TLN.Events.Current()
+  local instance, difficulty = Loot.CurrentPlace()
+  local fields = { item = parsed, player = who, source = Loot.CurrentSource(itemId, who), instance = instance,
+    difficulty = difficulty, event = current and current.id or "", at = now, note = "" }
+  C_Timer.After(math.random(1, Loot.AUTO_WAIT), function()
+    if not TLN.Active() or Store.All(COL)[id] then return end
+    if Loot.Save(id, fields) then
+      TLN.Print(who .. " got " .. parsed .. ". It's recorded in " .. TLN.TECH .. "Loot|r.")
+    else
+      -- can't write yet (the roster hasn't loaded): keep it to record by hand
+      local p = Loot.AddPending(parsed, who)
+      if p then TLN.Print(who .. " got " .. parsed .. ". It's waiting in " .. TLN.TECH .. "Loot|r for you to record.") end
+    end
+  end)
+  return id
+end
+
+---------------------------------------------------------------------------
 -- Watching loot messages
 ---------------------------------------------------------------------------
 
@@ -336,6 +440,10 @@ function Loot.OnLootMessage(text, looterArg)
   if not who then return end
   if type(looterArg) == "string" and looterArg ~= "" and not TLN.IsSecret(looterArg) and who ~= TLN.Me() then
     who = looterArg
+  end
+  if s.lootAuto then
+    Loot.AutoRecord(link, who)
+    return
   end
   local p = Loot.AddPending(link, who)
   if p then

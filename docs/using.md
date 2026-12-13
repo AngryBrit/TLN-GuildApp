@@ -63,6 +63,16 @@ Click someone's post to **whisper** them or **ask to join**. Asking sends them a
 
 **Officers** can close anyone's post.
 
+## Games
+Play a guildie at **noughts and crosses**, **Connect four** or **Battleships**. Pick someone online and a game, and press **Challenge**. They get a popup and a sound (choose it in Settings), and the challenge waits in their Games tab if they're busy. Unanswered challenges lapse after 10 minutes. From chat: `/tln challenge Collingwud Ashford c4` (`ttt`, `c4` or `bs`).
+
+- **Who goes first:** whoever challenged. In noughts and crosses they're X; in Connect four they're blue and the other player is gold.
+- **Battleships:** your fleet (5, 4, 3, 3 and 2 squares) is placed at random. Press **Shuffle ships** until you like it, then **Ready**. Take turns firing at their waters. Each player's copy answers the shots at its own fleet, and when the game ends both fleets are shown so each copy can check the answers it got. If they don't match, the game isn't counted.
+- **Leaving:** a game carries on after a `/reload` or logging out, as long as you both come back. **Resign** counts as a loss. If nobody's moved for 30 minutes, either of you can **close** it with no result.
+- **Leaderboard:** wins, losses and draws from the last year, for one game or all of them. Each result is written by the player who lost (for a draw, by one of the two), so nobody can give themselves a win.
+
+You both need version 2.16.0 or later, and the list only offers guildies who are online with it. Moves are whispered between your two copies of the addon, and the game sometimes hides who sent a message in dungeons and raids, so play in the open world or a city.
+
 ## Roster
 
 ![The Roster tab](images/roster.png)
@@ -102,16 +112,17 @@ Who in the guild can make what. Recipes are shared when a member opens one of th
 Quick version from chat: `/tln craft flask` lists recipes matching "flask" and who knows them.
 
 ## Loot
-A history of who got what, newest first. Search by item, name, boss or instance, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included. **Export** copies the history (or what matches your search) as text.
+A history of who got what, grouped into raid nights, newest first. Each row is one raid on one evening, such as "Molten Core (Normal)" on Tue 01 Dec, with how many items dropped and who got them. Loot after midnight counts as the night before, and loot with no instance is listed as "Other loot". Click a night to see its loot, with the time each item dropped. Search by item, name, boss or instance to list matching items from every night, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included. **Export** copies the history (or what matches your search) as text.
 
 **My wishlist** holds up to 40 items you're hoping for. Shift-click an item into the box and select **Add**, or use **Add to my wishlist** on a loot record. Click an item on your list to take it off. When you're given an item on your list, it comes off by itself. Wishlists are shared with the guild, and are cleared out if they haven't changed in six months.
 
 **Officers** record loot:
 - **Record loot**: shift-click the item into the Item box (from your bags, the loot window or chat), or type its name. Add who got it, the boss or mob, the instance and difficulty, the event and a note.
-- **Waiting**: while you're in a group, epic and better drops are collected on your own computer. Click one to check it and record it, or dismiss it. Nobody else sees this list. Change the quality, or turn it off, in Settings. The **Wanted** column shows how many guildies have the item on their wishlist.
+- **Recorded straight away**: while you're in a group, epic and better drops are recorded for the guild as they drop, and chat tells you each one. If several officers are in the raid, each drop is still recorded once. Edit or remove a record if it's wrong. Change the quality, or turn it off, in Settings.
+- **Waiting**: untick **Straight away** in Settings to check drops first. They're collected on your own computer instead: click one to check it and record it, or dismiss it. Nobody else sees this list. The **Wanted** column shows how many guildies have the item on their wishlist.
 - When recording an item, **Wanted by** lists who has it on their wishlist, best attendance first, with how many items each has had in the last 30 days.
 
-What gets filled in for a collected drop:
+What gets filled in for a drop recorded this way:
 - **Instance and difficulty**: always, when you're in a dungeon, raid or scenario (for example "Molten Core", "Heroic").
 - **Boss**: when a boss died in the last 5 minutes. Starting the next pull, or leaving the instance, clears it.
 - **Trash mob**: only for items you loot yourself from a corpse you have targeted. The game's loot messages don't say where an item came from, so trash that someone else loots is recorded with just the instance. Fill in the mob by hand if you know it.
@@ -179,6 +190,8 @@ Under **Appearance**:
 | `/tln events` | List upcoming events and your replies |
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
+| `/tln games` | Open the Games tab |
+| `/tln challenge <name> <ttt\|c4\|bs>` | Challenge a guildie to noughts and crosses, Connect four or Battleships |
 | `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
 | `/tln craft <recipe>` | Find guildies who can make something |
 | `/tln polls` | Open the guild's polls |

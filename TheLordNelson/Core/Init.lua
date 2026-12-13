@@ -23,11 +23,12 @@ TLN.DEFAULTS = {
   rosterSort = "seen", rosterSortDesc = false, -- the roster's sort column (see SORTS in UI/Tabs/Roster.lua)
   theme = "nelson", minimap = true, -- "nelson" (the guild's colours), "game" (the game's own look) or "ellesmere" (EllesmereUI's)
   -- which sound each kind of alert plays (keys of TLN.SOUNDS); "sound" above turns them all off
-  soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck",
+  soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck", soundGame = "invite",
   -- quiet hours: no sounds or screen alerts between these hours (local time), in combat or instances
   quietHours = false, quietFrom = 23, quietTo = 8, quietCombat = false, quietInstance = false,
   -- loot (officers)
   lootCapture = true, lootQuality = 4, -- 3 rare, 4 epic, 5 legendary
+  lootAuto = true, -- record them straight away; false keeps them in Waiting to check first
   officerRank = 1, -- guild rank index 0 = Guild Master; ranks <= this count as officers
 }
 
@@ -54,6 +55,7 @@ TLN.SOUND_KINDS = {
   { key = "warning",  setting = "soundWarning",  label = "Blacklist warnings" },
   { key = "reminder", setting = "soundReminder", label = "Event reminders and finished crafts" },
   { key = "group",    setting = "soundGroup",    label = "Someone asks to join your group" },
+  { key = "game",     setting = "soundGame",     label = "Someone challenges you to a game" },
 }
 
 local function SoundId(key)
@@ -101,7 +103,7 @@ function TLN.Quiet()
   return false
 end
 
--- Plays the chosen sound for a kind of alert ("warning", "reminder" or "group"), if sounds are on
+-- Plays the chosen sound for a kind of alert ("warning", "reminder", "group" or "game"), if sounds are on
 -- and it isn't quiet time.
 function TLN.PlayAlertSound(kind)
   local s = TLN_DB and TLN_DB.settings
@@ -391,6 +393,7 @@ TLN.On("ADDON_LOADED", function(name)
   TLN_DB.settings = TLN_DB.settings or {}
   TLN_DB.seen = TLN_DB.seen or {}
   TLN_DB.sync = TLN_DB.sync or { lastSync = 0 }
+  TLN_DB.games = TLN_DB.games or {} -- [my key] = { [game id] = game } (Modules/Games.lua)
   for k, v in pairs(TLN.DEFAULTS) do
     if TLN_DB.settings[k] == nil then TLN_DB.settings[k] = v end
   end

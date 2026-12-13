@@ -47,9 +47,10 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
 | Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
+| Games | Challenge a guildie to noughts and crosses, Connect four or Battleships, with a guild leaderboard | Everyone |
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
-| Loot | Who got what, from which boss, instance and event. Your wishlist, and who wants a drop. Drops in your group can be collected for recording | Officers record loot, everyone keeps a wishlist |
+| Loot | Who got what on each raid night, from which boss, instance and event. Your wishlist, and who wants a drop. Officers' copies record good drops in their group automatically | Officers record loot, everyone keeps a wishlist |
 | Guild bank | What's in the guild vault and the guild's gold, as an officer last saw it, with a search across every tab | Officers' visits to the vault update it; officers choose which tabs members see |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Officer log | Who added, changed or removed what, as your copy of the addon saw it | Officers only |
@@ -72,6 +73,8 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln events` | List upcoming events and your replies |
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
+| `/tln games` | Open the Games tab |
+| `/tln challenge <name> <ttt\|c4\|bs>` | Challenge a guildie to noughts and crosses, Connect four or Battleships |
 | `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
 | `/tln bank [item]` | Open the guild bank, or search it for an item |
 | `/tln craft <recipe>` | Find guildies who can make something |

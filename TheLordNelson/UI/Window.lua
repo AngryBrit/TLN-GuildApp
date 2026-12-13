@@ -5,6 +5,8 @@
 --   label = "Home", order = 10,
 --   visible = function() return true end,     optional (e.g. officers only)
 --   badge = function() return 2 end,          optional count shown on the tab
+--   bottom = 0,                               optional: pinned this many pixels up from the rail's foot
+--                                             (Sync now 0, Settings 30, Games 60) instead of in the list
 --   build = function(frame) return tab end,   tab:OnShow(...), tab:Refresh()
 -- })
 
@@ -128,7 +130,7 @@ function UI.Build()
   railLine:SetPoint("BOTTOMLEFT", 14 + RAIL_W + 7, 14)
 
   local syncBtn = W.Button(UI.rail, "Sync now", RAIL_W, function() ns.Sync.Request(true) end)
-  syncBtn:SetPoint("BOTTOMLEFT", 0, 30)
+  syncBtn:SetPoint("BOTTOMLEFT", 0, 0) -- at the foot, below the pinned tabs: it does something, not opens a page
 
   -- Content area
   UI.content = CreateFrame("Frame", nil, f)
@@ -154,7 +156,7 @@ function UI.Build()
       hl:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.2)
     end
     b:SetScript("OnClick", function() UI.Show(def.key) end)
-    if def.bottom then b:SetPoint("BOTTOMLEFT", 0, 0) end
+    if def.bottom then b:SetPoint("BOTTOMLEFT", 0, def.bottom) end
     def.button = b
 
     def.frame = CreateFrame("Frame", nil, UI.content)

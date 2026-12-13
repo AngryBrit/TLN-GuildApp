@@ -2,6 +2,7 @@
 
 local ns = LoadAddon()
 Boot({})
+TLN_DB.settings.lootAuto = false -- the pending list first; recording straight away is tested at the end
 RunTimers()
 local TLN, Loot, EV = ns.TLN, ns.TLN.Loot, ns.TLN.Events
 local DAY = 86400
@@ -202,3 +203,96 @@ GROUP, ZONE, TARGET, LOOT_WINDOW = {}, nil, nil, {}
 -- Pending drops are forgotten after a week
 SetNow(T0 + 8 * DAY)
 check(#Loot.Pending() == 0, "old pending drops are forgotten")
+
+-- Raid nights: grouped by instance and evening, with loot after midnight counted in the night before
+local t = os.date("*t", NOW - 3 * DAY)
+t.hour, t.min, t.sec = 20, 0, 0
+local EVE = os.time(t)
+local function Raid(item, player, instance, at, difficulty, source)
+  return Loot.Save(nil, { item = item, player = player, instance = instance, difficulty = difficulty or "Normal",
+    source = source or "", at = at })
+end
+local mc1 = Raid("Onslaught Girdle", "Memberlass Hart", "Molten Core", EVE + 600, "Normal", "Garr")
+Raid("Earthshaker", "Altylass Hart", "Molten Core", EVE + 3 * 3600)
+Raid("Robe of Volatile Power", "Bob Tanner", "Molten Core", EVE + 5 * 3600) -- 1am
+Raid("Ring of Binding", "Bob Tanner", "Onyxia's Lair", EVE + 3600)
+Raid("Cloak of Flames", "Memberlass Hart", "Molten Core", EVE + DAY + 3600, "Heroic")
+Raid("Bracers of Arcane Accuracy", "Bob Tanner", "Molten Core", EVE + DAY + 7200, "Normal")
+local function Find(instance, at)
+  for _, n in ipairs(Loot.Nights()) do
+    if n.instance == instance and date("%Y%m%d", n.night) == date("%Y%m%d", at) then return n end
+  end
+end
+local mc = Find("Molten Core", EVE)
+check(mc and #mc.items == 3 and mc.items[1].item == "Robe of Volatile Power" and mc.items[3].id == mc1.id,
+  "a night's loot is grouped, newest first, and loot after midnight stays in the night before")
+check(mc and #mc.players == 3 and mc.difficulty == "Normal" and Loot.NightTitle(mc) == "Molten Core (Normal)",
+  "a night lists who got loot once each, and its title has the difficulty")
+check(Find("Onyxia's Lair", EVE) and #Find("Onyxia's Lair", EVE).items == 1, "another raid the same evening is its own night")
+local mc2 = Find("Molten Core", EVE + DAY)
+check(mc2 and #mc2.items == 2 and mc2.difficulty == "" and Loot.NightTitle(mc2) == "Molten Core",
+  "the next evening is a new night, and mixed difficulties are left out of the title")
+check(Loot.Night(mc.key) and Loot.Night(mc.key).key == mc.key and Loot.Night("nope") == nil, "a night is found by its key")
+local nights = Loot.Nights()
+for i = 2, #nights do
+  if nights[i].items[1].at > nights[i - 1].items[1].at then check(false, "nights are newest first") end
+end
+check(Loot.NightTitle({ instance = "", difficulty = "", event = "" }) == "Other loot", "loot from nowhere known is other loot")
+
+-- Recording drops straight away (the default)
+Loot.ClearPending()
+TLN_DB.settings.lootAuto, TLN_DB.settings.lootQuality = true, 4
+GROUP = { "Memberlass Hart", "Altylass Hart" }
+ZONE, DIFFICULTY = "Molten Core", "Normal"
+FireEvent("PLAYER_ENTERING_WORLD")
+RunTimers()
+ClearSent()
+ClearPrints()
+local function AutoCount()
+  local n = 0
+  for _, x in ipairs(Loot.List()) do if x.id:find("^auto%-") then n = n + 1 end end
+  return n
+end
+local now = GetServerTime()
+local autoId = Loot.AutoId(19019, "Memberlass Hart", now, 1)
+FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. EPIC .. ".", "Memberlass Hart")
+check(Loot.Get(autoId) == nil, "a drop is written after a short wait")
+RunTimers()
+local auto = Loot.Get(autoId)
+check(auto and auto.player == "Memberlass Hart" and auto.instance == "Molten Core" and auto.difficulty == "Normal"
+  and auto.author == "Officerguy Steele" and auto.at == now, "an officer in a group records a good drop straight away")
+check(#Loot.Pending() == 0 and Printed("recorded in"), "it doesn't wait in the pending list, and says it's recorded")
+local sentAuto = SentRecords(ns)
+check(#sentAuto == 1 and sentAuto[1].code == "lo", "and shares it with the guild")
+FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. EPIC .. ".", "Memberlass Hart")
+RunTimers()
+check(AutoCount() == 1, "the same drop announced twice is recorded once")
+SetNow(now + 300)
+FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. EPIC .. ".", "Memberlass Hart")
+RunTimers()
+check(AutoCount() == 2 and Loot.Get(Loot.AutoId(19019, "Memberlass Hart", now, 2)), "a second one that night gets its own record")
+
+-- Another officer in the raid got there first: their record stands and mine isn't written
+local other = Loot.AutoId(19364, "Altylass Hart", GetServerTime(), 1)
+ClearSent()
+FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. BOSSDROP .. ".", "Altylass Hart")
+Receive(ns, "loot", other, { link = BOSSDROP, item = "Ashkandi, Greatsword of the Brotherhood", player = "Altylass Hart",
+  source = "Razorgore the Untamed", instance = "Molten Core", at = GetServerTime(), updated = GetServerTime(),
+  updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
+RunTimers()
+check(Loot.Get(other) and Loot.Get(other).updatedBy == "Otherofficer Quayle" and Loot.Get(other).source == "Razorgore the Untamed"
+  and #SentRecords(ns) == 0, "two officers in one raid make one record between them")
+check(Loot.AutoId(19364, "Altylass Hart", GetServerTime(), 1) == other and #other <= 80, "every officer works out the same id")
+
+-- Members and switched-off collection record nothing
+local count = AutoCount()
+SetMe("Memberlass Hart", 4)
+FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. TRASH .. ".", "Altylass Hart")
+RunTimers()
+SetMe("Officerguy Steele", 1)
+TLN_DB.settings.lootCapture = false
+FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. MINE .. ".", "Altylass Hart")
+RunTimers()
+check(AutoCount() == count, "members, and officers who turned collecting off, don't record drops")
+TLN_DB.settings.lootCapture = true
+GROUP, ZONE = {}, nil
