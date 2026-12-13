@@ -28,6 +28,10 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+
+Nothing yet.
+
+## [2.12.0] - 2026-12-13
 ### Added
 
 - **Guild bank.** A new Guild bank tab shows what's in the guild vault, laid out like the game's, with
@@ -262,7 +266,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.11.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.12.0...HEAD
+[2.12.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.8.0...v2.9.0
