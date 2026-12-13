@@ -7,11 +7,11 @@ local TLN, PO, Store = ns.TLN, ns.TLN.Polls, ns.Store
 local DAY = 86400
 
 -- Only officers start polls
-SetMe("Memberlass", 4)
+SetMe("Memberlass Hart", 4)
 local p, err = PO.Save({ question = "Raid night?", options = { "Friday", "Saturday" }, days = 3 })
 check(p == nil and err:find("officers"), "members can't start polls")
 
-SetMe("Officerguy", 1)
+SetMe("Officerguy Steele", 1)
 check(select(2, PO.Save({ question = "", options = { "A", "B" } })) == "Write the question.", "a question is needed")
 check(select(2, PO.Save({ question = "Q?", options = { "Only one", "", "  " } })) == "Give at least two answers.",
   "blank answers don't count")
@@ -26,14 +26,14 @@ local sent = SentRecords(ns)
 check(#sent == 1 and sent[1].code == "po" and sent[1].channel == "GUILD", "the poll is shared with the guild")
 
 Receive(ns, "polls", "fake", { question = "Free gold?", options = { "Yes", "No" }, closes = NOW + DAY,
-  updated = NOW, updatedBy = "Memberlass" }, "GUILD", "Memberlass-")
+  updated = NOW, updatedBy = "Memberlass Hart" }, "GUILD", "Memberlass Hart-")
 check(PO.Get("fake") == nil, "a poll from a member is refused")
 
 -- A new poll from someone else is mentioned in chat
-SetMe("Memberlass", 4)
+SetMe("Memberlass Hart", 4)
 ClearPrints()
 Receive(ns, "polls", "p2", { question = "Loot rules?", options = { "Keep", "Change" }, closes = NOW + DAY, opened = NOW,
-  author = "Otherofficer", updated = NOW, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+  author = "Otherofficer Quayle", updated = NOW, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
 check(Printed("New poll: .*Loot rules%?"), "a new poll is mentioned in chat")
 check(PO.UnvotedCount() == 2, "two polls waiting for my vote")
 
@@ -55,40 +55,40 @@ local function vote(name, choice, at)
   Receive(ns, "pollvotes", p.id .. ":" .. name:lower(), { owner = name, name = name, poll = p.id, choice = choice,
     closes = p.closes, updated = at or NOW, updatedBy = name }, "GUILD", name .. "-")
 end
-vote("Altylass", 1)
-vote("Otherofficer", 3)
+vote("Altylass Hart", 1)
+vote("Otherofficer Quayle", 3)
 r = PO.Results(p.id)
 check(r.total == 3 and r.counts[1] == 1 and r.counts[3] == 2, "results count everyone's votes")
-Receive(ns, "pollvotes", p.id .. ":altylass", { owner = "Altylass", name = "Altylass", poll = p.id, choice = 2,
-  closes = p.closes, updated = NOW + 5, updatedBy = "Memberlass" }, "GUILD", "Memberlass-")
+Receive(ns, "pollvotes", p.id .. ":altylass hart", { owner = "Altylass Hart", name = "Altylass Hart", poll = p.id, choice = 2,
+  closes = p.closes, updated = NOW + 5, updatedBy = "Memberlass Hart" }, "GUILD", "Memberlass Hart-")
 check(PO.Results(p.id).counts[1] == 1, "nobody can vote for someone else")
-Receive(ns, "pollvotes", "wrong:officerguy", { owner = "Officerguy", name = "Officerguy", poll = p.id, choice = 1,
-  updated = NOW, updatedBy = "Officerguy" }, "GUILD", "Officerguy-")
-check(Store.Get("pollvotes", "wrong:officerguy") == nil, "a vote filed under the wrong id is refused")
-Receive(ns, "pollvotes", p.id .. ":officerguy", { owner = "Officerguy", name = "Officerguy", poll = p.id, choice = 6,
-  closes = p.closes, updated = NOW, updatedBy = "Officerguy" }, "GUILD", "Officerguy-")
+Receive(ns, "pollvotes", "wrong:officerguy steele", { owner = "Officerguy Steele", name = "Officerguy Steele", poll = p.id, choice = 1,
+  updated = NOW, updatedBy = "Officerguy Steele" }, "GUILD", "Officerguy Steele-")
+check(Store.Get("pollvotes", "wrong:officerguy steele") == nil, "a vote filed under the wrong id is refused")
+Receive(ns, "pollvotes", p.id .. ":officerguy steele", { owner = "Officerguy Steele", name = "Officerguy Steele", poll = p.id, choice = 6,
+  closes = p.closes, updated = NOW, updatedBy = "Officerguy Steele" }, "GUILD", "Officerguy Steele-")
 check(PO.Results(p.id).total == 3, "a vote for an answer the poll doesn't have is refused")
 
 -- Closing
 SetNow(p.closes + 60)
 check(not PO.IsOpen(PO.Get(p.id)) and select(2, PO.Vote(p.id, 1)) == "This poll has closed.", "no voting after it closes")
-vote("Officerguy", 1, p.closes + 120)
+vote("Officerguy Steele", 1, p.closes + 120)
 check(PO.Results(p.id).total == 4, "a vote cast just before closing still counts when it arrives late")
-vote("Officerguy", 2, p.closes + 600)
+vote("Officerguy Steele", 2, p.closes + 600)
 check(PO.Results(p.id).counts[2] == 0, "a vote made well after closing is refused")
 check(#PO.Open() == 0 and #PO.Closed() == 2 and PO.UnvotedCount() == 0, "closed polls aren't waiting")
 
 -- Officers can close a poll early, and remove it
 SetNow(NOW - 7 * DAY)
-SetMe("Officerguy", 1)
+SetMe("Officerguy Steele", 1)
 local q = PO.Save({ question = "Early close?", options = { "Yes", "No" }, days = 1 })
 check(PO.IsOpen(q), "a new poll is open")
 PO.Close(q.id)
 check(not PO.IsOpen(PO.Get(q.id)), "closing ends it now")
-SetMe("Memberlass", 4)
+SetMe("Memberlass Hart", 4)
 PO.Delete(q.id)
 check(PO.Get(q.id) ~= nil, "members can't remove polls")
-SetMe("Officerguy", 1)
+SetMe("Officerguy Steele", 1)
 PO.Delete(q.id)
 check(PO.Get(q.id) == nil, "officers can")
 
@@ -101,5 +101,5 @@ local p2 = Store.All("polls").p2
 check(p2 ~= nil, "the closed poll is still kept")
 SetNow(p.closes + 31 * DAY)
 Store.Prune()
-check(Store.All("polls")[p.id] == nil and Store.All("pollvotes")[p.id .. ":altylass"] == nil,
+check(Store.All("polls")[p.id] == nil and Store.All("pollvotes")[p.id .. ":altylass hart"] == nil,
   "polls and votes go 30 days after closing")

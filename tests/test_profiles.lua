@@ -21,23 +21,23 @@ local sent = SentRecords(ns)
 check(#sent == 1 and sent[1].code == "pr", "a profession change is shared")
 check(PR.ProfsText(PR.Mine()) == "Mining 150, Engineering 150", "new profession saved")
 
-local p = PR.SaveMine({ main = "officerguy", role = "tank", spec = "Protection", availability = "Evenings" })
+local p = PR.SaveMine({ main = "officerguy steele", role = "tank", spec = "Protection", availability = "Evenings" })
 check(p.main == "" and p.role == "tank", "naming yourself as your own main is ignored")
 PR.SaveMine({ role = "wizard" })
 check(PR.Mine().role == "", "unknown role is cleared")
 
 -- Alts
-Receive(ns, "profiles", "altylass", {
-  owner = "Altylass", name = "Altylass", main = "Officerguy", role = "healer", spec = "", availability = "", about = "",
-  class = "Priest", level = 20, profs = {}, updated = NOW + 1, updatedBy = "Altylass",
-}, "GUILD", "Altylass-")
-check(PR.MainKey("Altylass") == "officerguy", "alt points at its main")
-local alts = PR.AltsOf("Officerguy")
-check(#alts == 1 and alts[1] == "Altylass", "main lists its alts")
+Receive(ns, "profiles", "altylass hart", {
+  owner = "Altylass Hart", name = "Altylass Hart", main = "Officerguy Steele", role = "healer", spec = "", availability = "", about = "",
+  class = "Priest", level = 20, profs = {}, updated = NOW + 1, updatedBy = "Altylass Hart",
+}, "GUILD", "Altylass Hart-")
+check(PR.MainKey("Altylass Hart") == "officerguy steele", "alt points at its main")
+local alts = PR.AltsOf("Officerguy Steele")
+check(#alts == 1 and alts[1] == "Altylass Hart", "main lists its alts")
 
 -- Roster comes from the guild
 check(#TLN.rosterList == 4 and TLN.OnlineCount() == 2, "guild roster loaded")
-check(TLN.IsOfficer("Otherofficer") and not TLN.IsOfficer("Memberlass"), "officer ranks recognised")
+check(TLN.IsOfficer("Otherofficer Quayle") and not TLN.IsOfficer("Memberlass Hart"), "officer ranks recognised")
 
 -- Surnames: the roster says "Collingwud Ashford", the game calls me "Collingwud"
 ROSTER[#ROSTER + 1] = { "Collingwud Ashford-", 1, true }
@@ -57,7 +57,7 @@ Store.All("recipes")["collingwud:mining"] = { id = "collingwud:mining", owner = 
 PR.RefreshFromGame()
 check(PR.Get("collingwud ashford") and Store.Get("profiles", "collingwud") == nil and Store.Get("recipes", "collingwud:mining") == nil,
   "records under my first name alone are removed")
-check(Store.Get("profiles", "otherofficer") ~= nil or Store.Get("profiles", "officerguy") ~= nil, "nobody else's are touched")
+check(Store.Get("profiles", "otherofficer quayle") ~= nil or Store.Get("profiles", "officerguy steele") ~= nil, "nobody else's are touched")
 
 -- Two members with the same first name
 ROSTER[#ROSTER + 1] = { "Pellew Stone-", 4, true, "Player-2" }
@@ -109,12 +109,12 @@ local profs = PR.Mine().profs
 check(profs[1].i == 4620680 and profs[1].k == 186 and profs[2].k == 202, "icon and skill line read from the game")
 check(#SentRecords(ns) == 1, "and shared once")
 GetProfessionInfo = realInfo
-Receive(ns, "profiles", "altylass", {
-  owner = "Altylass", name = "Altylass", main = "", role = "", spec = "", availability = "", about = "",
-  class = "Priest", level = 21, updated = NOW + 50, updatedBy = "Altylass",
+Receive(ns, "profiles", "altylass hart", {
+  owner = "Altylass Hart", name = "Altylass Hart", main = "", role = "", spec = "", availability = "", about = "",
+  class = "Priest", level = 21, updated = NOW + 50, updatedBy = "Altylass Hart",
   profs = { { n = "Herbalism", s = 1, m = 75, i = "|Tbad|t", k = 182.5 }, { n = "Alchemy", s = 1, i = -4, k = 171 } },
-}, "GUILD", "Altylass-")
-local got = PR.Get("Altylass").profs
+}, "GUILD", "Altylass Hart-")
+local got = PR.Get("Altylass Hart").profs
 check(got[1].i == nil and got[1].k == nil and got[2].i == nil and got[2].k == 171, "bad icons and skill lines are dropped")
 
 -- Copies of records filed under a first name before the change to full names, kept by other players:

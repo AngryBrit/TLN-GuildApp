@@ -171,6 +171,8 @@
 
   .plist { position: absolute; left: 0; right: 0; bottom: 0; }
   .plist .colh { position: absolute; top: 0; font-size: 11px; color: var(--tech); }
+  .plist .colh.sort { cursor: pointer; } .plist .colh.sort:hover, .plist .colh.on { color: #fff; }
+  .plist .colh .arrow { color: var(--tech); font-size: 8px; margin-left: 3px; vertical-align: 1px; }
   .plist .row { position: absolute; left: 0; right: 0; height: 24px; cursor: pointer; }
   .plist .row.odd { background: rgba(40,50,59,.3); } .plist .row.even { background: rgba(40,50,59,.55); }
   .plist .row:hover { box-shadow: inset 0 0 0 999px rgba(50,160,177,.22); }
@@ -179,6 +181,11 @@
   .adot.old { background: #e8c53a; }
   .plist .footer { position: absolute; left: 0; bottom: 2px; font-size: 11px; color: var(--muted); }
   .plist .empty { position: absolute; top: 110px; left: 89px; width: 480px; text-align: center; font-size: 13px; color: var(--muted); }
+  .gslot { position: absolute; width: 34px; height: 34px; box-sizing: border-box; border: 2px solid; background: #0c1014;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: default; }
+  .gslot.empty { opacity: .4; filter: grayscale(1); border-color: var(--edge); }
+  .gslot .lv { position: absolute; right: 2px; bottom: 1px; font-size: 10px; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+  .gname { position: absolute; font-size: 12px; height: 34px; white-space: nowrap; overflow: hidden; }
   .q1 { color: #fff; } .q2 { color: #1eff00; } .q3 { color: #0070dd; } .q4 { color: #a335ee; } .q5 { color: #ff8000; }
   .c-loot { color: #00aa00; }
   .ri { display: inline-block; width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; font-size: 11px; line-height: 14px; text-align: center; }
@@ -214,7 +221,7 @@
     <div class="hill" style="left:-200px;top:300px;width:900px;height:300px"></div>
     <div class="hill" style="left:600px;top:320px;width:1000px;height:260px;background:#3a4a2c"></div>
     <div class="tree" style="left:120px;top:240px"></div><div class="tree" style="left:180px;top:255px"></div><div class="tree" style="left:1040px;top:250px"></div>
-    <div class="uframe" style="left:20px"><div class="portrait"></div>Trafalgar<div class="tbar"></div></div>
+    <div class="uframe" style="left:20px"><div class="portrait"></div>Trafalgar Hood<div class="tbar"></div></div>
     <div class="uframe" id="targetFrame"><div class="portrait"></div><div class="tname"></div><div class="tbar"></div></div>
     <div id="minimap"></div>
     <div id="mmBtn" title="The Lord Nelson: click to open, drag to move"><img src="data:image/png;base64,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" alt="" draggable="false"></div>
@@ -223,7 +230,7 @@
     <div id="tooltip"></div>
     <div class="popup" id="popup"></div>
     <div id="chat"><div id="chatLines"></div>
-      <input id="chatInput" placeholder="Type /tln, /tln craft flask, /tln check Gankmaster, /tln help ..." autocomplete="off"></div>
+      <input id="chatInput" placeholder="Type /tln, /tln craft flask, /tln check Gankmaster Vex, /tln help ..." autocomplete="off"></div>
 
     <div id="tln">
       <div class="accent"></div><div class="drag" id="tlnDrag"></div>
@@ -457,9 +464,20 @@
             <div class="hline" style="top:52px"></div>
             <div class="scrolltext" id="pBody" style="left:0;right:0;top:62px;bottom:36px;white-space:normal"></div>
             <button class="btn" id="pBack" style="left:0;bottom:0;width:70px">Back</button>
+            <button class="btn" id="pGear" style="left:78px;bottom:0;width:70px">Gear</button>
             <button class="btn" id="pWhisper" style="left:78px;bottom:0;width:80px">Whisper</button>
             <button class="btn" id="pInvite" style="left:166px;bottom:0;width:120px">Invite to group</button>
             <button class="btn primary" id="pEdit" style="left:294px;bottom:0;width:120px">Edit my profile</button>
+          </div>
+          <div class="view" id="roster-gear">
+            <div class="abs" id="shName" style="left:0;top:0;font-size:20px"></div>
+            <div class="abs muted" id="shMeta" style="left:0;top:32px"></div>
+            <div class="hline" style="top:52px"></div>
+            <div id="shSlots"></div>
+            <div class="abs tech" id="shAvg" style="left:0;right:0;top:182px;text-align:center;font-size:28px"></div>
+            <div class="abs muted" style="left:0;right:0;top:220px;text-align:center;font-size:11px">item level</div>
+            <button class="btn" id="shBack" style="left:0;bottom:0;width:70px">Back</button>
+            <div class="abs muted" style="left:82px;bottom:6px;font-size:11px">Hover over an item for details, shift-click to link it in chat.</div>
           </div>
           <div class="view" id="roster-form">
             <div class="abs tech" style="left:0;top:0;font-size:16px">Your profile</div>
@@ -624,7 +642,7 @@
             <div class="lbl" style="left:408px;top:34px">Spec</div>
             <input class="inp" id="rcfSpec" style="left:408px;top:50px;width:250px" placeholder="e.g. Holy" maxlength="40">
             <div class="lbl" style="left:0;top:88px">Where did they come from?</div>
-            <input class="inp" id="rcfSource" style="left:0;top:104px;width:400px" placeholder="e.g. Trade chat, or a friend of Hardyy" maxlength="60">
+            <input class="inp" id="rcfSource" style="left:0;top:104px;width:400px" placeholder="e.g. Trade chat, or a friend of Hardyy Blackmoor" maxlength="60">
             <div class="lbl" style="left:416px;top:88px">Status</div>
             <button class="dd" id="rcfStatus" style="left:416px;top:104px;width:140px"></button>
             <div class="lbl" style="left:0;top:142px">Notes (only officers see these)</div>
@@ -650,6 +668,7 @@
           <div class="view" id="bl-list">
             <input class="inp" id="bSearch" style="left:0;top:0;width:230px" placeholder="Search name, guild or report" maxlength="40">
             <button class="dd" id="bFilter" style="left:238px;top:0;width:150px"></button>
+            <button class="btn" id="bAddGuild" style="right:128px;top:0;width:110px">Report a guild</button>
             <button class="btn primary" id="bAdd" style="right:0;top:0;width:120px">Report a player</button>
             <div class="plist" id="blList" style="top:38px"></div>
           </div>
@@ -669,13 +688,13 @@
           </div>
           <div class="view" id="bl-form">
             <div class="abs tech" id="fTitle" style="left:0;top:0;font-size:16px"></div>
-            <div class="lbl" style="left:0;top:34px">Character name</div>
-            <input class="inp" id="fName" style="left:0;top:50px;width:170px" placeholder="e.g. Sneakyloot" maxlength="24">
+            <div class="lbl" id="fNameLbl" style="left:0;top:34px">Character name</div>
+            <input class="inp" id="fName" style="left:0;top:50px;width:170px" placeholder="e.g. Sneakyloot Fenn" maxlength="60">
             <button class="btn" id="fTarget" style="left:178px;top:50px;width:90px">Use target</button>
-            <div class="lbl" style="left:284px;top:34px">Class</div>
-            <input class="inp" id="fClass" style="left:284px;top:50px;width:150px" placeholder="Optional" maxlength="30">
-            <div class="lbl" style="left:446px;top:34px">Their guild</div>
-            <input class="inp" id="fGuild" style="left:446px;top:50px;width:212px" placeholder="Optional" maxlength="60">
+            <div class="lbl playerOnly" style="left:284px;top:34px">Class</div>
+            <input class="inp playerOnly" id="fClass" style="left:284px;top:50px;width:150px" placeholder="Optional" maxlength="30">
+            <div class="lbl playerOnly" style="left:446px;top:34px">Their guild</div>
+            <input class="inp playerOnly" id="fGuild" style="left:446px;top:50px;width:212px" placeholder="Optional" maxlength="60">
             <div class="lbl" style="left:0;top:88px">What did they do?</div>
             <div id="fReasons"></div>
             <div class="lbl" style="left:0;top:168px">Where</div>
@@ -684,7 +703,7 @@
             <button class="dd" id="fSev" style="left:284px;top:184px;width:170px"></button>
             <div class="lbl" style="left:0;top:222px">What happened</div>
             <input class="inp" id="fText" style="left:0;top:238px;width:658px" placeholder="Stick to the facts: what they did, and anything that backs it up" maxlength="200">
-            <div class="abs muted" style="left:0;top:274px;width:658px;font-size:11px;line-height:1.4">Reports from members show as Reported until an officer confirms them. Everyone in the guild with the addon sees reports, so keep them factual. Take a screenshot if you can.</div>
+            <div class="abs muted" id="fHint" style="left:0;top:274px;width:658px;font-size:11px;line-height:1.4"></div>
             <button class="btn primary" id="fSubmit" style="left:0;bottom:0;width:120px">Submit report</button>
             <button class="btn" id="fCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
             <div class="abs" id="fError" style="left:220px;bottom:6px"></div>
@@ -801,7 +820,7 @@ const ITEMS = {
   "Greater Fire Protection Potion": [1, "Consumable", ""], "Free Action Potion": [1, "Consumable", ""], "Thorium Grenade": [1, "Consumable", ""],
 };
 const QUALITY_LABEL = { 3: "Rare and better", 4: "Epic and better", 5: "Legendary only" };
-const ME = "Trafalgar", MEK = "trafalgar";
+const ME = "Trafalgar Hood", MEK = "trafalgar hood";
 const TAG = '<span class="c-tech">The Lord Nelson:</span> ';
 const ALERT_COOLDOWN = 20; // seconds in the demo; 300 in the addon
 const ZONE = "Stranglethorn Vale";
@@ -814,120 +833,132 @@ function seed() {
     reasons: Object.fromEntries(reasons.map(x => [x, true])), severity, status, addedBy,
     added: reports[0].at, updated: reports[reports.length - 1].at, updatedBy: reports[reports.length - 1].by, reports });
   const blacklist = {};
-  [ bl("Gankmaster", "Warrior", "Bloodfang Raiders", ["camp", "grief"], "kos", "active", "Hardyy", [
-      rep("Hardyy", 21, "Stranglethorn Vale - Killed me at the Grom'gol flight point six times in a row while I was levelling.", "camp"),
-      rep("Collingwud", 9, "Southshore - Camped the graveyard with two friends for about 40 minutes.", "camp,grief"),
-      rep("Emmaham", 2, "Tarren Mill - Waited at the quest giver and killed lowbies as they handed in.", "camp")]),
-    bl("Lootgoblin", "Rogue", "", ["ninja"], "avoid", "active", "Victorybell", [
-      rep("Victorybell", 14, "Deadmines - Rolled need on Cruel Barb as a mage and left the group as soon as it dropped.", "ninja")]),
-    bl("Sneakyneed", "Hunter", "Need Before Greed", ["ninja"], "watch", "review", "Collingwud", [
-      rep("Collingwud", 1, "Scarlet Monastery - Needed on two plate items. Said it was an accident, didn't offer to trade.", "ninja")]),
-    bl("Goldspamz", "Mage", "", ["spam", "scam"], "avoid", "active", "Emmaham", [
-      rep("Emmaham", 30, "Ironforge - Whisper spam selling gold every few minutes.", "spam"),
-      rep("Hardyy", 6, "Stormwind - Took payment for a dungeon carry and logged off.", "scam")]),
-    bl("Rudebob", "Priest", "Late Night Larks", ["harass"], "watch", "review", "Victorybell", [
-      rep("Victorybell", 0, "Barrens - Followed a guildie around sending abusive whispers after a duel.", "harass")]),
-    bl("Mistakenmo", "Paladin", "", ["ninja"], "watch", "cleared", "Hardyy", [
-      rep("Hardyy", 40, "Wailing Caverns - Needed on a cloth drop.", "ninja"),
-      rep("Hardyy", 39, "Cleared - it was a misclick and they traded the item back.", "other")]),
+  [ bl("Gankmaster Vex", "Warrior", "Bloodfang Raiders", ["camp", "grief"], "kos", "active", "Hardyy Blackmoor", [
+      rep("Hardyy Blackmoor", 21, "Stranglethorn Vale - Killed me at the Grom'gol flight point six times in a row while I was levelling.", "camp"),
+      rep("Collingwud Ashford", 9, "Southshore - Camped the graveyard with two friends for about 40 minutes.", "camp,grief"),
+      rep("Emmaham Lyons", 2, "Tarren Mill - Waited at the quest giver and killed lowbies as they handed in.", "camp")]),
+    bl("Lootgoblin Pike", "Rogue", "", ["ninja"], "avoid", "active", "Victorybell Drake", [
+      rep("Victorybell Drake", 14, "Deadmines - Rolled need on Cruel Barb as a mage and left the group as soon as it dropped.", "ninja")]),
+    bl("Sneakyneed Crowe", "Hunter", "Need Before Greed", ["ninja"], "watch", "review", "Collingwud Ashford", [
+      rep("Collingwud Ashford", 1, "Scarlet Monastery - Needed on two plate items. Said it was an accident, didn't offer to trade.", "ninja")]),
+    bl("Goldspamz Quill", "Mage", "", ["spam", "scam"], "avoid", "active", "Emmaham Lyons", [
+      rep("Emmaham Lyons", 30, "Ironforge - Whisper spam selling gold every few minutes.", "spam"),
+      rep("Hardyy Blackmoor", 6, "Stormwind - Took payment for a dungeon carry and logged off.", "scam")]),
+    bl("Rudebob Slate", "Priest", "Late Night Larks", ["harass"], "watch", "review", "Victorybell Drake", [
+      rep("Victorybell Drake", 0, "Barrens - Followed a guildie around sending abusive whispers after a duel.", "harass")]),
+    bl("Mistakenmo Hale", "Paladin", "", ["ninja"], "watch", "cleared", "Hardyy Blackmoor", [
+      rep("Hardyy Blackmoor", 40, "Wailing Caverns - Needed on a cloth drop.", "ninja"),
+      rep("Hardyy Blackmoor", 39, "Cleared - it was a misclick and they traded the item back.", "other")]),
   ].forEach(e => blacklist[e.name.toLowerCase()] = e);
+  const raiders = bl("Bloodfang Raiders", "", "", ["camp", "grief"], "avoid", "active", "Hardyy Blackmoor", [
+    rep("Emmaham Lyons", 12, "Hillsbrad Foothills - Six of them camped Southshore's flight master for an evening.", "camp,grief"),
+    rep("Hardyy Blackmoor", 5, "Stranglethorn Vale - Same guild again, killing lowbies at the arena.", "camp")]);
+  raiders.kind = "guild";
+  blacklist["g:bloodfang raiders"] = raiders;
 
   const announcements = {};
-  [ { id: "a1", title: "Raid nights and guild rules", pinned: true, author: "Hardyy", posted: NOW - 30 * DAY,
+  [ { id: "a1", title: "Raid nights and guild rules", pinned: true, author: "Hardyy Blackmoor", posted: NOW - 30 * DAY,
       body: "Raid nights are Thursday and Sunday, invites from 7:45pm, pulling at 8pm.\n\nGuild rules:\n- Be kind in guild chat.\n- Don't need on gear you can't use.\n- Report griefers with /tln add so the whole guild knows." },
-    { id: "a2", title: "Welcome to our new recruits", pinned: false, author: "Collingwud", posted: NOW - 3 * DAY,
-      body: "A big welcome to Pellew, Fremantle and Berryy who joined this week. Say hello in guild chat, and fill in your profile on the Roster tab so we know your role." },
-    { id: "a3", title: "Guild bank tidy-up this weekend", pinned: false, author: "Trafalgar", posted: NOW - 1 * DAY,
+    { id: "a2", title: "Welcome to our new recruits", pinned: false, author: "Collingwud Ashford", posted: NOW - 3 * DAY,
+      body: "A big welcome to Pellew Thorne, Fremantle Rook and Berryy Marsh who joined this week. Say hello in guild chat, and fill in your profile on the Roster tab so we know your role." },
+    { id: "a3", title: "Guild bank tidy-up this weekend", pinned: false, author: "Trafalgar Hood", posted: NOW - 1 * DAY,
       body: "We're sorting the guild bank on Saturday. If you've left anything in tab 3, take it out by Friday night." },
   ].forEach(a => announcements[a.id] = { ...a, updated: a.posted, updatedBy: a.author });
 
   // name, rank, rankIndex, level, class, online, lastSeen text, zone
   const roster = [
-    ["Hardyy", "Guild Master", 0, 60, "Warrior", true, "Online", "Orgrimmar"],
-    ["Trafalgar", "Officer", 1, 60, "Paladin", true, "Online", ZONE],
-    ["Collingwud", "Officer", 1, 60, "Priest", true, "Online", "Blackrock Mountain"],
-    ["Emmaham", "Veteran", 2, 60, "Druid", false, "2h ago", ""],
-    ["Victorybell", "Veteran", 2, 58, "Hunter", true, "Online", "Tanaris"],
-    ["Duckworth", "Member", 3, 60, "Mage", false, "1d ago", ""],
-    ["Codrington", "Member", 3, 52, "Warlock", false, "3d ago", ""],
-    ["Pellew", "Member", 3, 41, "Rogue", true, "Online", "Desolace"],
-    ["Fremantle", "Member", 3, 37, "Shaman", false, "5h ago", ""],
-    ["Berryy", "Member", 3, 22, "Priest", false, "1d ago", ""],
-    ["Blackwood", "Member", 3, 60, "Warrior", false, "2w ago", ""],
-    ["Nelsonsalt", "Alt", 4, 34, "Mage", false, "4d ago", ""],
-    ["Hardyheals", "Alt", 4, 48, "Priest", false, "6d ago", ""],
-    ["Emmabank", "Alt", 4, 10, "Warlock", false, "1mo ago", ""],
-    ["Saumarez", "Member", 3, 60, "Warrior", false, "3h ago", ""],
+    ["Hardyy Blackmoor", "Guild Master", 0, 60, "Warrior", true, "Online", "Orgrimmar"],
+    ["Trafalgar Hood", "Officer", 1, 60, "Paladin", true, "Online", ZONE],
+    ["Collingwud Ashford", "Officer", 1, 60, "Priest", true, "Online", "Blackrock Mountain"],
+    ["Emmaham Lyons", "Veteran", 2, 60, "Druid", false, "2h ago", ""],
+    ["Victorybell Drake", "Veteran", 2, 58, "Hunter", true, "Online", "Tanaris"],
+    ["Duckworth Grey", "Member", 3, 60, "Mage", false, "1d ago", ""],
+    ["Codrington Vale", "Member", 3, 52, "Warlock", false, "3d ago", ""],
+    ["Pellew Thorne", "Member", 3, 41, "Rogue", true, "Online", "Desolace"],
+    ["Fremantle Rook", "Member", 3, 37, "Shaman", false, "5h ago", ""],
+    ["Berryy Marsh", "Member", 3, 22, "Priest", false, "1d ago", ""],
+    ["Blackwood Finch", "Member", 3, 60, "Warrior", false, "2w ago", ""],
+    ["Nelsonsalt Tarr", "Alt", 4, 34, "Mage", false, "4d ago", ""],
+    ["Hardyheals Blackmoor", "Alt", 4, 48, "Priest", false, "6d ago", ""],
+    ["Emmabank Lyons", "Alt", 4, 10, "Warlock", false, "1mo ago", ""],
+    ["Saumarez Cole", "Member", 3, 60, "Warrior", false, "3h ago", ""],
   ].map(([name, rank, rankIndex, level, cls, online, seen, zone]) => ({ key: name.toLowerCase(), name, rank, rankIndex, level, cls, online, seen, zone }));
 
   const prof = (name, main, role, spec, availability, about, profs, ago) => ({ owner: name.toLowerCase(), name, main, role, spec, availability, about,
     profs: profs.map(([n, s]) => ({ n, s })), updated: NOW - ago * DAY, updatedBy: name });
   const profiles = {};
-  [ prof("Hardyy", "", "tank", "Protection", "Most evenings", "Guild Master. Ask me anything.", [["Mining", 300], ["Blacksmithing", 300], ["Cooking", 300], ["Fishing", 150]], 4),
-    prof("Trafalgar", "", "healer", "Holy", "Weeknights after 8pm", "Raid leader for Sunday runs.", [["Herbalism", 285], ["Alchemy", 300]], 2),
-    prof("Collingwud", "", "healer", "Discipline", "Thursdays and Sundays", "", [["Tailoring", 300], ["Enchanting", 290], ["First Aid", 300]], 7),
-    prof("Emmaham", "", "tank", "Feral", "Weekends", "Happy to tank dungeons for alts.", [["Leatherworking", 300], ["Skinning", 300]], 10),
-    prof("Victorybell", "", "dps", "Marksmanship", "Late nights", "", [["Engineering", 260], ["Mining", 270]], 1),
-    prof("Duckworth", "", "dps", "Frost", "Evenings", "", [["Tailoring", 220], ["Enchanting", 215]], 12),
-    prof("Pellew", "", "dps", "Combat", "Afternoons", "New to the guild, levelling a rogue.", [["Skinning", 180], ["Leatherworking", 165]], 0),
-    prof("Nelsonsalt", "Trafalgar", "dps", "Fire", "", "", [["Tailoring", 150]], 4),
-    prof("Hardyheals", "Hardyy", "healer", "Holy", "", "", [["Herbalism", 200], ["Alchemy", 190]], 9),
-    prof("Emmabank", "Emmaham", "", "", "", "Bank alt.", [], 30),
+  [ prof("Hardyy Blackmoor", "", "tank", "Protection", "Most evenings", "Guild Master. Ask me anything.", [["Mining", 300], ["Blacksmithing", 300], ["Cooking", 300], ["Fishing", 150]], 4),
+    prof("Trafalgar Hood", "", "healer", "Holy", "Weeknights after 8pm", "Raid leader for Sunday runs.", [["Herbalism", 285], ["Alchemy", 300]], 2),
+    prof("Collingwud Ashford", "", "healer", "Discipline", "Thursdays and Sundays", "", [["Tailoring", 300], ["Enchanting", 290], ["First Aid", 300]], 7),
+    prof("Emmaham Lyons", "", "tank", "Feral", "Weekends", "Happy to tank dungeons for alts.", [["Leatherworking", 300], ["Skinning", 300]], 10),
+    prof("Victorybell Drake", "", "dps", "Marksmanship", "Late nights", "", [["Engineering", 260], ["Mining", 270]], 1),
+    prof("Duckworth Grey", "", "dps", "Frost", "Evenings", "", [["Tailoring", 220], ["Enchanting", 215]], 12),
+    prof("Pellew Thorne", "", "dps", "Combat", "Afternoons", "New to the guild, levelling a rogue.", [["Skinning", 180], ["Leatherworking", 165]], 0),
+    prof("Nelsonsalt Tarr", "Trafalgar Hood", "dps", "Fire", "", "", [["Tailoring", 150]], 4),
+    prof("Hardyheals Blackmoor", "Hardyy Blackmoor", "healer", "Holy", "", "", [["Herbalism", 200], ["Alchemy", 190]], 9),
+    prof("Emmabank Lyons", "Emmaham Lyons", "", "", "", "Bank alt.", [], 30),
   ].forEach(p => profiles[p.owner] = p);
-  // Attunements each member's addon found on their character (Emmabank's copy hasn't checked yet).
-  Object.entries({ hardyy: "std-ony", trafalgar: "std-ony", collingwud: "std-ony", emmaham: "", victorybell: "std-ony",
-    duckworth: "std-ony", pellew: "", nelsonsalt: "", hardyheals: "" })
+  // Attunements each member's addon found on their character (Emmabank Lyons's copy hasn't checked yet).
+  Object.entries({ "hardyy blackmoor": "std-ony", "trafalgar hood": "std-ony", "collingwud ashford": "std-ony", "emmaham lyons": "", "victorybell drake": "std-ony",
+    "duckworth grey": "std-ony", "pellew thorne": "", "nelsonsalt tarr": "", "hardyheals blackmoor": "" })
     .forEach(([k, att]) => { if (profiles[k]) profiles[k].att = att; });
+  // Gear each member's addon shares: "slot:item:enchant:item level" (see PR.CleanGear in Modules/Profiles.lua).
+  Object.entries({
+    "hardyy blackmoor": ["1:16963:0:76,2:17065:0:71,3:16961:0:76,4:4334:0:1,19:5976:0:1,5:16966:0:76,6:16960:0:76,7:16962:0:76,8:16965:0:76,9:16959:0:76,"
+      + "10:16964:0:76,11:19140:0:71,12:17063:0:78,13:19431:0:75,14:18406:0:74,15:17107:0:71,16:17112:1900:78,17:19349:929:74,18:17069:0:66", 75],
+    "trafalgar hood": ["1:16955:0:76,3:16953:0:76,5:16958:0:76,7:16954:0:76,10:16956:0:76,13:18406:0:74,16:17103:2504:71", 72],
+    "collingwud ashford": ["1:16921:0:76,3:16924:0:76,5:16923:0:76,7:16922:0:76,13:19395:0:77,16:17103:2504:71", 74],
+  }).forEach(([k, [gear, ilvl]]) => { if (profiles[k]) Object.assign(profiles[k], { gear, ilvl }); });
 
   const at = (days, hour, min = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, min, 0, 0); return Math.floor(d / 1000); };
   const events = {}, signups = {};
   const ev = (id, title, kind, start, duration, need, desc, author, attended) => events[id] = { title, kind, start, duration, need, desc, author,
-    cancelled: false, attended: attended || [], attendanceAt: attended ? start + 1800 : null, attendanceBy: attended ? "Hardyy" : "",
+    cancelled: false, attended: attended || [], attendanceAt: attended ? start + 1800 : null, attendanceBy: attended ? "Hardyy Blackmoor" : "",
     updated: NOW - DAY, updatedBy: author };
   const su = (eventId, name, status, role, note = "") => signups[eventId + ":" + name.toLowerCase()] = { owner: name.toLowerCase(), name, event: eventId,
     status, role, note, start: events[eventId].start, updated: NOW - 3600, updatedBy: name };
   ev("e1", "Molten Core", "raid", at(1, 20), 180, { tank: 2, healer: 5, dps: 18 },
-    "Bring fire resistance gear and potions. Meet at the Blackrock Mountain stone at 7:45pm.", "Hardyy");
+    "Bring fire resistance gear and potions. Meet at the Blackrock Mountain stone at 7:45pm.", "Hardyy Blackmoor");
   events.e1.closes = 120; events.e1.bench = [];
   // A weekly raid: its dates are made by officers' clients (evTopUp) when the demo starts.
   const series = { s1: { title: "Onyxia's Lair", kind: "raid", first: at(2, 19), every: 7, duration: 90, need: { tank: 1, healer: 8, dps: 30 },
-    desc: "Our weekly Onyxia. Bring fire resistance and stay out of the whelp eggs.", closes: 1440, attune: "std-ony", ended: false, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" } };
-  su("e1", "Hardyy", "accept", "tank"); su("e1", "Emmaham", "accept", "tank"); su("e1", "Collingwud", "accept", "healer");
-  su("e1", "Victorybell", "accept", "dps"); su("e1", "Pellew", "accept", "dps", "might be 10 mins late");
-  su("e1", "Duckworth", "tentative", "dps"); su("e1", "Codrington", "decline", "dps", "work trip");
+    desc: "Our weekly Onyxia. Bring fire resistance and stay out of the whelp eggs.", closes: 1440, attune: "std-ony", ended: false, author: "Hardyy Blackmoor", updated: NOW - DAY, updatedBy: "Hardyy Blackmoor" } };
+  su("e1", "Hardyy Blackmoor", "accept", "tank"); su("e1", "Emmaham Lyons", "accept", "tank"); su("e1", "Collingwud Ashford", "accept", "healer");
+  su("e1", "Victorybell Drake", "accept", "dps"); su("e1", "Pellew Thorne", "accept", "dps", "might be 10 mins late");
+  su("e1", "Duckworth Grey", "tentative", "dps"); su("e1", "Codrington Vale", "decline", "dps", "work trip");
   ev("e2", "Deadmines for the new folk", "dungeon", at(3, 19), 120, { tank: 1, healer: 1, dps: 3 },
-    "A relaxed run for our newer members. Alts welcome.", "Collingwud");
-  su("e2", "Pellew", "accept", "dps"); su("e2", "Fremantle", "accept", "healer"); su("e2", "Berryy", "tentative", "dps");
-  ev("e3", "Tarren Mill world PvP", "pvp", at(6, 21), 120, { tank: 0, healer: 0, dps: 0 }, "Bring friends. We're taking back the hill.", "Victorybell");
-  ev("p1", "Onyxia", "raid", at(-5, 20), 90, { tank: 1, healer: 4, dps: 10 }, "", "Hardyy",
-    ["Hardyy", "Trafalgar", "Collingwud", "Emmaham", "Victorybell", "Duckworth"]);
-  ev("p2", "Molten Core", "raid", at(-12, 20), 180, { tank: 2, healer: 5, dps: 18 }, "", "Hardyy",
-    ["Hardyy", "Trafalgar", "Collingwud", "Victorybell", "Codrington", "Blackwood", "Nelsonsalt"]);
-  ev("p3", "Zul'Gurub", "raid", at(-19, 20), 180, { tank: 2, healer: 4, dps: 14 }, "", "Collingwud",
-    ["Hardyheals", "Trafalgar", "Emmaham", "Duckworth", "Pellew"]);
+    "A relaxed run for our newer members. Alts welcome.", "Collingwud Ashford");
+  su("e2", "Pellew Thorne", "accept", "dps"); su("e2", "Fremantle Rook", "accept", "healer"); su("e2", "Berryy Marsh", "tentative", "dps");
+  ev("e3", "Tarren Mill world PvP", "pvp", at(6, 21), 120, { tank: 0, healer: 0, dps: 0 }, "Bring friends. We're taking back the hill.", "Victorybell Drake");
+  ev("p1", "Onyxia", "raid", at(-5, 20), 90, { tank: 1, healer: 4, dps: 10 }, "", "Hardyy Blackmoor",
+    ["Hardyy Blackmoor", "Trafalgar Hood", "Collingwud Ashford", "Emmaham Lyons", "Victorybell Drake", "Duckworth Grey"]);
+  ev("p2", "Molten Core", "raid", at(-12, 20), 180, { tank: 2, healer: 5, dps: 18 }, "", "Hardyy Blackmoor",
+    ["Hardyy Blackmoor", "Trafalgar Hood", "Collingwud Ashford", "Victorybell Drake", "Codrington Vale", "Blackwood Finch", "Nelsonsalt Tarr"]);
+  ev("p3", "Zul'Gurub", "raid", at(-19, 20), 180, { tank: 2, healer: 4, dps: 14 }, "", "Collingwud Ashford",
+    ["Hardyheals Blackmoor", "Trafalgar Hood", "Emmaham Lyons", "Duckworth Grey", "Pellew Thorne"]);
 
   const loot = {};
   const PLACE = { p1: "Onyxia's Lair", p2: "Molten Core", p3: "Zul'Gurub" };
   const lo = (id, item, player, source, eventId, daysAgo, note, author) => loot[id] = { item, q: ITEMS[item][0], player, source, event: eventId,
     instance: PLACE[eventId] || "", difficulty: eventId ? "Normal" : "",
     at: eventId ? events[eventId].start + 3600 : NOW - daysAgo * DAY, note, author, updated: NOW - daysAgo * DAY, updatedBy: author };
-  lo("l1", "Head of Onyxia", "Hardyy", "Onyxia", "p1", 5, "for the guild quest", "Hardyy");
-  lo("l2", "Ring of Binding", "Hardyy", "Onyxia", "p1", 5, "", "Hardyy");
-  lo("l3", "Vis'kag the Bloodletter", "Victorybell", "Onyxia", "p1", 5, "", "Hardyy");
-  lo("l4", "Onslaught Girdle", "Blackwood", "Ragnaros", "p2", 12, "", "Hardyy");
-  lo("l5", "Robe of Volatile Power", "Collingwud", "Baron Geddon", "p2", 12, "", "Trafalgar");
-  lo("l6", "Talisman of Ephemeral Power", "Codrington", "Garr", "p2", 12, "", "Trafalgar");
-  lo("l7", "Earthshaker", "Nelsonsalt", "Magmadar", "p2", 12, "off-spec, nobody else wanted it", "Trafalgar");
-  lo("l8", "Zandalarian Hero Charm", "Emmaham", "Hakkar", "p3", 19, "", "Collingwud");
-  lo("l9", "Bloodcaller", "Duckworth", "Hakkar", "p3", 19, "", "Collingwud");
-  lo("l10", "Cruel Barb", "Pellew", "Edwin VanCleef", "", 8, "levelling", "Collingwud");
+  lo("l1", "Head of Onyxia", "Hardyy Blackmoor", "Onyxia", "p1", 5, "for the guild quest", "Hardyy Blackmoor");
+  lo("l2", "Ring of Binding", "Hardyy Blackmoor", "Onyxia", "p1", 5, "", "Hardyy Blackmoor");
+  lo("l3", "Vis'kag the Bloodletter", "Victorybell Drake", "Onyxia", "p1", 5, "", "Hardyy Blackmoor");
+  lo("l4", "Onslaught Girdle", "Blackwood Finch", "Ragnaros", "p2", 12, "", "Hardyy Blackmoor");
+  lo("l5", "Robe of Volatile Power", "Collingwud Ashford", "Baron Geddon", "p2", 12, "", "Trafalgar Hood");
+  lo("l6", "Talisman of Ephemeral Power", "Codrington Vale", "Garr", "p2", 12, "", "Trafalgar Hood");
+  lo("l7", "Earthshaker", "Nelsonsalt Tarr", "Magmadar", "p2", 12, "off-spec, nobody else wanted it", "Trafalgar Hood");
+  lo("l8", "Zandalarian Hero Charm", "Emmaham Lyons", "Hakkar", "p3", 19, "", "Collingwud Ashford");
+  lo("l9", "Bloodcaller", "Duckworth Grey", "Hakkar", "p3", 19, "", "Collingwud Ashford");
+  lo("l10", "Cruel Barb", "Pellew Thorne", "Edwin VanCleef", "", 8, "levelling", "Collingwud Ashford");
 
   const groups = {};
   const gp = (name, activity, kind, need, note, mins, size) => { const m = roster.find(x => x.name === name);
     groups[name.toLowerCase()] = { owner: name.toLowerCase(), name, activity, kind, need, note, level: m.level, cls: m.cls, size,
       expires: NOW + mins * 60, updated: NOW - 600, updatedBy: name }; };
-  gp("Victorybell", "Scarlet Monastery Cathedral", "dungeon", { tank: true, healer: true }, "Two of us, quick run", 40, 2);
-  gp("Pellew", "Desolace centaur quests", "quest", {}, "Happy to help anyone levelling", 25, 1);
+  gp("Victorybell Drake", "Scarlet Monastery Cathedral", "dungeon", { tank: true, healer: true }, "Two of us, quick run", 40, 2);
+  gp("Pellew Thorne", "Desolace centaur quests", "quest", {}, "Happy to help anyone levelling", 25, 1);
 
   // Recipe lists shared from profession windows. In game these are recipe IDs; the demo keeps names.
   // groups: [[category, [recipes]], ...] in the window's order; stored as ids plus "Name=count;..." like the addon.
@@ -935,33 +966,33 @@ function seed() {
   const rc = (name, prof, skill, max, groups, ago) => recipes[name.toLowerCase() + ":" + prof.toLowerCase()] =
     { owner: name.toLowerCase(), name, prof, skill, max, ids: groups.flatMap(g => g[1]),
       cats: groups.map(([c, l]) => c + "=" + l.length).join(";"), updated: NOW - ago * DAY, updatedBy: name };
-  rc("Hardyy", "Blacksmithing", 300, 300, [["Armour: Plate", ["Lionheart Helm", "Dark Iron Plate", "Fiery Plate Gauntlets", "Thorium Belt"]],
+  rc("Hardyy Blackmoor", "Blacksmithing", 300, 300, [["Armour: Plate", ["Lionheart Helm", "Dark Iron Plate", "Fiery Plate Gauntlets", "Thorium Belt"]],
     ["Weapons: Axes", ["Arcanite Reaper"]], ["Materials", ["Dense Sharpening Stone", "Elemental Sharpening Stone"]],
     ["Item enhancements", ["Thorium Shield Spike"]]], 4);
-  rc("Trafalgar", "Alchemy", 300, 300, [["Flasks", ["Flask of the Titans"]],
+  rc("Trafalgar Hood", "Alchemy", 300, 300, [["Flasks", ["Flask of the Titans"]],
     ["Potions", ["Major Healing Potion", "Major Mana Potion", "Greater Fire Protection Potion", "Free Action Potion"]],
     ["Elixirs", ["Elixir of the Mongoose", "Elixir of Giants"]], ["Transmutation", ["Transmute: Arcanite"]]], 2);
-  rc("Collingwud", "Tailoring", 300, 300, [["Armour: Cloth", ["Robe of the Archmage", "Mooncloth Robe", "Felcloth Gloves"]],
+  rc("Collingwud Ashford", "Tailoring", 300, 300, [["Armour: Cloth", ["Robe of the Archmage", "Mooncloth Robe", "Felcloth Gloves"]],
     ["Bags", ["Mooncloth Bag", "Runecloth Bag"]], ["Materials", ["Bolt of Runecloth"]]], 7);
-  rc("Collingwud", "Enchanting", 290, 300, [["Weapon", ["Enchant Weapon - Crusader", "Enchant 2H Weapon - Agility"]],
+  rc("Collingwud Ashford", "Enchanting", 290, 300, [["Weapon", ["Enchant Weapon - Crusader", "Enchant 2H Weapon - Agility"]],
     ["Armour", ["Enchant Chest - Major Health", "Enchant Boots - Minor Speed", "Enchant Bracer - Superior Stamina", "Enchant Cloak - Greater Resistance"]]], 7);
-  rc("Emmaham", "Leatherworking", 300, 300, [["Armour: Leather", ["Devilsaur Gauntlets", "Devilsaur Leggings"]],
+  rc("Emmaham Lyons", "Leatherworking", 300, 300, [["Armour: Leather", ["Devilsaur Gauntlets", "Devilsaur Leggings"]],
     ["Armour: Mail", ["Onyxia Scale Cloak"]], ["Item enhancements", ["Core Armor Kit", "Rugged Armor Kit"]]], 10);
-  rc("Victorybell", "Engineering", 260, 300, [["Explosives", ["Thorium Grenade", "Goblin Sapper Charge"]],
+  rc("Victorybell Drake", "Engineering", 260, 300, [["Explosives", ["Thorium Grenade", "Goblin Sapper Charge"]],
     ["Devices", ["Arcanite Dragonling", "Gnomish Battle Chicken"]]], 1);
-  rc("Duckworth", "Tailoring", 220, 225, [["Armour: Cloth", ["Black Mageweave Robe"]], ["Bags", ["Mageweave Bag", "Red Mageweave Bag"]],
+  rc("Duckworth Grey", "Tailoring", 220, 225, [["Armour: Cloth", ["Black Mageweave Robe"]], ["Bags", ["Mageweave Bag", "Red Mageweave Bag"]],
     ["Materials", ["Bolt of Mageweave"]]], 12);
-  rc("Hardyheals", "Alchemy", 190, 225, [["Potions", ["Greater Healing Potion", "Free Action Potion"]], ["Elixirs", ["Elixir of Agility"]]], 9);
+  rc("Hardyheals Blackmoor", "Alchemy", 190, 225, [["Potions", ["Greater Healing Potion", "Free Action Potion"]], ["Elixirs", ["Elixir of Agility"]]], 9);
 
   const requests = {};
   const rq = (id, name, item, qty, mats, note, status, crafter, ago) => requests[id] = { owner: name.toLowerCase(), name, item, q: (ITEMS[item] || [1])[0],
     qty, mats, note, status, crafter: crafter ? crafter.toLowerCase() : "", crafterName: crafter || "", created: NOW - ago * DAY,
     updated: NOW - ago * DAY + 3600, updatedBy: crafter || name };
-  rq("r1", "Pellew", "Major Healing Potion", 5, true, "for Molten Core on Thursday", "open", "", 0.2);
-  rq("r2", "Victorybell", "Lionheart Helm", 1, true, "mats are in the guild bank", "claimed", "Hardyy", 2);
-  rq("r3", "Trafalgar", "Enchant Weapon - Crusader", 1, true, "on my mace, any evening", "open", "", 1);
-  rq("r4", "Berryy", "Mageweave Bag", 2, false, "happy to tip", "open", "", 3);
-  rq("r5", "Fremantle", "Runecloth Bag", 2, true, "", "done", "Collingwud", 6);
+  rq("r1", "Pellew Thorne", "Major Healing Potion", 5, true, "for Molten Core on Thursday", "open", "", 0.2);
+  rq("r2", "Victorybell Drake", "Lionheart Helm", 1, true, "mats are in the guild bank", "claimed", "Hardyy Blackmoor", 2);
+  rq("r3", "Trafalgar Hood", "Enchant Weapon - Crusader", 1, true, "on my mace, any evening", "open", "", 1);
+  rq("r4", "Berryy Marsh", "Mageweave Bag", 2, false, "happy to tip", "open", "", 3);
+  rq("r5", "Fremantle Rook", "Runecloth Bag", 2, true, "", "done", "Collingwud Ashford", 6);
 
   // Recruitment (officers only)
   const recruits = {}, votes = {};
@@ -969,38 +1000,38 @@ function seed() {
     status, trialStart: trialAgo != null ? NOW - trialAgo * DAY : null, notes, author, added: NOW - ago * DAY, updated: NOW - ago * DAY, updatedBy: author };
   const vt = (recruit, officer, vote) => votes[recruit.toLowerCase() + ":" + officer.toLowerCase()] =
     { owner: officer.toLowerCase(), name: officer, recruit: recruit.toLowerCase(), vote, updated: NOW - DAY, updatedBy: officer };
-  ap("Saumarez", 60, "Warrior", "Fury", "Trade chat", "trial", 9,
-    "Solid in Molten Core on Sunday and knew the fights. Quiet in guild chat but friendly when spoken to.", "Hardyy", 6);
-  ap("Hoste", 58, "Mage", "Frost", "Friend of Victorybell", "applied", 1, "Wants to raid on Sundays. Victorybell vouches for them.", "Collingwud");
-  ap("Troubridge", 60, "Priest", "Shadow", "Guild recruitment forum", "applied", 3, "Asked about our loot rules. Has raided with another guild before.", "Trafalgar");
-  ap("Jervis", 45, "Hunter", "Beast Mastery", "Met on a Deadmines run", "accepted", 20, "Great fun on the run. Invited after a week.", "Hardyy");
-  ap("Keppel", 60, "Rogue", "Combat", "Whispered Hardyy", "declined", 15, "Left two guild dungeon runs halfway through.", "Hardyy");
-  vt("Saumarez", "Hardyy", "yes"); vt("Saumarez", "Collingwud", "yes"); vt("Hoste", "Collingwud", "yes"); vt("Jervis", "Hardyy", "yes");
+  ap("Saumarez Cole", 60, "Warrior", "Fury", "Trade chat", "trial", 9,
+    "Solid in Molten Core on Sunday and knew the fights. Quiet in guild chat but friendly when spoken to.", "Hardyy Blackmoor", 6);
+  ap("Hoste Wren", 58, "Mage", "Frost", "Friend of Victorybell Drake", "applied", 1, "Wants to raid on Sundays. Victorybell Drake vouches for them.", "Collingwud Ashford");
+  ap("Troubridge Sable", 60, "Priest", "Shadow", "Guild recruitment forum", "applied", 3, "Asked about our loot rules. Has raided with another guild before.", "Trafalgar Hood");
+  ap("Jervis Oakes", 45, "Hunter", "Beast Mastery", "Met on a Deadmines run", "accepted", 20, "Great fun on the run. Invited after a week.", "Hardyy Blackmoor");
+  ap("Keppel Dunn", 60, "Rogue", "Combat", "Whispered Hardyy Blackmoor", "declined", 15, "Left two guild dungeon runs halfway through.", "Hardyy Blackmoor");
+  vt("Saumarez Cole", "Hardyy Blackmoor", "yes"); vt("Saumarez Cole", "Collingwud Ashford", "yes"); vt("Hoste Wren", "Collingwud Ashford", "yes"); vt("Jervis Oakes", "Hardyy Blackmoor", "yes");
 
   // Wishlists (item names stand in for links).
   const wishlists = {};
-  [["Pellew", ["Onslaught Girdle", "Eye of Sulfuras"]], ["Victorybell", ["Onslaught Girdle", "Talisman of Ephemeral Power"]],
-   ["Duckworth", ["Robe of Volatile Power"]], ["Trafalgar", ["Talisman of Ephemeral Power", "Choker of Enlightenment"]]]
+  [["Pellew Thorne", ["Onslaught Girdle", "Eye of Sulfuras"]], ["Victorybell Drake", ["Onslaught Girdle", "Talisman of Ephemeral Power"]],
+   ["Duckworth Grey", ["Robe of Volatile Power"]], ["Trafalgar Hood", ["Talisman of Ephemeral Power", "Choker of Enlightenment"]]]
     .forEach(([name, items]) => wishlists[name.toLowerCase()] = { owner: name.toLowerCase(), name, items, updated: NOW - DAY, updatedBy: name });
   // Polls: one open (you haven't voted yet) and one closed.
   const polls = {}, pollvotes = {};
   polls.p1 = { id: "p1", question: "Which night suits you best for Blackwing Lair?", options: ["Friday", "Saturday", "Sunday"],
-    opened: NOW - DAY, closes: NOW + 2 * DAY, author: "Hardyy", updated: NOW - DAY, updatedBy: "Hardyy" };
+    opened: NOW - DAY, closes: NOW + 2 * DAY, author: "Hardyy Blackmoor", updated: NOW - DAY, updatedBy: "Hardyy Blackmoor" };
   polls.p2 = { id: "p2", question: "Should we start a weekly dungeon night?", options: ["Yes", "No", "Only some weeks"],
-    opened: NOW - 12 * DAY, closes: NOW - 5 * DAY, author: "Collingwud", updated: NOW - 12 * DAY, updatedBy: "Collingwud" };
+    opened: NOW - 12 * DAY, closes: NOW - 5 * DAY, author: "Collingwud Ashford", updated: NOW - 12 * DAY, updatedBy: "Collingwud Ashford" };
   const pv = (poll, name, choice) => pollvotes[poll + ":" + name.toLowerCase()] =
     { owner: name.toLowerCase(), name, poll, choice, closes: polls[poll].closes, updated: polls[poll].opened + 3600, updatedBy: name };
-  pv("p1", "Hardyy", 1); pv("p1", "Collingwud", 2); pv("p1", "Pellew", 1); pv("p1", "Victorybell", 3); pv("p1", "Duckworth", 1);
-  pv("p2", "Hardyy", 1); pv("p2", "Collingwud", 1); pv("p2", "Pellew", 3); pv("p2", "Trafalgar", 1); pv("p2", "Victorybell", 2);
+  pv("p1", "Hardyy Blackmoor", 1); pv("p1", "Collingwud Ashford", 2); pv("p1", "Pellew Thorne", 1); pv("p1", "Victorybell Drake", 3); pv("p1", "Duckworth Grey", 1);
+  pv("p2", "Hardyy Blackmoor", 1); pv("p2", "Collingwud Ashford", 1); pv("p2", "Pellew Thorne", 3); pv("p2", "Trafalgar Hood", 1); pv("p2", "Victorybell Drake", 2);
 
   // Officer log (kept by each officer's own copy; not synced).
   let seq = 0;
   const au = (hoursAgo, who, col, action, label) => ({ n: ++seq, at: NOW - Math.round(hoursAgo * 3600), who, col, action, label });
-  const audit = [au(80, "Hardyy", "recruits", "added", "Saumarez"), au(72, "Collingwud", "announcements", "changed", "Raid times for this month"),
-    au(50, "Hardyy", "loot", "added", "Onslaught Girdle to Pellew"), au(48, "Hardyy", "blacklist", "changed", "Ninjalooter"),
-    au(30, "Pellew", "signups", "changed", "Pellew for Onyxia's Lair (Maybe)"), au(24, "Hardyy", "polls", "added", "Which night suits you best for Blackwing Lair?"),
-    au(20, "Collingwud", "recruits", "added", "Hoste"), au(6, "Victorybell", "requests", "added", "Flask of the Titans for Victorybell"),
-    au(2, "Duckworth", "signups", "added", "Duckworth for Onyxia's Lair (Coming)")];
+  const audit = [au(80, "Hardyy Blackmoor", "recruits", "added", "Saumarez Cole"), au(72, "Collingwud Ashford", "announcements", "changed", "Raid times for this month"),
+    au(50, "Hardyy Blackmoor", "loot", "added", "Onslaught Girdle to Pellew Thorne"), au(48, "Hardyy Blackmoor", "blacklist", "changed", "Ninjalooter Fang"),
+    au(30, "Pellew Thorne", "signups", "changed", "Pellew Thorne for Onyxia's Lair (Maybe)"), au(24, "Hardyy Blackmoor", "polls", "added", "Which night suits you best for Blackwing Lair?"),
+    au(20, "Collingwud Ashford", "recruits", "added", "Hoste Wren"), au(6, "Victorybell Drake", "requests", "added", "Flask of the Titans for Victorybell Drake"),
+    au(2, "Duckworth Grey", "signups", "added", "Duckworth Grey for Onyxia's Lair (Coming)")];
 
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
     polls, pollvotes, audit, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true },
@@ -1011,14 +1042,15 @@ function seed() {
 }
 
 const UNITS = [
-  { name: "Gankmaster", cls: "Warrior", level: 60, guild: "Bloodfang Raiders", x: 820, y: 330, hostile: true },
-  { name: "Friendlybob", cls: "Druid", level: 34, guild: "Sunny Side Up", x: 640, y: 360, hostile: false },
-  { name: "Lootgoblin", cls: "Rogue", level: 41, guild: "", x: 980, y: 370, hostile: false },
-  { name: "Rudebob", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
+  { name: "Gankmaster Vex", cls: "Warrior", level: 60, guild: "Bloodfang Raiders", x: 820, y: 330, hostile: true },
+  { name: "Friendlybob Meadows", cls: "Druid", level: 34, guild: "Sunny Side Up", x: 640, y: 360, hostile: false },
+  { name: "Lootgoblin Pike", cls: "Rogue", level: 41, guild: "", x: 980, y: 370, hostile: false },
+  { name: "Skullsplitter Krag", cls: "Shaman", level: 58, guild: "Bloodfang Raiders", x: 1100, y: 320, hostile: true },
+  { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v11") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v11", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v15") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v15", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {};
@@ -1028,7 +1060,7 @@ db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audi
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const key = n => (typeof n === "string" && n.trim()) ? n.trim().split("-")[0].trim().replace(/\s+/g, " ").toLowerCase() : null; // full name, surname included, as TLN.Key
-const pretty = n => { n = String(n || "").replace(/\|/g, "").trim().split("-")[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
+const pretty = n => String(n || "").replace(/\|/g, "").trim().split("-")[0].trim().replace(/(^|\s)([a-z])/g, (m, sp, c) => sp + c.toUpperCase()); // each name capitalised, as TLN.Pretty
 const now = () => Math.floor(Date.now() / 1000);
 const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "unknown date";
 const amOfficer = () => db.role === "officer";
@@ -1084,7 +1116,20 @@ function raidWarning(html) {
 
 // ============ Blacklist logic (mirrors Modules/Blacklist.lua) ============
 const BL = {
-  find: n => { const k = key(n); const e = k && db.blacklist[k]; return e && !e.deleted ? e : null; },
+  find: n => { const k = key(n); const e = k && !k.includes(":") && db.blacklist[k]; return e && !e.deleted ? e : null; },
+  // Guilds go on the list too, with kind "guild", under keys starting "g:".
+  guildName: g => String(g || "").replace(/\|/g, "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60),
+  guildKey: g => { const n = BL.guildName(g); return n ? "g:" + n.toLowerCase() : null; },
+  findGuild: g => { const k = BL.guildKey(g); const e = k && db.blacklist[k]; return e && !e.deleted ? e : null; },
+  isGuild: e => !!e && e.kind === "guild",
+  label: e => BL.isGuild(e) ? `<${e.name}>` : e.name,
+  members: g => live(db.blacklist).map(([, e]) => e).filter(e => !BL.isGuild(e) && e.status !== "cleared" && BL.guildKey(e.guild) === BL.guildKey(g.name)).map(e => e.name).sort(),
+  // The player's own entry, or else their guild's; the guild needs a unit to read it from.
+  match(name, unit) {
+    const e = BL.find(name); if (BL.flagged(e)) return [e, key(name)];
+    const g = unit && BL.findGuild(unit.guild); if (BL.flagged(g)) return [g, BL.guildKey(unit.guild)];
+    return [null];
+  },
   flagged: e => !!e && !e.deleted && (e.status === "active" || (e.status === "review" && db.settings.alertReported)),
   reasonsText: set => { const t = OFFENCES.filter(([k]) => set && set[k]).map(([, l]) => l); return t.length ? t.join(", ") : "No offence given"; },
   parse: csv => Object.fromEntries(String(csv || "").split(",").filter(k => OFF_LABEL[k]).map(k => [k, true])),
@@ -1093,15 +1138,20 @@ const BL = {
   counts() { let t = 0, r = 0; live(db.blacklist).forEach(([, e]) => { t++; if (e.status === "review") r++; }); return [t, r]; },
 };
 const lastAlert = {};
-function alertPlayer(name, what, force) {
+function alertPlayer(name, what, force, unit) {
   if (!inGuild()) return;
-  const e = BL.find(name);
-  if (!BL.flagged(e)) return;
-  const tk = key(name) + "|" + what, t = Date.now() / 1000;
+  const [e, k] = BL.match(name, unit);
+  if (!e) return;
+  const tk = k + "|" + what, t = Date.now() / 1000;
   if (!force && lastAlert[tk] && t - lastAlert[tk] < ALERT_COOLDOWN) return;
   lastAlert[tk] = t;
-  print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(e.name) + "</span> " + esc(what) + ". " + esc(BL.describe(e)));
-  raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(e.name) + " " + esc(what));
+  if (BL.isGuild(e)) {
+    print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(pretty(name)) + "</span> of " + esc(BL.label(e)) + " " + esc(what) + ". Their guild is on the blacklist: " + esc(BL.describe(e)));
+    raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(pretty(name)) + " " + esc(BL.label(e)) + " " + esc(what));
+  } else {
+    print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(e.name) + "</span> " + esc(what) + ". " + esc(BL.describe(e)));
+    raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(e.name) + " " + esc(what));
+  }
   beep();
 }
 function touch(rec) {
@@ -1113,19 +1163,23 @@ function touch(rec) {
 }
 function officerOnly() { if (amOfficer()) return true; print(TAG + "Only officers can do that."); return false; }
 function blSubmit(d) {
-  const k = key(d.name);
-  if (!k) return [null, "Enter a character name."];
-  if (k === MEK) return [null, "You can't report yourself."];
+  const guild = d.kind === "guild";
+  const k = guild ? BL.guildKey(d.name) : key(d.name);
+  if (guild && !k) return [null, "Enter a guild name."];
+  if (guild && k === BL.guildKey("The Lord Nelson")) return [null, "You can't report your own guild."];
+  if (!guild && (!k || k.includes(":"))) return [null, "Enter a character name."];
+  if (!guild && k === MEK) return [null, "You can't report yourself."];
   if (!Object.keys(d.reasons).length) return [null, "Tick at least one offence."];
   let text = d.text.replace(/\|/g, "").trim().slice(0, 200);
   if (!text) return [null, "Say briefly what happened."];
   const t = now();
   let e = db.blacklist[k];
-  if (!e) e = db.blacklist[k] = { name: pretty(d.name), class: "", guild: "", reasons: {}, severity: "watch", status: "review", addedBy: ME, added: t, reports: [] };
+  if (!e) e = db.blacklist[k] = { name: guild ? BL.guildName(d.name) : pretty(d.name), class: "", guild: "", reasons: {}, severity: "watch", status: "review", addedBy: ME, added: t, reports: [] };
+  if (guild) e.kind = "guild";
   if (e.deleted || e.status === "cleared") { delete e.deleted; e.status = "review"; }
   if (amOfficer()) { e.status = "active"; e.severity = d.severity; }
-  if (d.class.trim()) e.class = d.class.trim();
-  if (d.guild.trim()) e.guild = d.guild.trim();
+  if (!guild && d.class.trim()) e.class = d.class.trim();
+  if (!guild && d.guild.trim()) e.guild = d.guild.trim();
   Object.keys(d.reasons).forEach(r => e.reasons[r] = true);
   if (d.where.trim()) text = d.where.trim() + " - " + text;
   e.reports.push({ id: ME + ":" + t + Math.random(), by: ME, at: t, text, r: BL.csv(d.reasons) });
@@ -1399,6 +1453,65 @@ evTopUp(); // an officer's client makes the weekly raid's dates
 // ============ Loot logic (mirrors Modules/Loot.lua) ============
 const itemQ = name => (ITEMS[name] || [1])[0];
 const itemHtml = r => `<span class="q${r.q || 1}">[${esc(r.item)}]</span>`;
+// The demo's stand-in for the game's item data: id -> [name, quality].
+const DEMO_ITEMS = { 16963: ["Helm of Wrath", 4], 17065: ["Medallion of Steadfast Might", 4], 16961: ["Pauldrons of Wrath", 4],
+  16966: ["Breastplate of Wrath", 4], 16960: ["Waistband of Wrath", 4], 16962: ["Legplates of Wrath", 4], 16965: ["Sabatons of Wrath", 4],
+  16959: ["Bracelets of Wrath", 4], 16964: ["Gauntlets of Wrath", 4], 19140: ["Cauterizing Band", 4], 17063: ["Band of Accuria", 4],
+  19431: ["Styleen's Impeding Scarab", 4], 18406: ["Onyxia Blood Talisman", 4], 17107: ["Dragon's Blood Cape", 4],
+  17112: ["Empyrean Demolisher", 4], 19349: ["Elementium Reinforced Bulwark", 4], 17069: ["Striker's Mark", 4],
+  16955: ["Judgement Crown", 4], 16953: ["Judgement Spaulders", 4], 16958: ["Judgement Breastplate", 4], 16954: ["Judgement Legplates", 4],
+  16956: ["Judgement Gauntlets", 4], 17103: ["Azuresong Mageblade", 4], 16921: ["Halo of Transcendence", 4],
+  16924: ["Pauldrons of Transcendence", 4], 16923: ["Robes of Transcendence", 4], 16922: ["Leggings of Transcendence", 4],
+  19395: ["Rejuvenating Gem", 4], 4334: ["Formal White Shirt", 1], 5976: ["Guild Tabard", 1] };
+// Gear, as PR.Gear in Modules/Profiles.lua: in the character window's order.
+const GEAR_SLOTS = [[1, "Head"], [2, "Neck"], [3, "Shoulders"], [15, "Back"], [5, "Chest"], [4, "Shirt"], [19, "Tabard"], [9, "Wrists"],
+  [10, "Hands"], [6, "Waist"], [7, "Legs"], [8, "Feet"], [11, "Ring"], [12, "Ring"], [13, "Trinket"], [14, "Trinket"], [16, "Main hand"],
+  [17, "Off hand"], [18, "Ranged"]];
+const COSMETIC_SLOTS = { 4: true, 19: true };
+// Stand-ins for the game's item icons and empty-slot pictures.
+const SLOT_ICON = { 1: "🪖", 2: "📿", 3: "🦺", 15: "🧣", 5: "🥋", 4: "👕", 19: "🎽", 9: "⌚", 10: "🧤", 6: "🪢", 7: "👖", 8: "👢",
+  11: "💍", 12: "💍", 13: "🔮", 14: "🔮", 16: "🗡️", 17: "🛡️", 18: "🏹" };
+const Q_COLOUR = { 1: "#fff", 2: "#1eff00", 3: "#0070dd", 4: "#a335ee", 5: "#ff8000" };
+function gearOf(p) {
+  const by = {};
+  String((p && p.gear) || "").split(",").forEach(e => { const x = /^(\d+):(\d+):(\d+):(\d+)$/.exec(e); if (x) by[+x[1]] = { item: +x[2], enchant: +x[3], level: +x[4] }; });
+  return GEAR_SLOTS.filter(([s]) => by[s]).map(([s, label]) => ({ slot: s, label, ...by[s] }));
+}
+// The profile's summary line; the Gear button shows the sheet (as GearText in UI/Tabs/Roster.lua).
+function gearHtml(p) {
+  const n = gearOf(p).filter(g => !COSMETIC_SLOTS[g.slot]).length;
+  if (!n) return "";
+  return `<div style="margin-bottom:12px"><span class="tech">Gear</span>&nbsp; ${p.ilvl ? `item level ${p.ilvl} on average, ` : ""}${n} item(s)`
+    + `&nbsp; <span class="muted">(press Gear to see them)</span></div>`;
+}
+// The character sheet, laid out like the game's character window (as Tab:ShowGear).
+const SHEET = { left: [1, 2, 3, 15, 5, 4, 19, 9], right: [10, 6, 7, 8, 11, 12, 13, 14], bottom: [16, 17, 18] };
+function rosterGear(k) {
+  const p = PR.get(k), m = db.roster.find(x => x.key === k);
+  if (!p) { rosterView("main"); return; }
+  tabState.rCurrent = k;
+  $("shName").textContent = m ? m.name : p.name;
+  const level = m ? m.level : p.level, cls = m ? m.cls : p.class;
+  $("shMeta").textContent = [level ? `Level ${level} ${cls}` : "", `As worn when their profile was last shared, ${fmtDate(p.updated)}`].filter(Boolean).join("  ·  ");
+  $("shAvg").textContent = p.ilvl || "?";
+  const by = Object.fromEntries(gearOf(p).map(g => [g.slot, g])), label = Object.fromEntries(GEAR_SLOTS);
+  const TOP = 62, PITCH = 40;
+  let html = "";
+  const place = (slot, side, i) => {
+    const g = by[slot], [name, q] = g ? (DEMO_ITEMS[g.item] || ["Item " + g.item, 1]) : ["", 1];
+    const y = side === "bottom" ? TOP + 8 * PITCH + 6 : TOP + i * PITCH;
+    const pos = side === "right" ? `right:0;top:${y}px` : `left:${side === "bottom" ? i * 224 : 0}px;top:${y}px`;
+    const tip = g ? `${name}${g.level && !COSMETIC_SLOTS[slot] ? " · item level " + g.level : ""}` : `${label[slot]}: nothing worn here`;
+    html += `<div class="gslot${g ? "" : " empty"}" style="${pos};border-color:${g ? Q_COLOUR[q] : ""}" title="${esc(tip)}">${SLOT_ICON[slot]}${g && g.level && !COSMETIC_SLOTS[slot] ? `<span class="lv">${g.level}</span>` : ""}</div>`;
+    // The slot's name above the item's, as a label.
+    const npos = side === "right" ? `right:42px;top:${y}px;width:236px;text-align:right` : `left:${(side === "bottom" ? i * 224 : 0) + 42}px;top:${y}px;width:${side === "bottom" ? 166 : 236}px`;
+    html += `<div class="gname" style="${npos}"><div class="muted" style="font-size:10px;line-height:14px;margin-top:2px">${label[slot]}</div>`
+      + (g ? `<div class="q${q}" style="line-height:16px;overflow:hidden;text-overflow:ellipsis" title="${esc(tip)}">[${esc(name)}]</div>` : '<div class="muted" style="line-height:16px">Nothing worn</div>') + "</div>";
+  };
+  SHEET.left.forEach((s, i) => place(s, "left", i)); SHEET.right.forEach((s, i) => place(s, "right", i)); SHEET.bottom.forEach((s, i) => place(s, "bottom", i));
+  $("shSlots").innerHTML = html;
+  setView("roster", "gear");
+}
 const fmtShort = t => { const d = new Date(t * 1000); return `${pad(d.getDate())} ${MS[d.getMonth()]}`; };
 // Where it came from: short "Ragnaros  ·  Molten Core", long "Ragnaros in Molten Core (Heroic)".
 function placeText(r, long) {
@@ -1679,7 +1792,7 @@ const AU_KINDS = {
   signups: ["sign-up", r => `${r.name} for ${(db.events[r.event] || {}).title || "an event"} (${SU_LABEL[r.status] || r.status})`],
   loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
   recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
-  blacklist: ["blacklist entry", r => r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
+  blacklist: ["blacklist entry", r => r.kind === "guild" ? `<${r.name}>` : r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
   attunements: ["attunement", r => r.name],
 };
 const AU_ACTION = { added: "Added", changed: "Changed", removed: "Removed" };
@@ -1765,9 +1878,9 @@ function showTab(k, view, arg) {
   }
   if (k === "polls") { if (view === "detail") poDetail(arg); else if (view === "form") poForm(); else if (tabState.views.polls === "detail") poDetail(tabState.poCurrent); else poView("list"); }
   if (k === "log") logView();
-  if (k === "roster") { if (view === "detail") rosterDetail(arg); else if (view === "attune" || tabState.views.roster === "attune" || tabState.views.roster === "attuneForm") attuneView();
+  if (k === "roster") { if (view === "detail") rosterDetail(arg); else if (view === "gear") rosterGear(arg); else if (view === "attune" || tabState.views.roster === "attune" || tabState.views.roster === "attuneForm") attuneView();
     else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
-  if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
+  if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "guildform") blForm(arg, "guild"); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
   if (k === "settings") renderSettings();
   updateRail();
   tln.classList.add("open");
@@ -1805,9 +1918,14 @@ function refresh() {
 function toggleWindow() { if (!inGuild()) { print(TAG + NOT_MEMBER); return; } if (tln.classList.contains("open")) tln.classList.remove("open"); else showTab(tabState.current); }
 
 // ============ Paged list (mirrors W.PagedList) ============
-function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave, hotColumns, onCellEnter, onCellClick }) {
+function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave, hotColumns, onCellEnter, onCellClick, sortable, onSort }) {
   const list = { offset: 0, items: [], fill: null };
-  columns.forEach(([title, x]) => { const h = document.createElement("div"); h.className = "colh"; h.style.left = x + "px"; h.textContent = title; el.appendChild(h); });
+  // Sortable headings, as in UI/Widgets.lua: click to sort (onSort(n)), and setSort(n, desc) marks the one in use.
+  const heads = columns.map(([title, x], n) => { const h = document.createElement("div"); h.className = "colh"; h.style.left = x + "px"; h.textContent = title;
+    if (sortable && sortable.includes(n)) { h.classList.add("sort"); h.onclick = () => onSort && onSort(n); }
+    el.appendChild(h); return h; });
+  list.setSort = (n, desc) => heads.forEach((h, i) => { h.classList.toggle("on", i === n); h.textContent = columns[i][0];
+    if (i === n) { const a = document.createElement("span"); a.className = "arrow"; a.textContent = desc ? "▼" : "▲"; h.appendChild(a); } });
   const line = document.createElement("div"); line.className = "hline"; line.style.top = "14px"; el.appendChild(line);
   const rowEls = [];
   for (let i = 0; i < rows; i++) {
@@ -2577,14 +2695,37 @@ $("logExport").onclick = () => { const s = $("logSearch").value.trim(); copyBox(
 // ============ ROSTER ============
 const ROLE_FILTERS = ["all", "tank", "healer", "dps"], ROLE_FILTER_LABEL = { all: "All roles", tank: "Tanks", healer: "Healers", dps: "DPS" };
 let rRole = "all", rAtt = "any";
+// Sorting (mirrors SORTS in UI/Tabs/Roster.lua): each column's key and the direction its first click sorts in.
+const R_SORTS = [{ key: "name" }, { key: "rank" }, { key: "level", desc: true }, { key: "role" }, { key: "profs" },
+  { key: "attuned", desc: true }, { key: "attends", desc: true }, { key: "seen" }];
+const R_ROLE_ORDER = { tank: 1, healer: 2, dps: 3 };
+// The game gives hours since last online; the demo works them out from its "2h ago" text.
+const seenHours = m => { if (m.online) return -1; const x = /^(\d+)(h|d|w|mo|y)/.exec(m.seen || ""); return x ? +x[1] * { h: 1, d: 24, w: 168, mo: 720, y: 8760 }[x[2]] : 0; };
+function rSortValue(key, m) {
+  if (key === "name") return m.key;
+  if (key === "rank") return m.rankIndex;
+  if (key === "level") return m.level;
+  if (key === "seen") return seenHours(m);
+  if (key === "attends") { const [a, t] = EV.attendanceFor(m.name); return t ? a / t : null; }
+  const p = PR.get(m.name);
+  if (key === "role") return (p && R_ROLE_ORDER[p.role]) || null;
+  if (key === "profs") { const t = PR.primaryProfs(p).map(x => x.n.toLowerCase()).sort(); return t.length ? t.join(",") : null; }
+  if (key === "attuned") return AT.icons(m.name) === null ? null : AT.list().filter(a => AT.status(m.name, a.id) === true).length;
+  return null;
+}
 const rosterList = pagedList($("rosterList"), { rows: 15,
-  columns: [["Name", 8, 110], ["Rank", 122, 78, true], ["Level and class", 204, 94, true], ["Role", 302, 44], ["Professions", 350, 100, true],
-    ["Attuned", 454, 88], ["Attends", 546, 46], ["Last seen", 596, 60, true]],
+  columns: [["Name", 8, 150], ["Rank", 162, 72, true], ["Level and class", 238, 84, true], ["Role", 326, 44], ["Professions", 374, 64, true],
+    ["Attuned", 442, 82], ["Attends", 528, 48], ["Last seen", 580, 70, true]],
+  sortable: [0, 1, 2, 3, 4, 5, 6, 7],
+  onSort: n => { const s = db.settings;
+    if ((s.rosterSort || "seen") === R_SORTS[n].key) s.rosterSortDesc = !s.rosterSortDesc;
+    else { s.rosterSort = R_SORTS[n].key; s.rosterSortDesc = !!R_SORTS[n].desc; }
+    save(); rosterList.offset = 0; rosterView("main"); },
   // the professions column shows icons: hovering it names them, with their skill
   hotColumns: [4, 5], onCellEnter: (c, it, n) => n === 4 ? profsTip(PR.get(it.m.name)) : attTip(it.m.name),
   onClick: it => rosterDetail(it.m.key), onScroll: () => rosterView("main") });
 // Who's online with the addon (in game: the V and H messages in Core/Sync.lua). "old" is an older version.
-const DEMO_ADDON = { trafalgar: "same", hardyy: "same", collingwud: "same", pellew: "2.6.0" };
+const DEMO_ADDON = { "trafalgar hood": "same", "hardyy blackmoor": "same", "collingwud ashford": "same", "pellew thorne": "2.6.0" };
 const addonDot = m => m.online && DEMO_ADDON[m.key] ? `<span class="adot${DEMO_ADDON[m.key] !== "same" ? " old" : ""}"></span>` : "";
 function rosterView(v) {
   setView("roster", v);
@@ -2600,8 +2741,16 @@ function rosterView(v) {
     if (mk !== m.key && byKey[mk] && PR.mainKey(byKey[mk].name) === mk) (groups[mk] = groups[mk] || { alts: [] }).alts.push(m);
     else { (groups[m.key] = groups[m.key] || { alts: [] }).main = m; order.push(m.key); }
   });
-  const gOnline = g => g.main.online || g.alts.some(a => a.online);
-  order.sort((a, b) => (gOnline(groups[b]) - gOnline(groups[a])) || (a < b ? -1 : 1));
+  // Groups sort on their main, except Last seen, which uses whoever in the group was on last.
+  let col = R_SORTS.findIndex(x => x.key === db.settings.rosterSort); if (col < 0) col = 7;
+  const sk = R_SORTS[col].key, desc = !!db.settings.rosterSortDesc, vals = {};
+  order.forEach(k => { const g = groups[k]; let v = rSortValue(sk, g.main);
+    if (sk === "seen") g.alts.forEach(a => { const av = rSortValue(sk, a); if (av !== null && (v === null || av < v)) v = av; });
+    vals[k] = v; });
+  order.sort((a, b) => { const va = vals[a], vb = vals[b];
+    if (va !== vb) { if (va === null) return 1; if (vb === null) return -1; return (desc ? va < vb : va > vb) ? 1 : -1; }
+    return a < b ? -1 : 1; });
+  rosterList.setSort(col, desc);
   const keep = m => {
     const p = PR.get(m.name);
     if (onlineOnly && !m.online) return false;
@@ -2622,7 +2771,7 @@ function rosterView(v) {
     c[1].textContent = m.rank; c[2].textContent = `${m.level} ${m.cls}`;
     c[3].textContent = p && p.role ? ROLE_LABEL[p.role] : ""; c[4].innerHTML = PR.profIcons(p);
     const att = AT.icons(m.name);
-    c[5].innerHTML = att === null ? '<span class="muted">Unknown</span>' : att;
+    c[5].innerHTML = att === null ? "" : att; // not known yet: left empty, and the tooltip says so
     c[6].textContent = it.alt ? "" : EV.attendanceText(m.name);
     c[7].textContent = m.seen; if (m.online) c[7].style.color = "var(--tech)";
   });
@@ -2650,6 +2799,7 @@ function rosterDetail(k) {
   const atts = AT.list().map(a => { const st = AT.status(m ? m.name : p.name, a.id);
     return `${esc(a.name)}: ${st === true ? '<span class="tech">yes</span>' : st === false ? "no" : '<span class="muted">unknown</span>'}`; });
   if (atts.length) html += `<div style="margin-bottom:12px"><span class="tech">Attunements</span>&nbsp; ${atts.join("&nbsp;&nbsp;&nbsp;")}</div>`;
+  html += gearHtml(p);
   const [att, tot] = EV.attendanceFor(m ? m.name : p.name);
   if (tot) html += field("Attendance", `${att} of ${tot} events in the last 60 days (${Math.round(att / tot * 100)}%), alts included`);
   const loot = LOOT.forPlayer(m ? m.name : p.name);
@@ -2660,8 +2810,11 @@ function rosterDetail(k) {
   else html += '<div class="muted">No profile yet. Profiles appear once a member logs in with the addon.</div>';
   $("pBody").innerHTML = html;
   const isMe = k === MEK;
-  $("pWhisper").style.display = $("pInvite").style.display = isMe ? "none" : "";
-  $("pEdit").style.display = isMe ? "" : "none";
+  // Lay out only the buttons that apply.
+  let x = 78;
+  [["pGear", gearOf(p).length > 0], ["pWhisper", !isMe], ["pInvite", !isMe], ["pEdit", isMe]].forEach(([id, show]) => {
+    $(id).style.display = show ? "" : "none";
+    if (show) { $(id).style.left = x + "px"; x += parseInt($(id).style.width) + 8; } });
   setView("roster", "detail");
 }
 let pfRole = "";
@@ -2714,6 +2867,8 @@ $("afRemove").onclick = () => { const a = AT.get(afEditing); if (a) confirmPopup
 makeToggle($("rOnline"), () => { rosterList.offset = 0; rosterView("main"); });
 $("rMine").onclick = $("pEdit").onclick = rosterForm;
 $("pBack").onclick = () => rosterView("main");
+$("pGear").onclick = () => rosterGear(tabState.rCurrent);
+$("shBack").onclick = () => rosterDetail(tabState.rCurrent);
 $("pWhisper").onclick = () => { const n = $("pName").textContent; $("chatInput").value = `/w ${n} `; $("chatInput").focus(); };
 $("pInvite").onclick = () => chat(`You have invited ${esc($("pName").textContent)} to join your group.`, "c-system");
 $("pfRole").onclick = () => openDropdown($("pfRole"), ROLES, ROLE_LABEL, pfRole, v => { pfRole = v; $("pfRole").textContent = ROLE_LABEL[pfRole]; });
@@ -2734,7 +2889,7 @@ let blFilter = "current", formSev = "watch";
 const blList = pagedList($("blList"), { rows: 15,
   columns: [["Name", 8, 130], ["Offences", 146, 226, true], ["Severity", 380, 110], ["Status", 498, 86], ["Reports", 590, 60, true]],
   onClick: it => blDetail(it.k), onScroll: () => blView("list") });
-blList.empty.textContent = "Nobody matches. Report a player with the button above, or target them and type /tln add.";
+blList.empty.textContent = "Nothing matches. Report a player or a guild with the buttons above, or target a player and type /tln add.";
 function blMatches(e, q) {
   if (!q) return true;
   const has = s => s && s.toLowerCase().includes(q);
@@ -2749,7 +2904,7 @@ function blView(v) {
     .map(([k, e]) => ({ k, e }))
     .sort((a, b) => (STATUS_ORDER[a.e.status] - STATUS_ORDER[b.e.status]) || (SEV_RANK[b.e.severity] - SEV_RANK[a.e.severity]) || (a.k < b.k ? -1 : 1));
   blList.setItems(items, (c, { e }) => {
-    c[0].textContent = e.name; c[1].textContent = BL.reasonsText(e.reasons); c[2].innerHTML = SEV_ICON[e.severity] + SEV_LABEL[e.severity];
+    c[0].textContent = BL.label(e); c[1].textContent = BL.reasonsText(e.reasons); c[2].innerHTML = SEV_ICON[e.severity] + SEV_LABEL[e.severity];
     c[3].textContent = STATUS_LABEL[e.status]; c[3].style.color = e.status === "review" ? "var(--tech)" : e.status === "cleared" ? "var(--muted)" : "#fff";
     c[4].textContent = e.reports.length;
   });
@@ -2760,8 +2915,15 @@ function blDetail(k) {
   const e = db.blacklist[k];
   if (!e || e.deleted) { blView("list"); return; }
   tabState.blCurrent = k;
-  $("dName").textContent = e.name; $("dStatus").textContent = STATUS_LABEL[e.status];
-  $("dMeta").textContent = [e.class, e.guild ? `<${e.guild}>` : "No guild recorded", `First reported by ${e.addedBy} on ${fmtDate(e.added)}`].filter(Boolean).join("  ·  ");
+  $("dName").textContent = BL.label(e); $("dStatus").textContent = STATUS_LABEL[e.status];
+  const first = `First reported by ${e.addedBy} on ${fmtDate(e.added)}`;
+  if (BL.isGuild(e)) {
+    const m = BL.members(e);
+    $("dMeta").textContent = ["Guild", m.length ? "Members listed too: " + m.join(", ") : "No members listed on their own", first].join("  ·  ");
+  } else {
+    const g = e.guild && BL.findGuild(e.guild), listed = g && g.status !== "cleared";
+    $("dMeta").textContent = [e.class, e.guild ? `<${e.guild}>` + (listed ? ", also on the blacklist" : "") : "No guild recorded", first].filter(Boolean).join("  ·  ");
+  }
   $("dOff").innerHTML = '<span class="tech">Offences:</span> ' + esc(BL.reasonsText(e.reasons));
   $("dSev").innerHTML = '<span class="tech">Severity:</span> ' + SEV_ICON[e.severity] + SEV_LABEL[e.severity] + '&nbsp;&nbsp; <span class="tech">Last change:</span> ' + esc(e.updatedBy) + ", " + fmtDate(e.updated);
   $("dReports").innerHTML = [...e.reports].reverse().map(r => `<div style="margin-bottom:14px"><span class="tech">${fmtDate(r.at)}</span>  ·  ${esc(r.by)}  ·  ${esc(BL.reasonsText(BL.parse(r.r)))}<br>${esc(r.text)}</div>`).join("") || "No reports yet.";
@@ -2781,7 +2943,7 @@ $("dOfficer").onclick = ev => {
   if (a === "sev") { openDropdown(ev.target, SEVS, SEV_LABEL, e.severity, v => { e.severity = v; touch(e); }); return; }
   if (a === "confirm") { e.status = "active"; touch(e); }
   if (a === "clear") { e.status = "cleared"; touch(e); }
-  if (a === "remove") confirmPopup(`Remove ${esc(e.name)} from The Lord Nelson blacklist for everyone?`, () => { e.deleted = true; touch(e); print(TAG + esc(e.name) + " has been removed from the blacklist."); blView("list"); });
+  if (a === "remove") confirmPopup(`Remove ${esc(BL.label(e))} from The Lord Nelson blacklist for everyone?`, () => { e.deleted = true; touch(e); print(TAG + esc(BL.label(e)) + " has been removed from the blacklist."); blView("list"); });
 };
 const reasonToggles = {};
 OFFENCES.forEach(([k, label], i) => {
@@ -2791,14 +2953,29 @@ OFFENCES.forEach(([k, label], i) => {
   reasonToggles[k] = t; $("fReasons").appendChild(t);
 });
 const targetInfo = () => { const u = tabState.target && UNITS.find(u => u.name === tabState.target); return u ? [u.name, u.cls, u.guild] : [null]; };
-function blForm(name) {
-  let cls, guild;
-  if (!name) [name, cls, guild] = targetInfo();
-  const ex = name && BL.find(name);
-  $("fName").value = name ? pretty(name) : ""; $("fClass").value = cls || (ex && ex.class) || ""; $("fGuild").value = guild || (ex && ex.guild) || "";
+const BL_HINT = "Reports from members show as Reported until an officer confirms them. Everyone in the guild with the addon sees reports, so keep them factual. Take a screenshot if you can.";
+const BL_GUILD_HINT = "Everyone in a listed guild is flagged when you meet them: in your group, as your target, on nameplates and on tooltips. Members who've done something themselves can be reported as players too.";
+let formKind = null;
+function blForm(name, kind) {
+  let cls, guild, ex;
+  formKind = kind === "guild" ? "guild" : null;
+  if (formKind) {
+    if (!name) name = targetInfo()[2] || null;
+    ex = name && BL.findGuild(name);
+    $("fName").value = name ? BL.guildName(name) : "";
+  } else {
+    if (!name) [name, cls, guild] = targetInfo();
+    ex = name && BL.find(name);
+    $("fName").value = name ? pretty(name) : "";
+  }
+  $("fNameLbl").textContent = formKind ? "Guild name" : "Character name";
+  $("fName").placeholder = formKind ? "e.g. Bad Company" : "e.g. Sneakyloot Fenn";
+  document.querySelectorAll("#bl-form .playerOnly").forEach(el => el.style.display = formKind ? "none" : "");
+  $("fHint").textContent = formKind ? BL_GUILD_HINT : BL_HINT;
+  $("fClass").value = cls || (ex && ex.class) || ""; $("fGuild").value = guild || (ex && ex.guild) || "";
   $("fWhere").value = ZONE; $("fText").value = ""; $("fError").textContent = "";
   Object.values(reasonToggles).forEach(t => t.classList.remove("on"));
-  $("fTitle").textContent = ex ? "Add a report on " + ex.name : "Report a player";
+  $("fTitle").textContent = ex ? "Add a report on " + BL.label(ex) : formKind ? "Report a guild" : "Report a player";
   formSev = ex ? ex.severity : "watch"; $("fSev").textContent = SEV_LABEL[formSev];
   $("fSev").style.display = $("fSevLbl").style.display = amOfficer() ? "" : "none";
   setView("blacklist", "form");
@@ -2807,22 +2984,25 @@ function blForm(name) {
 $("bSearch").oninput = () => { blList.offset = 0; blView("list"); };
 $("bFilter").onclick = () => openDropdown($("bFilter"), BL_FILTERS, BL_FILTER_LABEL, blFilter, v => { blFilter = v; blList.offset = 0; blView("list"); });
 $("bAdd").onclick = () => blForm();
+$("bAddGuild").onclick = () => blForm(null, "guild");
 $("dBack").onclick = () => blView("list");
-$("dAdd").onclick = () => blForm(db.blacklist[tabState.blCurrent].name);
+$("dAdd").onclick = () => { const e = db.blacklist[tabState.blCurrent]; blForm(e.name, e.kind); };
 $("dWarn").onclick = () => {
   const e = db.blacklist[tabState.blCurrent];
   if (!inGroup) { print(TAG + "You're not in a group."); return; }
-  chat(`[Party] [${ME}]: Heads up: ${esc(e.name)} is on The Lord Nelson blacklist (${SEV_LABEL[e.severity]} - ${esc(BL.reasonsText(e.reasons))}).`, "c-party");
+  chat(`[Party] [${ME}]: Heads up: ${esc(BL.isGuild(e) ? "the guild " + BL.label(e) : e.name)} is on The Lord Nelson blacklist (${SEV_LABEL[e.severity]} - ${esc(BL.reasonsText(e.reasons))}).`, "c-party");
 };
 $("fTarget").onclick = () => { const [n, c, g] = targetInfo(); if (!n) { $("fError").textContent = "Target a player first."; return; }
-  $("fName").value = n; $("fClass").value = c; $("fGuild").value = g; $("fError").textContent = ""; };
+  if (formKind) { if (!g) { $("fError").textContent = "Your target isn't in a guild."; return; } $("fName").value = g; }
+  else { $("fName").value = n; $("fClass").value = c; $("fGuild").value = g; }
+  $("fError").textContent = ""; };
 $("fSev").onclick = () => openDropdown($("fSev"), SEVS, SEV_LABEL, formSev, v => { formSev = v; $("fSev").textContent = SEV_LABEL[formSev]; });
 $("fCancel").onclick = () => blView("list");
 $("fSubmit").onclick = () => {
   const reasons = {}; for (const [k, t] of Object.entries(reasonToggles)) if (t.classList.contains("on")) reasons[k] = true;
-  const [e, k] = blSubmit({ name: $("fName").value, class: $("fClass").value, guild: $("fGuild").value, reasons, where: $("fWhere").value, text: $("fText").value, severity: formSev });
+  const [e, k] = blSubmit({ name: $("fName").value, class: $("fClass").value, guild: $("fGuild").value, kind: formKind, reasons, where: $("fWhere").value, text: $("fText").value, severity: formSev });
   if (!e) { $("fError").textContent = k; return; }
-  print(TAG + "Report on " + esc(e.name) + " saved and shared with the guild.");
+  print(TAG + "Report on " + esc(BL.label(e)) + " saved and shared with the guild.");
   blDetail(k);
 };
 
@@ -3075,21 +3255,25 @@ UNITS.forEach(u => {
   d.innerHTML = `<div class="plate">${esc(u.name)}</div><div class="bar"></div><div class="body"></div>`;
   d.onmouseenter = () => showTooltip(u); d.onmouseleave = () => $("tooltip").style.display = "none";
   d.onclick = () => { document.querySelectorAll(".unit").forEach(x => x.classList.remove("targeted")); d.classList.add("targeted");
-    tabState.target = u.name; $("targetFrame").style.display = "block"; $("targetFrame").querySelector(".tname").textContent = u.name; alertPlayer(u.name, "is your target"); };
+    tabState.target = u.name; $("targetFrame").style.display = "block"; $("targetFrame").querySelector(".tname").textContent = u.name; alertPlayer(u.name, "is your target", false, u); };
   u.el = d; $("units").appendChild(d);
 });
 function showTooltip(u) {
   let html = `<div class="n" style="color:${u.hostile ? "#ff4040" : "#fff"}">${esc(u.name)}</div>` + (u.guild ? `<div style="color:#40ff40">&lt;${esc(u.guild)}&gt;</div>` : "") + `<div>Level ${u.level} ${esc(u.cls)} (Player)</div>`;
-  const e = BL.find(u.name);
+  let e = BL.find(u.name), head = e && e.status === "review" ? "Reported to The Lord Nelson" : "The Lord Nelson blacklist";
+  if (!e || e.status === "cleared") {
+    e = BL.findGuild(u.guild);
+    head = e && e.status === "review" ? "Their guild was reported to The Lord Nelson" : "Their guild is on The Lord Nelson blacklist";
+  }
   if (db.settings.tooltip && inGuild() && e && e.status !== "cleared")
-    html += `<div class="gap"></div><div class="c-tech">${SEV_ICON[e.severity]}${e.status === "review" ? "Reported to The Lord Nelson" : "The Lord Nelson blacklist"}: ${SEV_LABEL[e.severity]}</div><div>${esc(BL.reasonsText(e.reasons))}</div>`;
+    html += `<div class="gap"></div><div class="c-tech">${SEV_ICON[e.severity]}${head}: ${SEV_LABEL[e.severity]}</div><div>${esc(BL.reasonsText(e.reasons))}</div>`;
   $("tooltip").innerHTML = html; $("tooltip").style.display = "block";
 }
 let spawned = false, inGroup = false;
 $("spawnBtn").onclick = () => {
   spawned = !spawned; UNITS.forEach(u => u.el.classList.toggle("show", spawned));
   $("spawnBtn").textContent = spawned ? "Players walk out of view" : "Players walk into view";
-  if (spawned && db.settings.nameplates) UNITS.forEach((u, i) => setTimeout(() => alertPlayer(u.name, "is nearby"), 300 + i * 250));
+  if (spawned && db.settings.nameplates) UNITS.forEach((u, i) => setTimeout(() => alertPlayer(u.name, "is nearby", false, u), 300 + i * 250));
   if (!spawned) { tabState.target = null; $("targetFrame").style.display = "none"; $("tooltip").style.display = "none"; }
 };
 
@@ -3097,14 +3281,14 @@ $("spawnBtn").onclick = () => {
 const chatTag = n => { const e = BL.find(n); return db.settings.chatTag && inGuild() && e && e.status !== "cleared" ? SEV_ICON[e.severity] + '<span class="c-tech">[Blacklist]</span> ' : ""; };
 function fillSimPlayers() {
   const sel = $("simPlayer"), cur = sel.value;
-  sel.innerHTML = live(db.blacklist).map(([, e]) => e.name).sort().map(n => `<option>${esc(n)}</option>`).join("") + "<option>Friendlybob (not listed)</option>";
+  sel.innerHTML = live(db.blacklist).filter(([, e]) => !BL.isGuild(e)).map(([, e]) => e.name).sort().map(n => `<option>${esc(n)}</option>`).join("") + "<option>Friendlybob Meadows (not listed)</option>";
   if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
 }
 document.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => {
   const name = $("simPlayer").value.replace(" (not listed)", ""), kind = b.dataset.sim;
-  if (kind === "group") { inGroup = true; chat(`${esc(name)} joins the party.`, "c-system"); alertPlayer(name, "is in your group", true); }
+  if (kind === "group") { inGroup = true; chat(`${esc(name)} joins the party.`, "c-system"); alertPlayer(name, "is in your group", true, UNITS.find(u => u.name === name)); }
   if (kind === "whisper") { chat(`${chatTag(name)}[${esc(name)}] whispers: hey, want to buy some gold? cheap`, "c-whisper"); alertPlayer(name, "is whispering you"); }
-  if (kind === "trade") { chat(`${esc(name)} wants to trade with you.`, "c-system"); alertPlayer(name, "wants to trade with you", true); }
+  if (kind === "trade") { chat(`${esc(name)} wants to trade with you.`, "c-system"); alertPlayer(name, "wants to trade with you", true, UNITS.find(u => u.name === name)); }
   if (kind === "duel") { chat(`${esc(name)} has challenged you to a duel.`, "c-system"); alertPlayer(name, "challenged you to a duel", true); }
   if (kind === "say") chat(`${chatTag(name)}[${esc(name)}] says: anyone want to group for the Deadmines?`);
   if (kind === "invite") {
@@ -3122,11 +3306,11 @@ function showInvite(name) {
   $("iNo").onclick = () => p.style.display = "none";
 }
 const SIM_GROUPS = [
-  ["Duckworth", "Stratholme, live side", "dungeon", { tank: true, healer: true }, "Have the key"],
-  ["Codrington", "Arathi Basin", "pvp", {}, "Premade, any class"],
-  ["Fremantle", "Stranglethorn quests", "quest", {}, "Doing the page collection"],
-  ["Emmaham", "Zul'Farrak", "dungeon", { dps: true }, "Tank and healer ready"],
-  ["Victorybell", "Uldaman", "dungeon", { healer: true }, "Need a healer, then we go"],
+  ["Duckworth Grey", "Stratholme, live side", "dungeon", { tank: true, healer: true }, "Have the key"],
+  ["Codrington Vale", "Arathi Basin", "pvp", {}, "Premade, any class"],
+  ["Fremantle Rook", "Stranglethorn quests", "quest", {}, "Doing the page collection"],
+  ["Emmaham Lyons", "Zul'Farrak", "dungeon", { dps: true }, "Tank and healer ready"],
+  ["Victorybell Drake", "Uldaman", "dungeon", { healer: true }, "Need a healer, then we go"],
 ];
 $("simGroupPost").onclick = () => {
   const [name, activity, kind, need, note] = SIM_GROUPS[Math.floor(Math.random() * SIM_GROUPS.length)];
@@ -3200,7 +3384,7 @@ $("simCraftMade").onclick = () => {
   const r = PROF.requests("open").find(x => x.owner === MEK && x.status === "open");
   if (!r) { print("(Demo) Ask for something first: open Professions and use Ask for something."); return; }
   const who = PROF.whoCanMake(r.item).filter(n => key(n) !== MEK);
-  const name = who[0] || "Collingwud";
+  const name = who[0] || "Collingwud Ashford";
   const rec = db.requests[r.id];
   rec.status = "claimed"; rec.crafter = key(name); rec.crafterName = name; rec.updated = now(); rec.updatedBy = name; save();
   print(TAG + `${esc(name)} is making your ${reqText(rec)}.`); refresh();
@@ -3212,19 +3396,19 @@ $("simCraftMade").onclick = () => {
   }, 3000);
 };
 const SIM_RECRUITS = [
-  ["Pasley", 60, "Druid", "Restoration", "Guild recruitment forum", "Looking for a relaxed raiding guild. Available Thursdays and Sundays."],
-  ["Fairfax", 54, "Paladin", "Retribution", "Friend of Pellew", "Levelling with Pellew. Wants to join the Deadmines runs."],
-  ["Berkeley", 60, "Warlock", "Affliction", "Trade chat", "Has their own Molten Core attunement. Asked about raid times."],
-  ["Hallowell", 60, "Shaman", "Enhancement", "Met in Tarren Mill PvP", "Helped us take the hill back. Keen on world PvP."],
+  ["Pasley Brook", 60, "Druid", "Restoration", "Guild recruitment forum", "Looking for a relaxed raiding guild. Available Thursdays and Sundays."],
+  ["Fairfax Holt", 54, "Paladin", "Retribution", "Friend of Pellew Thorne", "Levelling with Pellew Thorne. Wants to join the Deadmines runs."],
+  ["Berkeley Stone", 60, "Warlock", "Affliction", "Trade chat", "Has their own Molten Core attunement. Asked about raid times."],
+  ["Hallowell Reed", 60, "Shaman", "Enhancement", "Met in Tarren Mill PvP", "Helped us take the hill back. Keen on world PvP."],
 ];
 $("simApply").onclick = () => {
   const next = SIM_RECRUITS.find(([n]) => !RC.get(n));
   if (!next) { print("(Demo) Every demo applicant has already applied. Reset demo data for more."); return; }
   const [name, level, cls, spec, source, notes] = next;
-  db.recruits[name.toLowerCase()] = { name, level, class: cls, spec, source, status: "applied", trialStart: null, notes, author: "Collingwud",
-    added: now(), updated: now(), updatedBy: "Collingwud" };
+  db.recruits[name.toLowerCase()] = { name, level, class: cls, spec, source, status: "applied", trialStart: null, notes, author: "Collingwud Ashford",
+    added: now(), updated: now(), updatedBy: "Collingwud Ashford" };
   save();
-  if (amOfficer()) print(`(Demo) Collingwud added ${esc(name)} (level ${level} ${esc(cls)}) to <span class="c-tech">Recruitment</span>.`);
+  if (amOfficer()) print(`(Demo) Collingwud Ashford added ${esc(name)} (level ${level} ${esc(cls)}) to <span class="c-tech">Recruitment</span>.`);
   else print("(Demo) An officer added an applicant. Members never receive recruitment, so switch to officer to see it.");
   refresh();
 };
@@ -3232,7 +3416,7 @@ $("simVote").onclick = () => {
   const list = live(db.recruits).filter(([, r]) => !RC.finished(r));
   if (!list.length) { print("(Demo) Nobody is waiting on a decision. Try Someone applies to the guild first."); return; }
   const [k, r] = list[Math.floor(Math.random() * list.length)];
-  const officer = Math.random() < 0.5 ? "Hardyy" : "Collingwud", vote = Math.random() < 0.75 ? "yes" : "no";
+  const officer = Math.random() < 0.5 ? "Hardyy Blackmoor" : "Collingwud Ashford", vote = Math.random() < 0.75 ? "yes" : "no";
   db.votes[k + ":" + officer.toLowerCase()] = { owner: officer.toLowerCase(), name: officer, recruit: k, vote, updated: now(), updatedBy: officer };
   save();
   print(amOfficer() ? `(Demo) ${officer} voted ${vote} on ${esc(r.name)}.` : "(Demo) An officer voted on an applicant. Switch to officer to see it.");
@@ -3241,12 +3425,12 @@ $("simVote").onclick = () => {
 const SIM_ANNOUNCEMENTS = [
   ["Molten Core this Thursday", "We're clearing Molten Core on Thursday. Bring fire resistance gear if you have it, and sign up with your role."],
   ["Guild meeting on Sunday", "Short guild meeting at 7:30pm on Sunday before the raid. We'll go over loot and the new addon."],
-  ["Fishing contest results", "Congratulations to Pellew for the biggest catch this week!"],
+  ["Fishing contest results", "Congratulations to Pellew Thorne for the biggest catch this week!"],
 ];
 $("simAnnounce").onclick = () => {
   const [title, body] = SIM_ANNOUNCEMENTS[Math.floor(Math.random() * SIM_ANNOUNCEMENTS.length)];
   const id = "sim-" + now() + Math.floor(Math.random() * 999);
-  db.announcements[id] = { title, body, pinned: false, author: "Collingwud", posted: now(), updated: now(), updatedBy: "Collingwud" };
+  db.announcements[id] = { title, body, pinned: false, author: "Collingwud Ashford", posted: now(), updated: now(), updatedBy: "Collingwud Ashford" };
   AU.record("announcements", db.announcements[id], "added");
   save();
   if (db.settings.loginAnnouncements) print(TAG + `New announcement: <span style="color:#fff">${esc(title)}</span>. Type <span class="c-tech">/tln</span> to read it.`);
@@ -3258,7 +3442,7 @@ $("simPollVote").onclick = () => {
     // No open poll: an officer starts one first.
     const id = "sim-p" + now();
     p = db.polls[id] = { id, question: "Shall we try Zul'Gurub on Wednesdays?", options: ["Yes", "No", "Every other week"],
-      opened: now(), closes: now() + 3 * DAY, author: "Collingwud", updated: now(), updatedBy: "Collingwud" };
+      opened: now(), closes: now() + 3 * DAY, author: "Collingwud Ashford", updated: now(), updatedBy: "Collingwud Ashford" };
     AU.record("polls", p, "added");
     if (db.settings.loginAnnouncements) print(TAG + `New poll: <span style="color:#fff">${esc(p.question)}</span>. Type <span class="c-tech">/tln polls</span> to vote.`);
   }
@@ -3308,7 +3492,7 @@ $("simStart").onclick = () => {
 
 // ============ Slash commands ============
 function printEntry(e) {
-  print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(e.name) + "</span> - " + STATUS_LABEL[e.status] + ", " + esc(BL.describe(e)));
+  print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(BL.label(e)) + "</span> - " + STATUS_LABEL[e.status] + ", " + esc(BL.describe(e)));
   const last = e.reports[e.reports.length - 1];
   if (last) print(`&nbsp;&nbsp;&nbsp;${e.reports.length} report(s). Latest by ${esc(last.by)} on ${fmtDate(last.at)}: ${esc(last.text)}`);
 }
@@ -3328,7 +3512,7 @@ $("chatInput").addEventListener("keydown", ev => {
   else if (cmd === "check") {
     const n = arg || tabState.target;
     if (!n) return print(TAG + "Usage: /tln check &lt;name&gt;");
-    const e = BL.find(n); e ? printEntry(e) : print(TAG + esc(pretty(n)) + " isn't on the blacklist.");
+    const e = BL.find(n) || BL.findGuild(n); e ? printEntry(e) : print(TAG + esc(pretty(n)) + " isn't on the blacklist.");
   } else if (cmd === "list") {
     const l = live(db.blacklist).map(([, e]) => e).filter(e => e.status !== "cleared"); l.forEach(printEntry);
     if (!l.length) print(TAG + "Nobody is on the blacklist.");
@@ -3406,8 +3590,8 @@ $("chatInput").addEventListener("keydown", ev => {
     print(TAG + "commands");
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
      ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|game|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
-     ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look someone up on the blacklist"],
-     ["/tln list", "list everyone currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
+     ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look a player or guild up on the blacklist"],
+     ["/tln list", "list every player and guild currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
      ["/tln loot [name]", "open the loot history, or list what someone has had recently"],
      ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"], ["/tln polls", "open guild polls"], ["/tln attune [quests]", "your raid attunements, or the ids of the quests in your log"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));

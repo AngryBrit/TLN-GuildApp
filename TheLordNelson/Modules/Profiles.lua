@@ -1,5 +1,5 @@
 -- The Lord Nelson – guild addon
--- Profiles: each member's main/alt link, role, spec, availability, professions.
+-- Profiles: each member's main/alt link, role, spec, availability, professions, attunements and gear.
 -- Members edit their own; officers can tidy up anyone's.
 
 local ADDON, ns = ...
@@ -18,7 +18,7 @@ function PR.CleanAtt(v)
   local ids, seen = {}, {}
   for id in v:gmatch("[^,]+") do
     id = TLN.Clean(id, 48)
-    if id:match("^[%w%-_:]+$") and not seen[id] and #ids < 30 then
+    if id:match("^[%w%-_: ]+$") and not seen[id] and #ids < 30 then -- spaces: see Attunements' Sanitize
       seen[id] = true
       ids[#ids + 1] = id
     end
@@ -32,6 +32,58 @@ local function GameId(v)
   v = tonumber(v)
   if v and v >= 1 and v < 2^31 and v == math.floor(v) then return v end
   return nil
+end
+
+-- Gear: what a character is wearing, shared on their profile (added in 2.12.0). One entry per slot,
+-- "slot:item:enchant:item level", comma-separated. nil means not shared yet. GEAR_SLOTS is every slot
+-- in the character window's order, with the name of its slot for the game's empty-slot picture.
+PR.GEAR_SLOTS = {
+  { 1, "Head", "HeadSlot" }, { 2, "Neck", "NeckSlot" }, { 3, "Shoulders", "ShoulderSlot" }, { 15, "Back", "BackSlot" },
+  { 5, "Chest", "ChestSlot" }, { 4, "Shirt", "ShirtSlot" }, { 19, "Tabard", "TabardSlot" }, { 9, "Wrists", "WristSlot" },
+  { 10, "Hands", "HandsSlot" }, { 6, "Waist", "WaistSlot" }, { 7, "Legs", "LegsSlot" }, { 8, "Feet", "FeetSlot" },
+  { 11, "Ring", "Finger0Slot" }, { 12, "Ring", "Finger1Slot" }, { 13, "Trinket", "Trinket0Slot" },
+  { 14, "Trinket", "Trinket1Slot" }, { 16, "Main hand", "MainHandSlot" }, { 17, "Off hand", "SecondaryHandSlot" },
+  { 18, "Ranged", "RangedSlot" },
+}
+-- Worn for looks: left out of the average item level.
+PR.COSMETIC_SLOTS = { [4] = true, [19] = true }
+local SLOT_LABEL = {}
+for _, s in ipairs(PR.GEAR_SLOTS) do SLOT_LABEL[s[1]] = s[2] end
+
+local function Whole(v, max)
+  v = tonumber(v)
+  if v and v >= 0 and v <= max and v == math.floor(v) then return v end
+end
+
+function PR.CleanGear(v)
+  if type(v) ~= "string" then return nil end
+  local out, seen = {}, {}
+  for entry in v:gmatch("[^,]+") do
+    local slot, item, enchant, level = entry:match("^%s*(%d+):(%d+):(%d+):(%d+)%s*$")
+    slot, item, enchant, level = tonumber(slot), GameId(item), Whole(enchant, 2^31 - 1), Whole(level, 5000)
+    if slot and SLOT_LABEL[slot] and not seen[slot] and item and enchant and level then
+      seen[slot] = true
+      out[#out + 1] = { slot, string.format("%d:%d:%d:%d", slot, item, enchant, level) }
+    end
+  end
+  table.sort(out, function(a, b) return a[1] < b[1] end)
+  for i, x in ipairs(out) do out[i] = x[2] end
+  return table.concat(out, ",")
+end
+
+-- A profile's gear in showing order: { { slot, label, item, enchant, level }, ... }. Empty if not shared.
+function PR.Gear(p)
+  local by = {}
+  for entry in ((p and p.gear) or ""):gmatch("[^,]+") do
+    local slot, item, enchant, level = entry:match("^(%d+):(%d+):(%d+):(%d+)$")
+    if slot then by[tonumber(slot)] = { tonumber(item), tonumber(enchant), tonumber(level) } end
+  end
+  local out = {}
+  for _, s in ipairs(PR.GEAR_SLOTS) do
+    local g = by[s[1]]
+    if g then out[#out + 1] = { slot = s[1], label = s[2], item = g[1], enchant = g[2], level = g[3] } end
+  end
+  return out
 end
 
 local function Sanitize(r)
@@ -54,6 +106,7 @@ local function Sanitize(r)
     main = TLN.Pretty(TLN.Clean(r.main, 48)), role = PR.ROLE_LABEL[r.role] and r.role or "",
     spec = TLN.Clean(r.spec, 40), availability = TLN.Clean(r.availability, 80), about = TLN.Clean(r.about, 200),
     class = TLN.Clean(r.class, 30), level = tonumber(r.level) or 0, profs = profs, att = PR.CleanAtt(r.att),
+    gear = PR.CleanGear(r.gear), ilvl = Whole(r.ilvl, 5000), -- both optional: added in 2.12.0
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -196,6 +249,41 @@ local function ReadProfessions()
   return out
 end
 
+-- What I'm wearing, as PR.CleanGear keeps it; nil if the game can't tell us.
+local function ReadGear()
+  if not GetInventoryItemID then return nil end
+  local getLevel = (C_Item and C_Item.GetDetailedItemLevelInfo) or GetDetailedItemLevelInfo
+  local t = {}
+  for _, s in ipairs(PR.GEAR_SLOTS) do
+    local item = GameId(TLN.Safe(GetInventoryItemID, "player", s[1]))
+    if item then
+      local link = TLN.Safe(GetInventoryItemLink, "player", s[1])
+      local enchant, level = 0, 0
+      if type(link) == "string" then
+        enchant = tonumber(link:match("item:%d+:(%d+)")) or 0
+        if getLevel then level = tonumber((TLN.Safe(getLevel, link))) or 0 end
+      end
+      t[#t + 1] = string.format("%d:%d:%d:%d", s[1], item, enchant, math.floor(level + 0.5))
+    end
+  end
+  return PR.CleanGear(table.concat(t, ","))
+end
+
+-- My average item level, as the character window shows it; else the average of what's worn.
+local function ReadItemLevel(gear)
+  if GetAverageItemLevel then
+    local ok, _, equipped = pcall(GetAverageItemLevel)
+    if ok and type(equipped) == "number" and not TLN.IsSecret(equipped) and equipped > 0 then
+      return math.floor(equipped + 0.5)
+    end
+  end
+  local sum, n = 0, 0
+  for _, g in ipairs(PR.Gear({ gear = gear })) do
+    if g.level > 0 and not PR.COSMETIC_SLOTS[g.slot] then sum, n = sum + g.level, n + 1 end
+  end
+  return n > 0 and math.floor(sum / n + 0.5) or nil
+end
+
 local function Same(a, b)
   return ns.Codec.Serialize(a) == ns.Codec.Serialize(b)
 end
@@ -237,7 +325,7 @@ function PR.TidyFirstName()
   end
 end
 
--- Refreshes class, level, professions and attunements from the game; only shares it if something changed.
+-- Refreshes class, level, professions, attunements and gear from the game; only shares it if something changed.
 function PR.RefreshFromGame()
   if not IsInGuild() then return end
   if not TLN.RosterLoaded() then C_Timer.After(10, PR.RefreshFromGame) return end
@@ -247,9 +335,12 @@ function PR.RefreshFromGame()
   local level = TLN.Safe(UnitLevel, "player") or 0
   local profs = ReadProfessions()
   local att = TLN.Attunements and TLN.Attunements.MineText() or (current and current.att)
+  local gear = ReadGear()
+  if gear == nil and current then gear = current.gear end
+  local ilvl = ReadItemLevel(gear) or (current and current.ilvl)
   if current and current.class == class and current.level == level and Same(current.profs or {}, profs)
-    and current.att == att then return end
-  PR.SaveMine({ class = class, level = level, profs = profs, att = att })
+    and current.att == att and current.gear == gear and current.ilvl == ilvl then return end
+  PR.SaveMine({ class = class, level = level, profs = profs, att = att, gear = gear, ilvl = ilvl })
 end
 
 local refreshTimer
@@ -265,3 +356,4 @@ end
 
 TLN.On("SKILL_LINES_CHANGED", QueueRefresh)
 TLN.On("PLAYER_LEVEL_UP", QueueRefresh)
+TLN.On("PLAYER_EQUIPMENT_CHANGED", QueueRefresh)

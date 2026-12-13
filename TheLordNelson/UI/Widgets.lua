@@ -595,6 +595,7 @@ function W.Input(parent, width, placeholder, maxLetters)
   ph:SetJustifyH("LEFT")
   ph:SetWordWrap(false)
   ph:SetText(placeholder or "")
+  e.placeholder = ph
   e:SetScript("OnEscapePressed", e.ClearFocus)
   e:SetScript("OnEnterPressed", e.ClearFocus)
   e:SetScript("OnEditFocusGained", function(self) FocusEdge(self, true) end)
@@ -718,6 +719,17 @@ function W.ScrollText(parent, width)
   local child = CreateFrame("Frame", nil, sf)
   child:SetSize(width, 10)
   sf:SetScrollChild(child)
+  -- Links in the text (items, spells) show their tooltip on hover; shift-click puts one in chat.
+  if child.SetHyperlinksEnabled then
+    child:SetHyperlinksEnabled(true)
+    child:SetScript("OnHyperlinkEnter", function(self, link)
+      GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+      pcall(GameTooltip.SetHyperlink, GameTooltip, link)
+      GameTooltip:Show()
+    end)
+    child:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
+    child:SetScript("OnHyperlinkClick", function(_, link) W.LinkClick(link) end)
+  end
   local fs = W.Label(child, 12)
   fs:SetPoint("TOPLEFT")
   fs:SetWidth(width)
@@ -755,12 +767,44 @@ function W.PagedList(parent, opts)
   end
   list.offset, list.items = 0, {}
 
-  for _, c in ipairs(opts.columns) do
+  -- Headings. With opts.sortable = { [n] = true, ... }, those headings can be clicked: onSort(n) is
+  -- called, and list:SetSort(n, descending) shows which one is in use, in white with an arrow.
+  list.heads = {}
+  for n, c in ipairs(opts.columns) do
     local h = W.Label(list, 11, TECH)
     h:SetPoint("TOPLEFT", c[2], 0)
     h:SetText(c[1])
+    list.heads[n] = h
+    if opts.sortable and opts.sortable[n] then
+      local b = CreateFrame("Button", nil, list)
+      b:SetPoint("TOPLEFT", c[2] - 2, 3)
+      b:SetSize(c[3], 16)
+      b:SetScript("OnClick", function() if opts.onSort then opts.onSort(n) end end)
+      b:SetScript("OnEnter", function() h:SetTextColor(1, 1, 1) end)
+      b:SetScript("OnLeave", function() list:SetSort(list.sortColumn, list.sortDesc) end)
+    end
   end
+  list.arrow = list:CreateTexture(nil, "OVERLAY")
+  list.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
+  list.arrow:SetSize(9, 8)
+  list.arrow:Hide()
   W.Line(list, -14)
+
+  function list:SetSort(n, desc)
+    self.sortColumn, self.sortDesc = n, desc and true or false
+    for i, h in ipairs(self.heads) do
+      local c = i == n and WHITE or TECH
+      h:SetTextColor(c[1], c[2], c[3])
+    end
+    local h = n and self.heads[n]
+    self.arrow:SetShown(h ~= nil)
+    if not h then return end
+    self.arrow:ClearAllPoints()
+    self.arrow:SetPoint("LEFT", h, "RIGHT", 3, 0)
+    -- The texture points down: flip it for ascending.
+    if desc then self.arrow:SetTexCoord(0, 0.5625, 0, 1) else self.arrow:SetTexCoord(0, 0.5625, 1, 0) end
+    self.arrow:SetVertexColor(TECH[1], TECH[2], TECH[3])
+  end
 
   list.rows = {}
   for i = 1, opts.rows do

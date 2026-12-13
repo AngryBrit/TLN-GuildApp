@@ -199,7 +199,7 @@ local function BuildForm(v)
   f.spec:SetPoint("TOPLEFT", 408, -50)
 
   W.FieldLabel(v, "Where did they come from?", 0, -88)
-  f.source = W.Input(v, 400, "e.g. Trade chat, or a friend of Hardyy", 60)
+  f.source = W.Input(v, 400, "e.g. Trade chat, or a friend of Hardyy Blackmoor", 60)
   f.source:SetPoint("TOPLEFT", 0, -104)
   W.FieldLabel(v, "Status", 416, -88)
   f.status = W.Dropdown(v, { "applied", "trial", "accepted", "declined" },

@@ -72,9 +72,9 @@ function FireEvent(event, ...)
 end
 
 -- Player and guild ------------------------------------------------------------------
-ME, MY_RANK = "Officerguy", 1
+ME, MY_RANK = "Officerguy Steele", 1
 ROSTER = {
-  { "Officerguy-", 1, true }, { "Memberlass-", 4, true }, { "Otherofficer-", 0, false }, { "Altylass-", 4, false },
+  { "Officerguy Steele-", 1, true }, { "Memberlass Hart-", 4, true }, { "Otherofficer Quayle-", 0, false }, { "Altylass Hart-", 4, false },
 }
 function SetMe(name, rank) ME, MY_RANK = name, rank end
 
@@ -201,6 +201,20 @@ C_TradeSkillUI = {
 }
 CRAFTS = {} -- recipe id -> item id it makes
 C_Item.GetItemInfo = function(id) return "Item " .. id, "|cff1eff00|Hitem:" .. id .. "::::|h[Item " .. id .. "]|h|r" end
+
+-- Worn gear: EQUIPPED[slot] = { item id, enchant id, item level }. AVERAGE_ILVL is what the character
+-- window shows (nil: the game doesn't say).
+EQUIPPED, AVERAGE_ILVL = {}, nil
+function GetInventoryItemID(unit, slot) return unit == "player" and EQUIPPED[slot] and EQUIPPED[slot][1] or nil end
+function GetInventoryItemLink(unit, slot)
+  local e = unit == "player" and EQUIPPED[slot]
+  if e then return "|cffa335ee|Hitem:" .. e[1] .. ":" .. e[2] .. "::::::::60:::::|h[Item " .. e[1] .. "]|h|r" end
+end
+C_Item.GetDetailedItemLevelInfo = function(link)
+  local id = tonumber(tostring(link):match("item:(%d+)"))
+  for _, e in pairs(EQUIPPED) do if e[1] == id then return e[3] end end
+end
+function GetAverageItemLevel() if AVERAGE_ILVL then return AVERAGE_ILVL + 3, AVERAGE_ILVL end return 0, 0 end
 GUILD_INVITES = {}
 C_GuildInfo.Invite = function(name) GUILD_INVITES[#GUILD_INVITES + 1] = name end
 

@@ -125,10 +125,13 @@ of updates redraws once.
 5. Checks the write rule **against this player's own guild roster**. A record claiming to be from an
    officer is refused if this player's roster says that person isn't one.
 6. Saves it and calls the collection's `onChange` with the previous version, which is how
-   notifications such as "Collingwud is making your Flask of the Titans" work.
+   notifications such as "Collingwud Ashford is making your Flask of the Titans" work.
 
 The blacklist uses its own `apply` so reports from different people are merged rather than
-overwritten.
+overwritten. A blacklisted guild is a record with `kind = "guild"`, filed under `g:` and the guild's
+name in lower case. No character name can contain a colon, so the two kinds can't collide, and a
+record is refused if its kind doesn't match its key. Versions before guilds were added refuse guild
+records for the same reason, since the key isn't the name's.
 
 Every change that's stored, from `Store.Put` or `Store.Apply` (including the blacklist's merge), is
 passed to the functions registered with `Store.OnRecorded(fn(col, id, rec, previous))`. The officer
@@ -232,6 +235,13 @@ capture might not fire in combat, but nothing errors.
   A record in `attunements` with the same id replaces a built-in one, and a tombstone hides it. The check runs
   with the profile refresh, 5 seconds after a quest is turned in or an achievement earned, after bag
   changes if any raid checks an item, and when the definitions change.
+- **Gear** works the same way: each addon reads its own character's worn items and shares them in its
+  profile's `gear` field, one `slot:item:enchant:item level` entry per slot, comma-separated (the
+  shirt and tabard included, for the character sheet), with the average item level in `ilvl`. That's a few hundred bytes
+  rather than full item links. It's shared a minute after the last `PLAYER_EQUIPMENT_CHANGED`, and
+  only if something changed. Receivers rebuild a link from the item and enchant ids for the tooltip,
+  so it shows the base item; the item level shown is the wearer's own. A profile without `gear` was
+  shared by a version from before 2.12.0.
 - **Polls** show counts, not names, but votes are ordinary guild records, so they aren't secret.
 - **The officer log** starts when it first records something and ignores older records that
   catch-up brings in, so a new officer's log isn't filled with history. It keeps 90 days and at most

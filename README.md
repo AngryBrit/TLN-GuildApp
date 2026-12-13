@@ -4,7 +4,7 @@ An in-game addon for **WoW Forever** that brings the guild The Lord Nelson toget
 announcements, polls, events with sign-ups and attendance (including repeating raids), a group
 finder, a professions directory with crafting requests, loot history with wishlists, a roster with
 member profiles and raid attunements, recruitment and an officer log for officers, and a shared
-blacklist of players who ninja loot, grief, harass, camp people in PvP or scam.
+blacklist of players and guilds who ninja loot, grief, harass, camp people in PvP or scam.
 
 Everything syncs between guild members automatically, using the game's hidden addon messages. There's
 no website, server or account to set up.
@@ -47,12 +47,12 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
 | Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
-| Roster | The guild with alts under their mains, profiles, attendance, recent loot and raid attunements | Everyone edits their own profile; officers choose which attunements are checked |
+| Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
 | Loot | Who got what, from which boss, instance and event. Your wishlist, and who wants a drop. Drops in your group can be collected for recording | Officers record loot, everyone keeps a wishlist |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Officer log | Who added, changed or removed what, as your copy of the addon saw it | Officers only |
-| Blacklist | Players to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
+| Blacklist | Players and whole guilds to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
 | Settings | Turn each alert on or off, set quiet hours, choose the guild's look or the game's own, and show or hide the minimap button | Everyone |
 
 The roster, attendance, loot history, an event's line-up, poll results and the officer log can be
@@ -66,8 +66,8 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 |---|---|
 | `/tln` | Open or close the guild window |
 | `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
-| `/tln check <name>` | Look someone up on the blacklist |
-| `/tln list` | List everyone currently on the blacklist |
+| `/tln check <name>` | Look a player or guild up on the blacklist |
+| `/tln list` | List every player and guild currently on the blacklist |
 | `/tln events` | List upcoming events and your replies |
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |

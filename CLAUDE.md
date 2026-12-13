@@ -76,7 +76,9 @@ a warning. Never commit the token, and never read `.env` out loud.
   unique. The roster gives the full name ("Collingwud Ashford") but `UnitName("player")` gives only the
   first, so `TLN.Me()` takes my full name from my roster entry (matched by GUID), and `TLN.Key` turns a
   bare first name into the full name of the one member who has it. Records can't be saved until the
-  roster has loaded, so nothing is filed under a first name by mistake.
+  roster has loaded, so nothing is filed under a first name by mistake. Everywhere else the game uses
+  full names (group lists, loot and chat messages, nameplates, targets), so names taken from those can
+  be stored and compared as they are.
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
 - **The catch-up request is one message.** `Q` lists every guild collection's `code:time` (about 14
@@ -110,7 +112,9 @@ a warning. Never commit the token, and never read `.env` out loud.
   tables rather than copying their values. Switching theme rebuilds the window (`UI.Rebuild`),
   so a tab's `build` must create everything fresh and work when called again. Game colours (item quality,
   class) are fine where the game uses them. No logo in the window.
-- **No real player data** in the repo: the demo and tests use made-up names.
+- **No real player data** in the repo: the demo and tests use made-up names. Give every character a
+  first name and surname ("Collingwud Ashford"), as WoW Forever does, so surname bugs show up in
+  tests. Only the tests of what happens with a bare first name use one on its own.
 - **Permissions model**: officers create events, announcements, loot and recruitment records;
   members sign up, post groups, ask for crafts, report players and edit their own profile.
 

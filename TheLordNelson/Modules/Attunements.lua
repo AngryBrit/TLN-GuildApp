@@ -63,7 +63,8 @@ end
 
 local function Sanitize(r)
   local name = TLN.Clean(r.name, 40)
-  if name == "" or type(r.id) ~= "string" or not r.id:match("^[%w%-_:]+$") or #r.id > 48 then return nil end
+  -- Spaces are allowed: officers with surnames made ids like "collingwud ashford-..." before 2.12.0.
+  if name == "" or type(r.id) ~= "string" or not r.id:match("^[%w%-_: ]+$") or #r.id > 48 then return nil end
   return {
     id = r.id, name = name, short = ShortOf(r.short, name),
     quests = AT.IdList(r.quests, AT.MAX_QUESTS), items = AT.IdList(r.items, AT.MAX_ITEMS),

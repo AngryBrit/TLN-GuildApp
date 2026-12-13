@@ -75,9 +75,11 @@ function Store.List(col, filter)
 end
 
 local counter = 0
+-- A new record id: my key (a surname's space becomes "_", so ids are one word), the time and a counter.
 function Store.NewId()
   counter = counter + 1
-  return string.format("%s-%x-%x", TLN.MyKey() or "x", GetServerTime(), counter + math.random(0, 4095) * 16)
+  local me = (TLN.MyKey() or "x"):gsub("%s", "_")
+  return string.format("%s-%x-%x", me, GetServerTime(), counter + math.random(0, 4095) * 16)
 end
 
 -- Latest change time held for a collection (used for delta sync).

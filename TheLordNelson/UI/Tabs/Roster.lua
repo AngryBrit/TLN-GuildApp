@@ -14,6 +14,16 @@ local ROLE_FILTER_LABEL = { all = "All roles", tank = "Tanks", healer = "Healers
 -- "Not attuned to" filter: filled in from the attunements in use each time the list is drawn.
 local ATT_FILTERS, ATT_FILTER_LABEL = { "any" }, { any = "Any attunement" }
 
+-- Sorting: click a column's heading to sort by it, click again to reverse. Each column, by its
+-- number, has a key (saved in settings) and the direction its first click sorts in.
+local SORTS = {
+  { key = "name" }, { key = "rank" }, { key = "level", desc = true }, { key = "role" },
+  { key = "profs" }, { key = "attuned", desc = true }, { key = "attends", desc = true }, { key = "seen" },
+}
+local SORT_COLUMN = {}
+for n, s in ipairs(SORTS) do SORT_COLUMN[s.key] = n end
+local ROLE_ORDER = { tank = 1, healer = 2, dps = 3 }
+
 ---------------------------------------------------------------------------
 -- List
 ---------------------------------------------------------------------------
@@ -82,12 +92,24 @@ local function BuildMain(v)
   Tab.list = W.PagedList(v, {
     top = -38, rows = 15,
     columns = {
-      { "Name", 8, 110 }, { "Rank", 122, 78, true }, { "Level and class", 204, 94, true },
-      { "Role", 302, 44 }, { "Professions", 350, 100, true }, { "Attuned", 454, 88 }, { "Attends", 546, 46 },
-      { "Last seen", 596, 60, true },
+      -- Name is wide enough for a first name and surname, an alt's indent and the addon dot.
+      { "Name", 8, 150 }, { "Rank", 162, 72, true }, { "Level and class", 238, 84, true },
+      { "Role", 326, 44 }, { "Professions", 374, 64, true }, { "Attuned", 442, 82 }, { "Attends", 528, 48 },
+      { "Last seen", 580, 70, true },
     },
     onClick = function(m) Tab:ShowDetail(m.key) end,
     onScroll = function() Tab:RefreshMain() end,
+    sortable = { true, true, true, true, true, true, true, true },
+    onSort = function(n)
+      local s = TLN_DB.settings
+      if s.rosterSort == SORTS[n].key then
+        s.rosterSortDesc = not s.rosterSortDesc
+      else
+        s.rosterSort, s.rosterSortDesc = SORTS[n].key, SORTS[n].desc or false
+      end
+      Tab.list.offset = 0
+      Tab:RefreshMain()
+    end,
     -- Professions (primary ones) and Attuned show icons; hovering them lists everything in words.
     hotColumns = { [5] = true, [6] = true },
     onCellEnter = function(cell, it, n)
@@ -121,9 +143,37 @@ local function AddonDot(name)
   return " |TInterface\\FriendsFrame\\StatusIcon-" .. (older and "Away" or "Online") .. ":0|t"
 end
 
+-- What a member is sorted on for a column; nil (nothing known) always goes last.
+local function SortValue(key, m)
+  if key == "name" then return m.key end
+  if key == "rank" then return m.rankIndex end
+  if key == "level" then return m.level end
+  if key == "seen" then return m.online and -1 or m.hours end
+  if key == "attends" then
+    local a, t = TLN.Events.AttendanceFor(m.name)
+    return t > 0 and a / t or nil
+  end
+  local p = PR.Get(m.name)
+  if key == "role" then return p and ROLE_ORDER[p.role] end
+  if key == "profs" then
+    local t = {}
+    for _, x in ipairs(PR.PrimaryProfs(p)) do t[#t + 1] = strlower(x.n) end
+    table.sort(t)
+    return #t > 0 and table.concat(t, ",") or nil
+  end
+  if key == "attuned" then
+    if not p or p.att == nil then return nil end
+    local n = 0
+    for _, a in ipairs(AT.List()) do
+      if AT.Status(m.name, a.id) == true then n = n + 1 end
+    end
+    return n
+  end
+end
+
 local function AttText(name)
   local t = AT.Icons(name)
-  if t == nil then return "|cffb8c4ceUnknown|r" end
+  if t == nil then return "" end -- not known yet: left empty, and the tooltip says so
   return t
 end
 
@@ -148,17 +198,33 @@ function Tab:RefreshMain()
     end
   end
 
-  local function GroupOnline(g)
-    if g.main.online then return true end
-    for _, a in ipairs(g.alts) do if a.online then return true end end
-    return false
+  -- Groups sort on their main, except Last seen, which uses whoever in the group was on last.
+  local s = TLN_DB.settings
+  local col = SORT_COLUMN[s.rosterSort] or SORT_COLUMN.seen
+  local key, desc = SORTS[col].key, s.rosterSortDesc and true or false
+  local vals = {}
+  for _, k in ipairs(order) do
+    local g = groups[k]
+    local v = SortValue(key, g.main)
+    if key == "seen" then
+      for _, a in ipairs(g.alts) do
+        local av = SortValue(key, a)
+        if av and (not v or av < v) then v = av end
+      end
+    end
+    vals[k] = v
   end
   table.sort(order, function(a, b)
-    local ga, gb = groups[a], groups[b]
-    local oa, ob = GroupOnline(ga), GroupOnline(gb)
-    if oa ~= ob then return oa end
+    local va, vb = vals[a], vals[b]
+    if va ~= vb then
+      if va == nil then return false end
+      if vb == nil then return true end
+      if desc then return va > vb end
+      return va < vb
+    end
     return a < b
   end)
+  self.list:SetSort(col, desc)
 
   local items, shown, online = {}, 0, 0
   local function Keep(m)
@@ -224,19 +290,38 @@ local function BuildDetail(v)
   d.body:SetPoint("TOPLEFT", 0, -62)
   d.body:SetPoint("BOTTOMRIGHT", 0, 36)
 
-  local back = W.Button(v, "Back", 70, function() Tab:Show("main") end)
-  back:SetPoint("BOTTOMLEFT", 0, 0)
+  d.back = W.Button(v, "Back", 70, function() Tab:Show("main") end)
+  d.back:SetPoint("BOTTOMLEFT", 0, 0)
+  d.gear = W.Button(v, "Gear", 70, function() Tab:ShowGear(Tab.current) end)
   d.whisper = W.Button(v, "Whisper", 80, function() W.Whisper(Tab.currentName) end)
-  d.whisper:SetPoint("LEFT", back, "RIGHT", 8, 0)
   d.invite = W.Button(v, "Invite to group", 120, function() W.Invite(Tab.currentName) end)
-  d.invite:SetPoint("LEFT", d.whisper, "RIGHT", 8, 0)
   d.edit = W.Button(v, "Edit my profile", 120, function() Tab:OpenForm() end, true)
-  d.edit:SetPoint("LEFT", d.invite, "RIGHT", 8, 0)
 end
 
 local function Field(label, value)
   if not value or value == "" then return nil end
   return TLN.TECH .. label .. "|r  " .. value
+end
+
+-- An item's link from its id and enchant, or nil while the game is still loading it (GET_ITEM_INFO_RECEIVED
+-- follows, and the profile is drawn again).
+local function GearLink(g)
+  local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local _, link = TLN.Safe(get, "item:" .. g.item .. ":" .. g.enchant)
+  if type(link) == "string" then return link end
+  if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, g.item) end
+  Tab.gearLoading = true
+end
+
+-- "Gear" with the average item level; the Gear button shows the items.
+local function GearText(p)
+  local n = 0
+  for _, g in ipairs(TLN.Profiles.Gear(p)) do
+    if not TLN.Profiles.COSMETIC_SLOTS[g.slot] then n = n + 1 end
+  end
+  if n == 0 then return nil end
+  return Field("Gear", (p.ilvl and p.ilvl > 0 and ("item level " .. p.ilvl .. " on average, ") or "")
+    .. n .. " item(s)  |cffb8c4ce(press Gear to see them)|r")
 end
 
 function Tab:ShowDetail(key)
@@ -263,6 +348,7 @@ function Tab:ShowDetail(key)
 
   local lines = {}
   local function add(s) if s then lines[#lines + 1] = s end end
+  self.gearLoading = false
   if p then
     add(Field("Role", p.role ~= "" and PR.ROLE_LABEL[p.role] or nil))
     add(Field("Spec", p.spec))
@@ -279,6 +365,7 @@ function Tab:ShowDetail(key)
     att[#att + 1] = a.name .. ": " .. (st == true and (TLN.TECH .. "yes|r") or st == false and "no" or "|cffb8c4ceunknown|r")
   end
   if #att > 0 then add(Field("Attunements", table.concat(att, "   "))) end
+  add(GearText(p))
   local attended, total = TLN.Events.AttendanceFor(self.currentName, TLN.Events.ATTENDANCE_DAYS)
   if total > 0 then
     add(Field("Attendance", string.format("%d of %d events in the last %d days (%d%%), alts included",
@@ -305,9 +392,17 @@ function Tab:ShowDetail(key)
   d.body:SetText(table.concat(lines, "\n\n"))
 
   local isMe = key == TLN.MyKey()
-  d.whisper:SetShown(not isMe)
-  d.invite:SetShown(not isMe)
-  d.edit:SetShown(isMe)
+  -- Lay out only the buttons that apply.
+  local prev = d.back
+  for _, pair in ipairs({ { d.gear, #TLN.Profiles.Gear(p) > 0 }, { d.whisper, not isMe }, { d.invite, not isMe }, { d.edit, isMe } }) do
+    local b, show = pair[1], pair[2]
+    b:SetShown(show)
+    if show then
+      b:ClearAllPoints()
+      b:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+      prev = b
+    end
+  end
   self:Show("detail")
 end
 
@@ -514,6 +609,7 @@ end
 function Tab:OnShow(view, key)
   if IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
   if view == "detail" and key then self:ShowDetail(key)
+  elseif view == "gear" and key then self:ShowGear(key)
   elseif view == "attune" then self:Show("attune")
   else self:Show(self.view == "attuneForm" and "attune" or (self.view or "main")) end
 end
@@ -521,20 +617,201 @@ end
 function Tab:Refresh()
   if self.view == "main" then self:RefreshMain()
   elseif self.view == "attune" then self:RefreshAttune()
-  elseif self.view == "detail" then self:ShowDetail(self.current) end
+  elseif self.view == "detail" then self:ShowDetail(self.current)
+  elseif self.view == "gear" then self:ShowGear(self.current) end
 end
+
+---------------------------------------------------------------------------
+-- Gear: a character sheet laid out like the game's character window
+---------------------------------------------------------------------------
+
+local SHEET_LEFT = { 1, 2, 3, 15, 5, 4, 19, 9 }
+local SHEET_RIGHT = { 10, 6, 7, 8, 11, 12, 13, 14 }
+local SHEET_BOTTOM = { 16, 17, 18 }
+local ICON, PITCH, TOP = 34, 40, -62
+local SLOT_FALLBACK = { -- the game's empty-slot pictures, if GetInventorySlotInfo can't say
+  HeadSlot = "Head", NeckSlot = "Neck", ShoulderSlot = "Shoulder", BackSlot = "Chest", ChestSlot = "Chest",
+  ShirtSlot = "Shirt", TabardSlot = "Tabard", WristSlot = "Wrists", HandsSlot = "Hands", WaistSlot = "Waist",
+  LegsSlot = "Legs", FeetSlot = "Feet", Finger0Slot = "Finger", Finger1Slot = "Finger", Trinket0Slot = "Trinket",
+  Trinket1Slot = "Trinket", MainHandSlot = "MainHand", SecondaryHandSlot = "SecondaryHand", RangedSlot = "Ranged",
+}
+
+local function EmptySlotTexture(slotName)
+  if GetInventorySlotInfo then
+    local ok, _, tex = pcall(GetInventorySlotInfo, slotName)
+    if ok and tex then return tex end
+  end
+  return "Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (SLOT_FALLBACK[slotName] or "Chest")
+end
+
+local function ItemIcon(item)
+  local get = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  return get and TLN.Safe(get, item) or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- The item's quality colour (r, g, b), or nil while the game is still loading it.
+local function QualityColour(item)
+  local q
+  if C_Item and C_Item.GetItemQualityByID then q = TLN.Safe(C_Item.GetItemQualityByID, item) end
+  if not q then q = select(3, TLN.Safe((C_Item and C_Item.GetItemInfo) or GetItemInfo, item)) end
+  local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+  if c then return c.r, c.g, c.b end
+end
+
+local function SlotButton(parent, info)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(ICON, ICON)
+  b.info = info -- { slot, label, slot name }
+  b.edge = b:CreateTexture(nil, "BACKGROUND")
+  b.edge:SetAllPoints()
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetPoint("TOPLEFT", 2, -2)
+  b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+  b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  b.level = b:CreateFontString(nil, "OVERLAY")
+  b.level:SetFont(W.FONT, 10, "OUTLINE")
+  b.level:SetPoint("BOTTOMRIGHT", -2, 3)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local g = self.g
+    if g then
+      pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. g.item .. ":" .. g.enchant)
+      if g.level > 0 and not TLN.Profiles.COSMETIC_SLOTS[g.slot] then GameTooltip:AddLine("Item level " .. g.level .. " on them", W.TECH[1], W.TECH[2], W.TECH[3]) end
+    else
+      GameTooltip:AddLine(self.info[2])
+      GameTooltip:AddLine("Nothing worn here", W.MUTED[1], W.MUTED[2], W.MUTED[3])
+    end
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnClick", function(self) if self.link then W.LinkClick(self.link) end end)
+  return b
+end
+
+local function BuildGear(v)
+  local s = { slots = {} }
+  Tab.s = s
+  s.name = W.Label(v, 20)
+  s.name:SetPoint("TOPLEFT", 0, -2)
+  s.meta = W.Label(v, 12, W.MUTED)
+  s.meta:SetPoint("TOPLEFT", 0, -32)
+  W.Line(v, -52)
+
+  local info = {}
+  for _, x in ipairs(TLN.Profiles.GEAR_SLOTS) do info[x[1]] = x end
+  local function Place(slot, side, i)
+    local b = SlotButton(v, info[slot])
+    if side == "left" then
+      b:SetPoint("TOPLEFT", 0, TOP - (i - 1) * PITCH)
+    elseif side == "right" then
+      b:SetPoint("TOPRIGHT", 0, TOP - (i - 1) * PITCH)
+    else
+      b:SetPoint("TOPLEFT", (i - 1) * 224, TOP - 8 * PITCH - 6)
+    end
+    -- The slot's name above the item's, as a label.
+    local width = side == "bottom" and 166 or 236
+    b.label = W.Cell(v, 10, W.MUTED, width)
+    b.label:SetText(info[slot][2])
+    b.name = W.Cell(v, 12, W.WHITE, width)
+    if side == "right" then
+      b.label:SetJustifyH("RIGHT")
+      b.label:SetPoint("TOPRIGHT", b, "TOPLEFT", -8, -2)
+      b.name:SetJustifyH("RIGHT")
+      b.name:SetPoint("BOTTOMRIGHT", b, "BOTTOMLEFT", -8, 3)
+    else
+      b.label:SetPoint("TOPLEFT", b, "TOPRIGHT", 8, -2)
+      b.name:SetPoint("BOTTOMLEFT", b, "BOTTOMRIGHT", 8, 3)
+    end
+    s.slots[slot] = b
+  end
+  for i, slot in ipairs(SHEET_LEFT) do Place(slot, "left", i) end
+  for i, slot in ipairs(SHEET_RIGHT) do Place(slot, "right", i) end
+  for i, slot in ipairs(SHEET_BOTTOM) do Place(slot, "bottom", i) end
+
+  -- The average item level in the middle, where the game shows the character.
+  s.avg = W.Label(v, 28, W.TECH, "CENTER")
+  s.avg:SetPoint("TOP", v, "TOP", 0, TOP - 3 * PITCH)
+  s.avgLabel = W.Label(v, 11, W.MUTED, "CENTER")
+  s.avgLabel:SetPoint("TOP", s.avg, "BOTTOM", 0, -4)
+  s.avgLabel:SetText("item level")
+
+  local back = W.Button(v, "Back", 70, function() Tab:ShowDetail(Tab.current) end)
+  back:SetPoint("BOTTOMLEFT", 0, 0)
+  local note = W.Label(v, 11, W.MUTED)
+  note:SetPoint("LEFT", back, "RIGHT", 12, 0)
+  note:SetText("Hover over an item for details, shift-click to link it in chat.")
+end
+
+function Tab:ShowGear(key)
+  local p = key and PR.Get(key)
+  if not p then self:Show("main") return end
+  self.current = key
+  self.gearLoading = false
+  local s, m = self.s, TLN.RosterEntry(key)
+  s.name:SetText((m and m.name) or p.name)
+  local level = (m and m.level > 0 and m.level) or p.level or 0
+  local class = (m and m.class ~= "" and m.class) or p.class or ""
+  local bits = {}
+  if level > 0 then bits[#bits + 1] = "Level " .. level .. " " .. class end
+  bits[#bits + 1] = "As worn when their profile was last shared, " .. TLN.FormatDate(p.updated)
+  s.meta:SetText(table.concat(bits, "  ·  "))
+  s.avg:SetText((p.ilvl and p.ilvl > 0) and p.ilvl or "?")
+
+  local by = {}
+  for _, g in ipairs(PR.Gear(p)) do by[g.slot] = g end
+  for slot, b in pairs(s.slots) do
+    local g = by[slot]
+    b.g = g
+    if g then
+      b.icon:SetTexture(ItemIcon(g.item))
+      b.icon:SetDesaturated(false)
+      b.icon:SetAlpha(1)
+      local r, gr, bl = QualityColour(g.item)
+      if r then b.edge:SetColorTexture(r, gr, bl, 1) else b.edge:SetColorTexture(W.EDGE[1], W.EDGE[2], W.EDGE[3], 0.8) end
+      -- A shirt or tabard's item level means nothing, so leave it off.
+      b.level:SetText((g.level > 0 and not TLN.Profiles.COSMETIC_SLOTS[g.slot]) and g.level or "")
+      b.link = GearLink(g)
+      b.name:SetTextColor(W.WHITE[1], W.WHITE[2], W.WHITE[3])
+      b.name:SetText(b.link or "|cffb8c4ceLoading...|r")
+    else
+      b.icon:SetTexture(EmptySlotTexture(b.info[3]))
+      b.icon:SetDesaturated(true)
+      b.icon:SetAlpha(0.45)
+      b.edge:SetColorTexture(W.EDGE[1], W.EDGE[2], W.EDGE[3], 0.35)
+      b.level:SetText("")
+      b.link = nil
+      b.name:SetTextColor(W.MUTED[1], W.MUTED[2], W.MUTED[3])
+      b.name:SetText("Nothing worn")
+    end
+  end
+  self:Show("gear")
+end
+
+-- Item names arrive from the server a moment after they're first asked for: draw the profile again.
+local itemTimer
+TLN.On("GET_ITEM_INFO_RECEIVED", function()
+  if itemTimer or not Tab.gearLoading or not Tab.views then return end
+  if not (Tab.views.detail:IsVisible() or Tab.views.gear:IsVisible()) then return end
+  itemTimer = C_Timer.NewTimer(0.3, function()
+    itemTimer = nil
+    if not Tab.current then return end
+    if Tab.views.gear:IsVisible() then Tab:ShowGear(Tab.current)
+    elseif Tab.views.detail:IsVisible() then Tab:ShowDetail(Tab.current) end
+  end)
+end)
 
 UI.RegisterTab("roster", {
   label = "Roster", order = 40,
   build = function(frame)
     PR, AT = TLN.Profiles, TLN.Attunements
     Tab.views = { main = W.View(frame), detail = W.View(frame), form = W.View(frame), attune = W.View(frame),
-      attuneForm = W.View(frame) }
+      attuneForm = W.View(frame), gear = W.View(frame) }
     BuildMain(Tab.views.main)
     BuildDetail(Tab.views.detail)
     BuildForm(Tab.views.form)
     BuildAttune(Tab.views.attune)
     BuildAttuneForm(Tab.views.attuneForm)
+    BuildGear(Tab.views.gear)
     Tab:Show("main")
     return Tab
   end,

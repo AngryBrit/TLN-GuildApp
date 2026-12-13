@@ -1,5 +1,5 @@
 -- The Lord Nelson – guild addon
--- Blacklist: ninja looters, griefers, harassers, PvP campers and scammers.
+-- Blacklist: ninja looters, griefers, harassers, PvP campers and scammers, and whole guilds of them.
 -- Members report; officers confirm, clear, remove and set severity.
 
 local ADDON, ns = ...
@@ -73,6 +73,35 @@ function BL.ReasonsText(set)
   return #t > 0 and table.concat(t, ", ") or "No offence given"
 end
 
+-- Guilds go on the list too, with kind = "guild". Their keys start "g:", which no character's can.
+-- A guild's name as stored: no angle brackets (the game shows guilds as <Name>), single spaces.
+function BL.GuildName(guild)
+  if type(guild) ~= "string" or TLN.IsSecret(guild) then return "" end
+  return TLN.Clean((TLN.Clean(guild, 200):gsub("[<>]", ""):gsub("%s+", " ")), 60)
+end
+
+function BL.GuildKey(guild)
+  local name = BL.GuildName(guild)
+  if name == "" then return nil end
+  return "g:" .. TLN.Lower(name)
+end
+
+function BL.IsGuild(e)
+  return e ~= nil and e.kind == "guild"
+end
+
+-- How an entry is shown: a guild in angle brackets, as the game shows guild names.
+function BL.Label(e)
+  return BL.IsGuild(e) and ("<" .. e.name .. ">") or e.name
+end
+
+-- The key an entry belongs under, or nil if its name won't do.
+local function EntryKey(r)
+  if r.kind == "guild" then return BL.GuildKey(r.name) end
+  local k = TLN.Key(r.name)
+  if k and not k:find(":", 1, true) then return k end
+end
+
 function BL.Describe(e)
   local s = BL.SEVERITY_LABEL[e.severity] or "Watch"
   if e.status == "review" then s = s .. ", reported but not yet confirmed" end
@@ -83,12 +112,32 @@ function BL.All()
   return Store.All(COL)
 end
 
--- Returns the live entry for a name, and its key.
+-- Returns the live entry for a player's name, and its key.
 function BL.Find(name)
-  local k = TLN.Key(name)
+  local k = EntryKey({ name = name })
   if not k then return nil end
   local e = Store.Get(COL, k)
   if e then return e, k end
+end
+
+-- Returns the live entry for a guild's name, and its key.
+function BL.FindGuild(guild)
+  local k = BL.GuildKey(guild)
+  if not k then return nil end
+  local e = Store.Get(COL, k)
+  if e then return e, k end
+end
+
+-- Players on the list who were recorded as being in this guild.
+function BL.Members(g)
+  local k, names = BL.GuildKey(g.name), {}
+  for _, e in pairs(BL.All()) do
+    if not e.deleted and not BL.IsGuild(e) and e.status ~= "cleared" and BL.GuildKey(e.guild) == k then
+      names[#names + 1] = e.name
+    end
+  end
+  table.sort(names)
+  return names
 end
 
 function BL.IsFlagged(e)
@@ -129,8 +178,11 @@ end
 ---------------------------------------------------------------------------
 
 local function Sanitize(r)
-  local name = TLN.Pretty(TLN.Clean(r.name, 48))
-  if not TLN.Key(name) or not BL.SEVERITY_LABEL[r.severity] or not BL.STATUS_LABEL[r.status] then return nil end
+  local guild = r.kind == "guild"
+  local name = guild and BL.GuildName(r.name) or TLN.Pretty(TLN.Clean(r.name, 48))
+  local kind = guild and "guild" or nil
+  if not EntryKey({ kind = kind, name = name }) or not BL.SEVERITY_LABEL[r.severity]
+    or not BL.STATUS_LABEL[r.status] then return nil end
   local reasons = {}
   if type(r.reasons) == "table" then
     for k, v in pairs(r.reasons) do
@@ -150,7 +202,8 @@ local function Sanitize(r)
     end
   end
   return {
-    id = r.id, name = name, class = TLN.Clean(r.class, 30), guild = TLN.Clean(r.guild, 60),
+    id = r.id, name = name, kind = kind,
+    class = guild and "" or TLN.Clean(r.class, 30), guild = guild and "" or TLN.Clean(r.guild, 60),
     reasons = reasons, severity = r.severity, status = r.status,
     addedBy = TLN.Clean(r.addedBy, 48), added = tonumber(r.added) or 0,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy,
@@ -161,11 +214,12 @@ end
 -- Members can add reports and re-flag cleared players; only officers can confirm,
 -- clear, delete or change severity.
 local function Apply(id, inc)
-  local k = TLN.Key(inc.name)
+  local k = EntryKey(inc)
   if not k or k ~= id then return false end
   local fromOfficer = TLN.IsOfficer(inc.updatedBy)
   local all = BL.All()
   local e = all[k]
+  if e and e.kind ~= inc.kind then return false end
 
   if not e then
     if inc.deleted and not fromOfficer then return false end
@@ -219,11 +273,18 @@ Store.Register(COL, { code = "bl", write = "member", sanitize = Sanitize, apply 
 -- Local actions
 ---------------------------------------------------------------------------
 
--- data = { name, class, guild, reasons = {key=true}, where, text, severity }
+-- data = { name, class, guild, reasons = {key=true}, where, text, severity, kind }
+-- kind = "guild" reports a whole guild; name is then the guild's name.
 function BL.Submit(data)
-  local k = TLN.Key(data.name)
-  if not k then return nil, "Enter a character name." end
-  if k == TLN.MyKey() then return nil, "You can't report yourself." end
+  local isGuild = data.kind == "guild"
+  local k = EntryKey({ kind = isGuild and "guild" or nil, name = data.name })
+  if isGuild then
+    if not k then return nil, "Enter a guild name." end
+    if k == BL.GuildKey(TLN.GUILD) then return nil, "You can't report your own guild." end
+  else
+    if not k then return nil, "Enter a character name." end
+    if k == TLN.MyKey() then return nil, "You can't report yourself." end
+  end
   if not data.reasons or not next(data.reasons) then return nil, "Tick at least one offence." end
   local text = TLN.Clean(data.text, 200)
   if text == "" then return nil, "Say briefly what happened." end
@@ -233,7 +294,8 @@ function BL.Submit(data)
   local e = all[k]
   if not e then
     e = {
-      name = TLN.Pretty(data.name), class = "", guild = "", reasons = {},
+      name = isGuild and BL.GuildName(data.name) or TLN.Pretty(data.name),
+      kind = isGuild and "guild" or nil, class = "", guild = "", reasons = {},
       severity = "watch", status = "review", addedBy = me, added = now, reports = {},
     }
   end
@@ -245,9 +307,11 @@ function BL.Submit(data)
     e.status = "active"
     if BL.SEVERITY_LABEL[data.severity] then e.severity = data.severity end
   end
-  local class, guild = TLN.Clean(data.class, 30), TLN.Clean(data.guild, 60)
-  if class ~= "" then e.class = class end
-  if guild ~= "" then e.guild = guild end
+  if not isGuild then
+    local class, guild = TLN.Clean(data.class, 30), TLN.Clean(data.guild, 60)
+    if class ~= "" then e.class = class end
+    if guild ~= "" then e.guild = guild end
+  end
   e.reasons = e.reasons or {}
   for key in pairs(data.reasons) do e.reasons[key] = true end
 
@@ -284,7 +348,7 @@ function BL.Delete(k)
   local e = BL.All()[k]
   if not e or not OfficerOnly() then return end
   Store.Delete(COL, k)
-  TLN.Print(e.name .. " has been removed from the blacklist.")
+  TLN.Print(BL.Label(e) .. " has been removed from the blacklist.")
 end
 
 ---------------------------------------------------------------------------
@@ -306,15 +370,33 @@ function TLN.Notify(chatText, screenText, kind)
   TLN.PlayAlertSound(kind or "warning")
 end
 
--- what: e.g. "is in your group". force skips the cooldown.
-function BL.Alert(name, what, force)
+-- The entry that applies to a player: their own, or else their guild's. A guild can only be
+-- matched when there's a unit to read it from (a nameplate, the target, a group member).
+function BL.Match(name, unit)
   local e, k = BL.Find(name)
-  if not BL.IsFlagged(e) then return end
+  if BL.IsFlagged(e) then return e, k end
+  if not unit then return nil end
+  local g, gk = BL.FindGuild(TLN.Safe(GetGuildInfo, unit))
+  if BL.IsFlagged(g) then return g, gk end
+end
+
+-- what: e.g. "is in your group". force skips the cooldown. unit lets their guild be checked.
+-- The cooldown is per entry, so a listed guild walking past raises one alert, not one per member.
+function BL.Alert(name, what, force, unit)
+  local e, k = BL.Match(name, unit)
+  if not e then return end
   local tkey = k .. "|" .. what
   local t = GetTime()
   if not force and lastAlert[tkey] and t - lastAlert[tkey] < ALERT_COOLDOWN then return end
   lastAlert[tkey] = t
   local icon = BL.SEVERITY_ICON[e.severity]
+  if BL.IsGuild(e) then
+    local who = TLN.Pretty(name)
+    TLN.Notify(icon .. "|cffffffff" .. who .. "|r of " .. BL.Label(e) .. " " .. what
+      .. ". Their guild is on the blacklist: " .. BL.Describe(e),
+      icon .. TLN.TECH .. "Blacklist:|r " .. who .. " " .. BL.Label(e) .. " " .. what)
+    return
+  end
   TLN.Notify(icon .. "|cffffffff" .. e.name .. "|r " .. what .. ". " .. BL.Describe(e),
     icon .. TLN.TECH .. "Blacklist:|r " .. e.name .. " " .. what)
 end
@@ -342,7 +424,8 @@ function BL.WarnGroup(k)
   local e = BL.All()[k]
   if not e then return end
   TLN.SendToGroup(string.format("Heads up: %s is on The Lord Nelson blacklist (%s - %s).",
-    e.name, BL.SEVERITY_LABEL[e.severity], BL.ReasonsText(e.reasons)))
+    BL.IsGuild(e) and ("the guild " .. BL.Label(e)) or e.name, BL.SEVERITY_LABEL[e.severity],
+    BL.ReasonsText(e.reasons)))
 end
 
 ---------------------------------------------------------------------------
@@ -360,7 +443,7 @@ local function ScanGroup()
     local k = name and TLN.Key(name)
     if k and not groupSeen[k] then
       groupSeen[k] = true
-      BL.Alert(name, "is in your group", true)
+      BL.Alert(name, "is in your group", true, prefix .. i)
     end
   end
 end
@@ -370,9 +453,15 @@ local function OnTooltip(tooltip)
   local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
   if not ok then return end
   local name = TLN.SafeUnitName(unit)
-  local e = name and BL.Find(name)
-  if not e or e.status == "cleared" then return end
-  local head = e.status == "review" and "Reported to The Lord Nelson" or "The Lord Nelson blacklist"
+  if not name then return end
+  local e = BL.Find(name)
+  local head = e and e.status == "review" and "Reported to The Lord Nelson" or "The Lord Nelson blacklist"
+  if not e or e.status == "cleared" then
+    e = BL.FindGuild(TLN.Safe(GetGuildInfo, unit))
+    if not e or e.status == "cleared" then return end
+    head = e.status == "review" and "Their guild was reported to The Lord Nelson"
+      or "Their guild is on The Lord Nelson blacklist"
+  end
   tooltip:AddLine(" ")
   tooltip:AddLine(BL.SEVERITY_ICON[e.severity] .. head .. ": " .. BL.SEVERITY_LABEL[e.severity], 50/255, 160/255, 177/255)
   tooltip:AddLine(BL.ReasonsText(e.reasons), 1, 1, 1, true)
@@ -408,12 +497,12 @@ TLN.On("GROUP_ROSTER_UPDATE", ScanGroup)
 TLN.On("NAME_PLATE_UNIT_ADDED", function(unit)
   if not TLN_DB.settings.nameplates then return end
   local name = TLN.SafeUnitName(unit)
-  if name then BL.Alert(name, "is nearby") end
+  if name then BL.Alert(name, "is nearby", false, unit) end
 end)
 
 TLN.On("PLAYER_TARGET_CHANGED", function()
   local name = TLN.SafeUnitName("target")
-  if name then BL.Alert(name, "is your target") end
+  if name then BL.Alert(name, "is your target", false, "target") end
 end)
 
 TLN.On("CHAT_MSG_WHISPER", function(_, sender)
@@ -436,7 +525,7 @@ end)
 
 TLN.On("TRADE_SHOW", function()
   local name = TLN.SafeUnitName("NPC")
-  if name then BL.Alert(name, "wants to trade with you", true) end
+  if name then BL.Alert(name, "wants to trade with you", true, "NPC") end
 end)
 
 TLN.On("DUEL_REQUESTED", function(name)
@@ -450,7 +539,7 @@ end)
 
 local function PrintEntry(e)
   local last = e.reports and e.reports[#e.reports]
-  TLN.Print(BL.SEVERITY_ICON[e.severity] .. "|cffffffff" .. e.name .. "|r - "
+  TLN.Print(BL.SEVERITY_ICON[e.severity] .. "|cffffffff" .. BL.Label(e) .. "|r - "
     .. BL.STATUS_LABEL[e.status] .. ", " .. BL.Describe(e))
   if last then
     print(string.format("   %d report(s). Latest by %s on %s: %s",
@@ -462,14 +551,14 @@ TLN.AddCommand({ "add", "report" }, "add [name]", "report a player to the blackl
   ns.UI.Show("blacklist", "form", rest ~= "" and rest or nil)
 end)
 
-TLN.AddCommand({ "check" }, "check <name>", "look someone up on the blacklist", function(rest)
+TLN.AddCommand({ "check" }, "check <name>", "look a player or guild up on the blacklist", function(rest)
   local name = rest ~= "" and rest or TLN.SafeUnitName("target")
   if not name then TLN.Print("Usage: /tln check <name>") return end
-  local e = BL.Find(name)
+  local e = BL.Find(name) or BL.FindGuild(name)
   if e then PrintEntry(e) else TLN.Print(TLN.Pretty(name) .. " isn't on the blacklist.") end
 end)
 
-TLN.AddCommand({ "list" }, "list", "list everyone currently on the blacklist", function()
+TLN.AddCommand({ "list" }, "list", "list every player and guild currently on the blacklist", function()
   local n = 0
   for _, e in pairs(BL.All()) do
     if not e.deleted and e.status ~= "cleared" then PrintEntry(e); n = n + 1 end

@@ -28,8 +28,42 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Added
 
-Nothing yet.
+- **Guilds on the blacklist.** Use **Report a guild** on the Blacklist tab to list a whole guild, with
+  the same reports, severity and officer checks as a player. Anyone in a listed guild is flagged when
+  you meet them: in your group, as your target, on their nameplate, in a trade and on their tooltip.
+  A guild walking past raises one nearby alert, not one per member. Whispers, invites and duels only
+  match players listed by name, as the game doesn't say which guild they come from. A guild's page
+  lists any of its members who are also listed on their own, and a player's page says when their guild
+  is listed too. `/tln check` looks up guilds as well as players.
+- **Gear on profiles.** A member's roster profile shows their average item level, and its **Gear**
+  button opens a character sheet laid out like the game's own: every slot labelled, with the item's icon,
+  name and item level, shirt and tabard included. Hover over an item to see it, or shift-click to link it in chat.
+  Each member's addon shares their own gear a minute after it changes, so it shows what they wore when
+  they last played, even while they're offline. Members show gear once they've logged in with this version.
+  Item links in other text, such as a profile's recent loot or an announcement, can be hovered and
+  shift-clicked too.
+- **Sort the roster.** Click any column's heading to sort by it: name, rank, level, role, professions,
+  attunements, attendance or last seen. Click it again to reverse the order. Alts stay under their
+  main, and the roster remembers your choice. It starts sorted by last seen, with whoever's online
+  first.
+
+### Changed
+
+- **Room for surnames in the roster.** The Name column is wider, so a first name and surname fit
+  without being cut off. The other columns are a little narrower to make room.
+- **Less clutter in the Attuned column.** Members whose attunements aren't known yet show nothing
+  there instead of "Unknown". Hovering still says they're not known.
+- **Surnames are capitalised.** A name typed in lower case, such as "sneakyloot fenn", now shows as
+  "Sneakyloot Fenn", not "Sneakyloot fenn".
+
+### Fixed
+
+- **Attunements added by officers with a surname now reach everyone.** A new attunement's id included
+  the officer's name, and a surname's space made every other player refuse it. Nobody else saw it, and
+  it never counted as attuned. New ids leave the space out, and attunements already added this way
+  are now accepted, so they show up once everyone has updated.
 
 ## [2.11.0] - 2026-12-12
 ### Changed

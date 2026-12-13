@@ -8,8 +8,8 @@ local function SentKinds()
   return table.concat(k)
 end
 local function Announce(id)
-  Receive(ns, "announcements", id, { title = "Raid night", body = "Thursday", posted = NOW, author = "Otherofficer",
-    updated = NOW, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+  Receive(ns, "announcements", id, { title = "Raid night", body = "Thursday", posted = NOW, author = "Otherofficer Quayle",
+    updated = NOW, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
 end
 
 -- A character in another guild: nothing runs

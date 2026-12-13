@@ -20,6 +20,7 @@ TLN.DEFAULTS = {
   -- general
   loginAnnouncements = true, groupAlerts = true, craftAlerts = true,
   -- appearance
+  rosterSort = "seen", rosterSortDesc = false, -- the roster's sort column (see SORTS in UI/Tabs/Roster.lua)
   theme = "nelson", minimap = true, -- "nelson" (the guild's colours), "game" (the game's own look) or "ellesmere" (EllesmereUI's)
   -- which sound each kind of alert plays (keys of TLN.SOUNDS); "sound" above turns them all off
   soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck",
@@ -199,12 +200,13 @@ function TLN.Key(name)
   return k
 end
 
--- Display form: realm stripped, first letter capitalised, no escape codes.
+-- Display form: realm stripped, each name (first and surname) capitalised, no escape codes.
 function TLN.Pretty(name)
   name = tostring(name or ""):gsub("|", "")
   name = name:match("^%s*(.-)%s*$")
   name = name:match("^([^%-]+)") or name
-  return (name:gsub("^%l", string.upper))
+  name = name:match("^(.-)%s*$")
+  return ((" " .. name):gsub("(%s)(%l)", function(s, c) return s .. c:upper() end):sub(2))
 end
 
 -- Single-line text with escape codes removed, trimmed and clipped.

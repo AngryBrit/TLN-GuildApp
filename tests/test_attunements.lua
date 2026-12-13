@@ -12,12 +12,12 @@ check(#AT.List() == 1 and AT.Get("std-ony").items == "16309" and AT.Get("std-ony
   "Onyxia's Lair is built in, checked by the amulet")
 
 -- Checking my own character
-SetMe("Memberlass", 4)
+SetMe("Memberlass Hart", 4)
 ITEMS_HELD[AMULET] = 1
 check(AT.MineText() == "std-ony", "attuned by carrying the amulet")
 PR.RefreshFromGame()
-check(PR.Mine().att == "std-ony" and AT.Status("Memberlass", "std-ony") == true, "the result is shared on my profile")
-check(AT.ShortText("Memberlass") == "Ony", "short names for the roster")
+check(PR.Mine().att == "std-ony" and AT.Status("Memberlass Hart", "std-ony") == true, "the result is shared on my profile")
+check(AT.ShortText("Memberlass Hart") == "Ony", "short names for the roster")
 
 -- In the bank doesn't count: the entrance looks in your bags
 ITEMS_HELD[AMULET], ITEMS_BANKED[AMULET] = nil, 1
@@ -30,19 +30,19 @@ ITEMS_HELD[AMULET], ITEMS_BANKED[AMULET] = 1, nil
 -- Members can't change what's checked
 local r, err = AT.Save("std-ony", { name = "Onyxia's Lair", items = "1" })
 check(r == nil and err:find("officers"), "members can't edit attunements")
-Receive(ns, "attunements", "std-ony", { name = "Onyxia's Lair", items = "1", updated = NOW, updatedBy = "Memberlass" },
-  "GUILD", "Memberlass-")
+Receive(ns, "attunements", "std-ony", { name = "Onyxia's Lair", items = "1", updated = NOW, updatedBy = "Memberlass Hart" },
+  "GUILD", "Memberlass Hart-")
 check(AT.Get("std-ony").items == "16309", "an attunement from a member is refused")
 
 -- Officers add a raid as WoW Forever releases it: Alliance and Horde quests side by side
-SetMe("Officerguy", 1)
+SetMe("Officerguy Steele", 1)
 check(select(2, AT.Save(nil, { name = "Nothing" })) == "Add a quest, an item or an achievement to check.", "something to check is needed")
 local raid = AT.Save(nil, { name = "Spring Raid", short = "SR", quests = "90001, 90002 90001 x", items = "", achievement = "" })
 check(raid and raid.quests == "90001,90002" and #AT.List() == 2 and AT.List()[2].id == raid.id, "a new raid goes at the end")
 check(AT.ChecksText(raid) == "quest 90001, or quest 90002", "what's checked, in words")
 
 -- Only shared when it changes, and checked again after a quest
-SetMe("Memberlass", 4)
+SetMe("Memberlass Hart", 4)
 RunTimers()
 ClearSent()
 PR.RefreshFromGame()
@@ -52,11 +52,11 @@ QUESTS_DONE[90002] = true
 FireEvent("QUEST_TURNED_IN", 90002)
 RunTimers()
 local sent = SentRecords(ns)
-check(AT.Status("Memberlass", raid.id) == true and #sent == 1 and sent[1].code == "pr",
+check(AT.Status("Memberlass Hart", raid.id) == true and #sent == 1 and sent[1].code == "pr",
   "a turned-in quest is checked and shared (the Horde quest counts as well as the Alliance one)")
 
 -- Officers override the built-in one, hide it and bring it back
-SetMe("Officerguy", 1)
+SetMe("Officerguy Steele", 1)
 r = AT.Save("std-ony", { name = "Onyxia's Lair", short = "Ony", items = "16309, 99999", quests = "", achievement = "" })
 check(r and AT.Get("std-ony").items == "16309,99999" and AT.Get("std-ony").order == 10 and #AT.List() == 2,
   "an officer's version replaces the built-in one and keeps its place")
@@ -69,28 +69,28 @@ r = AT.Save(nil, { name = "Ruby's Sanctum Hall", short = "", achievement = "5000
 check(r and r.short == "RSH", "the raid's initials when no short name is given")
 
 -- A new definition from another officer is checked straight away
-SetMe("Memberlass", 4)
+SetMe("Memberlass Hart", 4)
 ACHIEVEMENTS_DONE[5001] = true
 RunTimers()
 Receive(ns, "attunements", "fresh", { name = "Summer Raid", short = "SuR", quests = "", items = "", achievement = 5001, order = 60,
-  updated = NOW + 5, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+  updated = NOW + 5, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
 RunTimers()
-check(AT.Status("Memberlass", "fresh") == true, "attuned by an achievement, checked when the definition arrives")
+check(AT.Status("Memberlass Hart", "fresh") == true, "attuned by an achievement, checked when the definition arrives")
 
 -- Bad definitions
-Receive(ns, "attunements", "bad id!", { name = "Bad", quests = "1", updated = NOW, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+Receive(ns, "attunements", "bad id!", { name = "Bad", quests = "1", updated = NOW, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
 check(Store.All("attunements")["bad id!"] == nil, "a strange id is refused")
-Receive(ns, "attunements", "nameless", { name = "", quests = "1", updated = NOW, updatedBy = "Otherofficer" }, "GUILD", "Otherofficer-")
+Receive(ns, "attunements", "nameless", { name = "", quests = "1", updated = NOW, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
 check(Store.All("attunements").nameless == nil, "a definition needs a name")
 
 -- Other people's profiles
-check(AT.Status("Altylass", "std-ony") == nil and AT.ShortText("Altylass") == nil, "no profile means unknown")
-Receive(ns, "profiles", "altylass", { owner = "Altylass", name = "Altylass", class = "Mage", level = 60,
-  updated = NOW, updatedBy = "Altylass" }, "GUILD", "Altylass-")
-check(AT.Status("Altylass", "std-ony") == nil, "a profile from before attunements were checked is unknown, not no")
-Receive(ns, "profiles", "altylass", { owner = "Altylass", name = "Altylass", class = "Mage", level = 60, att = "fresh,,bad id!,fresh",
-  updated = NOW + 1, updatedBy = "Altylass" }, "GUILD", "Altylass-")
-check(PR.Get("Altylass").att == "fresh" and AT.Status("Altylass", "std-ony") == false, "shared attunements are tidied")
+check(AT.Status("Altylass Hart", "std-ony") == nil and AT.ShortText("Altylass Hart") == nil, "no profile means unknown")
+Receive(ns, "profiles", "altylass hart", { owner = "Altylass Hart", name = "Altylass Hart", class = "Mage", level = 60,
+  updated = NOW, updatedBy = "Altylass Hart" }, "GUILD", "Altylass Hart-")
+check(AT.Status("Altylass Hart", "std-ony") == nil, "a profile from before attunements were checked is unknown, not no")
+Receive(ns, "profiles", "altylass hart", { owner = "Altylass Hart", name = "Altylass Hart", class = "Mage", level = 60, att = "fresh,,bad id!,fresh",
+  updated = NOW + 1, updatedBy = "Altylass Hart" }, "GUILD", "Altylass Hart-")
+check(PR.Get("Altylass Hart").att == "fresh" and AT.Status("Altylass Hart", "std-ony") == false, "shared attunements are tidied")
 
 -- Icons for the roster, from the game
 local KEY = "Interface\\Icons\\INV_Misc_Key_03"
@@ -100,31 +100,31 @@ check(AT.Icon(AT.DEFAULTS[1]) == 134125, "Onyxia's Lair shows the Drakefire Amul
 local realAchievement = GetAchievementInfo
 GetAchievementInfo = function(id) return id, "Achievement", 10, true, 1, 1, 26, "", 0, 236000 end
 check(AT.Icon(AT.Get("fresh")) == 236000, "an achievement attunement shows the achievement's icon")
-check(AT.Icons("Altylass") == "|T236000:18:18|t", "the roster shows icons for what they're attuned to")
+check(AT.Icons("Altylass Hart") == "|T236000:18:18|t", "the roster shows icons for what they're attuned to")
 GetAchievementInfo = function(id) return id, "Achievement", 10, true, 1, 1, 26, "", 0, "|Tbad|t" end
 check(AT.Icon(AT.Get("fresh")) == KEY, "an odd icon is never used")
 GetAchievementInfo = realAchievement
 C_Item.GetItemIconByID = nil
-check(AT.Icons("Nobodyhere") == nil, "unknown stays unknown")
+check(AT.Icons("Nobodyhere Gone") == nil, "unknown stays unknown")
 
 -- Events that need an attunement
-SetMe("Officerguy", 1)
+SetMe("Officerguy Steele", 1)
 local e = EV.Save(nil, { title = "Onyxia", kind = "raid", start = NOW + DAY, duration = 90, need = {}, attune = "std-ony" })
 check(e and e.attune == "std-ony", "an event can need an attunement")
 local function signup(name, status)
   Receive(ns, "signups", e.id .. ":" .. name:lower(), { owner = name, name = name, event = e.id, status = status, role = "dps",
     start = e.start, updated = NOW, updatedBy = name }, "GUILD", name .. "-")
 end
-signup("Altylass", "accept")
-signup("Memberlass", "accept")
-signup("Otherofficer", "accept")
+signup("Altylass Hart", "accept")
+signup("Memberlass Hart", "accept")
+signup("Otherofficer Quayle", "accept")
 local s = EV.Summary(e.id)
-check(#s.notAttuned == 1 and s.notAttuned[1].name == "Altylass", "the line-up flags who isn't attuned (unknown isn't flagged)")
+check(#s.notAttuned == 1 and s.notAttuned[1].name == "Altylass Hart", "the line-up flags who isn't attuned (unknown isn't flagged)")
 check(EV.LineUpFlags(e, s.notAttuned[1]) == "Not attuned", "shown as a flag")
-check(TLN.Export.Event("sheet", e.id):find("Altylass\tComing\tDPS\tNot attuned"), "and in the line-up export")
+check(TLN.Export.Event("sheet", e.id):find("Altylass Hart\tComing\tDPS\tNot attuned"), "and in the line-up export")
 
 -- Signing up without it warns you
-SetMe("Memberlass", 4)
+SetMe("Memberlass Hart", 4)
 ITEMS_HELD[AMULET] = nil
 ClearPrints()
 EV.SignUp(e.id, "accept")
@@ -146,3 +146,12 @@ check(Printed("8730.*Nefarius's Corruption"), "/tln attune quests lists quest id
 
 -- Roster export
 check(TLN.Export.Roster("sheet"):find("\tAttuned\t"), "the roster export has an attuned column")
+
+-- Record ids are one word, even for an officer with a surname
+check(not ns.Store.NewId():find(" ", 1, true), "a new record id has no spaces")
+-- Officers with surnames made ids with spaces before 2.12.0: those are still accepted and counted
+SetMe("Officerguy Steele", 1)
+Receive(ns, "attunements", "otherofficer quayle-6000-1", { name = "Winter Raid", short = "WR", quests = "90002",
+  items = "", achievement = 0, order = 9, updated = NOW + 500, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
+check(AT.Get("otherofficer quayle-6000-1") ~= nil, "an attunement whose id has a space is accepted")
+check(PR.CleanAtt("std-ony,otherofficer quayle-6000-1") == "otherofficer quayle-6000-1,std-ony", "and kept on profiles")

@@ -63,13 +63,13 @@ Click someone's post to **whisper** them or **ask to join**. Asking sends them a
 
 ![The Roster tab](images/roster.png)
 
-The whole guild, with alts grouped under their mains, and each main's attendance. The Professions column shows each member's primary professions as the game's icons (not cooking, fishing or first aid): hover over them to see every profession, secondary ones included, with skill. The Attuned column shows an icon for each raid they're attuned to (for Onyxia's Lair, the Drakefire Amulet): hover over it to see every attunement and whether they have it. A member's profile lists every profession, and also shows their recent loot and raid attunements. Search by name, class or profession, filter by role, or show only people who are online. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
+The whole guild, with alts grouped under their mains, and each main's attendance. The Professions column shows each member's primary professions as the game's icons (not cooking, fishing or first aid): hover over them to see every profession, secondary ones included, with skill. The Attuned column shows an icon for each raid they're attuned to (for Onyxia's Lair, the Drakefire Amulet): hover over it to see every attunement and whether they have it. A member's profile lists every profession, and also shows their recent loot, raid attunements and average item level. Press **Gear** on a profile to see what they're wearing on a character sheet laid out like the game's: each slot labelled, with the item's icon, name and item level, or "Nothing worn". Hover over an item for its tooltip, or shift-click it to link it in chat. Gear is shared by each member's own addon, so it shows what they wore when they last played, for members who run the addon. Search by name, class or profession, filter by role, or show only people who are online. Click a column's heading to sort by it, and click it again to reverse the order; the roster remembers your choice. It starts sorted by **Last seen**, with whoever's online first. Alts stay under their main, sorted with them. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
 
 A green dot after a name means that person is online and running the addon; a yellow dot means they're on an older version, and their profile says which. Anyone online without a dot isn't running it, or hasn't logged in since they updated to a version that answers.
 
 ### Raid attunements
 
-Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, for example "Ony". A character shows *Unknown* until its player logs in with the addon. The **Not attuned** filter lists everyone who isn't attuned to a raid (or isn't known to be).
+Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, with an icon for each raid. A character's column stays empty until its player logs in with the addon; hover over it to see which attunements aren't known yet. The **Not attuned** filter lists everyone who isn't attuned to a raid (or isn't known to be).
 
 A character counts as attuned if any one of the raid's checks passes: a completed quest, an item carried in their bags, or an achievement. Of WoW Forever's launch raids, only Onyxia's Lair needs an attunement, so it's the one built in: every raider must carry a Drakefire Amulet in their bags (it doesn't need to be equipped). An amulet left in the bank doesn't count, and `/tln attune` says so. The Barrow Deeps and Hyjal Summit need nothing to enter.
 
@@ -134,6 +134,8 @@ It's kept by your own addon and never shared, so it only holds what your copy sa
 ## Blacklist
 Target someone and type `/tln add`, or use **Report a player**. Tick what they did and add a short, factual note.
 
+To list a whole guild, use **Report a guild**. Type the guild's name, or target one of its members and press **Use target**. Guilds show in angle brackets, such as *<Bad Company>*, and go through the same reports and officer checks as players.
+
 - **Members'** reports show as *Reported* until an officer looks at them.
 - **Officers'** reports go straight onto the list as *Blacklisted*, and officers set the severity: *Watch*, *Avoid* or *Kill on sight*. Officers can also confirm, clear or remove any entry.
 
@@ -143,6 +145,8 @@ You get a chat message, an on-screen alert and a sound when a listed player:
 - whispers you, invites you to a group, opens a trade or challenges you to a duel
 
 Their tooltip shows a blacklist line, and their chat messages get a **[Blacklist]** tag. **Warn my group** posts a one-line heads-up to group chat.
+
+Members of a listed guild are flagged when they join your group, appear nearby, become your target or open a trade, and their tooltip says their guild is listed. You get one nearby alert per guild, not one per member. Whispers, invites, duels and chat tags only work for players listed by name, because the game doesn't say which guild those come from.
 
 ## Settings
 Turn each warning on or off, choose whether to hear about new announcements at login, new group finder posts and craft requests you can make, and auto-decline invites from listed players. Officers can also choose which drops are collected for recording.
@@ -159,8 +163,8 @@ Under **Appearance**:
 |---|---|
 | `/tln` | Open or close the guild window |
 | `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
-| `/tln check <name>` | Look someone up on the blacklist |
-| `/tln list` | List everyone currently on the blacklist |
+| `/tln check <name>` | Look a player or guild up on the blacklist |
+| `/tln list` | List every player and guild currently on the blacklist |
 | `/tln events` | List upcoming events and your replies |
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
