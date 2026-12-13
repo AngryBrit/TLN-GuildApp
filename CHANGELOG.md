@@ -29,7 +29,10 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- New releases are announced in the guild Discord's #addon-updates channel, with what's changed and
+  where to get it.
 
 ## [2.12.0] - 2026-12-13
 ### Added

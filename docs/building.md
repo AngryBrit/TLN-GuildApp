@@ -102,6 +102,8 @@ In order, it:
    and its checksum attached.
 8. Uploads the zip to CurseForge for WoW Forever, with the version's changelog section. This step is
    skipped, with a warning, until CurseForge is set up (see below).
+9. Posts the version's changelog to the guild Discord's `#addon-updates` channel. This step is
+   skipped, with a warning, until the webhook is set up (see below).
 
 Useful switches:
 
@@ -113,6 +115,8 @@ Useful switches:
 | `-NoGitHub` | Pushes the tag but doesn't create a GitHub release. |
 | `-NoCurseForge` | Doesn't upload to CurseForge. |
 | `-CurseForgeOnly` | Uploads an existing release's zip from `dist\` to CurseForge and does nothing else. Use it if the upload failed after everything else succeeded. |
+| `-NoDiscord` | Doesn't post to Discord. |
+| `-DiscordOnly` | Posts an existing release to Discord and does nothing else. Use it if the post failed. |
 | `-CurseGameVersion 1.60.1` | Tags the CurseForge file for this WoW Forever version instead of the newest one. |
 | `-SkipTests` | Skips the tests. Only for emergencies; it's recorded in the notes. |
 | `-AllowDirty` | Releases with uncommitted changes. Avoid. |
@@ -144,11 +148,30 @@ version with a suffix, such as `2.8.0-rc1`, goes up as a beta. `-DryRun` shows t
 and the changelog it would send, and uploads nothing. CurseForge takes a few minutes to process a
 file before the app offers it.
 
+### Discord
+
+Each release is announced in the guild Discord's `#addon-updates` channel. The post has the
+version's changelog section and links to CurseForge and the GitHub release. Setting it up takes one
+visit to Discord, by someone with the **Manage Webhooks** permission:
+
+1. Create the `#addon-updates` channel. Deny **Send Messages** to @everyone so it only holds release
+   posts.
+2. Under **Server Settings → Integrations → Webhooks**, make a new webhook called "The Lord Nelson" for
+   that channel. Give it [anchor-64.png](images/anchor-64.png) as its avatar, then copy its URL.
+3. Put the URL in `.env` as `DISCORD_WEBHOOK_URL=`, or in a user environment variable of that name,
+   the same way as the CurseForge token. Anyone with the URL can post to the channel, so never commit
+   it. If it leaks, delete the webhook and make a new one.
+
+The post goes last, after CurseForge, so the guild only hears about a version they can get. If the
+CurseForge upload fails, the release stops before posting. Retry with `-CurseForgeOnly`, then
+`-DiscordOnly`. Prerelease versions (`2.8.0-rc1`) are never posted, and the post never pings anyone.
+`-DryRun` shows the text it would post.
+
 **Choosing the version.** Follow [semantic versioning](https://semver.org/). The addon's contract is
 its **sync protocol** (the `TLN` prefix, message kinds, collection wire codes and record fields) and
 its **saved variable** (`TLN_DB`). A change that stops older versions syncing with newer ones, or
 loses players' saved data, is a major bump. New features are minor, and fixes are patches. See the
 preface of [CHANGELOG.md](../CHANGELOG.md).
 
-**After a release**, tell the guild. Everyone should update, and officers especially, since their
-addons answer most catch-up requests.
+**After a release**, make sure the guild has heard: the Discord post covers it once it's set up.
+Everyone should update, and officers especially, since their addons answer most catch-up requests.

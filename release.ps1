@@ -22,6 +22,10 @@
       8. Uploads the zip to CurseForge for WoW Forever, with the release notes as its changelog.
          Needs CURSEFORGE_API_TOKEN (an environment variable, or a line in .env) and
          "## X-Curse-Project-ID:" in the TOC; without them this step is skipped with a warning.
+      9. Posts the version's changelog to the guild Discord's #addon-updates channel through a
+         webhook. Needs DISCORD_WEBHOOK_URL (an environment variable, or a line in .env); without it
+         this step is skipped with a warning. Prerelease versions are never posted, and the post
+         never pings anyone.
 
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -DryRun
@@ -38,6 +42,10 @@
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -CurseForgeOnly
     Uploads an existing release's zip from dist\ to CurseForge, for when that step failed.
+
+.EXAMPLE
+    .\release.ps1 -Version 2.4.0 -DiscordOnly
+    Posts an existing release to the guild Discord, for when that step failed.
 #>
 param(
     [string]$Version = "",
@@ -51,6 +59,8 @@ param(
     [switch]$NoCurseForge,
     [switch]$CurseForgeOnly,
     [string]$CurseGameVersion = "",
+    [switch]$NoDiscord,
+    [switch]$DiscordOnly,
     [switch]$DryRun
 )
 
@@ -395,6 +405,94 @@ function Publish-CurseForge {
     Write-Note "Uploaded to CurseForge$(if ($fileId) { " as file $fileId" }). It shows once CurseForge has processed it."
 }
 
+# --- Discord ----------------------------------------------------------------------------
+# The webhook URL comes from DISCORD_WEBHOOK_URL (an environment variable, or a line in .env). Anyone
+# with it can post to the channel, so it's never printed. This file stays ASCII (Windows PowerShell
+# reads it as ANSI), so the ellipsis and middle dot are built from their code points.
+
+$CurseProjectUrl = "https://www.curseforge.com/wow/addons/the-lord-nelson"
+$DiscordLimit = 4096   # the most an embed's description can hold
+
+function Test-DiscordWebhook {
+    param([string]$Url)
+    return [bool]($Url -match '^https://(?:[a-z]+\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+/?$')
+}
+
+function Format-DiscordNotes {
+    # Turns a CHANGELOG section into an embed description. "### Added" headings become bold, blank lines
+    # go, wrapped lines join their bullet, and relative links (broken outside the repo) become plain
+    # text. It ends with where to get the release, and is cut at a line to fit Discord's limit.
+    param([string[]]$SectionLines, [string]$ReleaseUrl, [bool]$HaveCurse)
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($line in $SectionLines) {
+        if (-not $line.Trim()) { continue }
+        $line = [regex]::Replace($line, '\[([^\]]+)\]\((?!https?://)[^)\s]*\)', '$1')
+        if ($line -match '^###\s+(.+)$') {
+            if ($lines.Count -gt 0) { $lines.Add("") }
+            $lines.Add("**$($matches[1].Trim())**"); continue
+        }
+        if ($line -match '^\s+\S' -and $line -notmatch '^\s+[-*]\s' -and $lines.Count -gt 0 -and $lines[$lines.Count - 1]) {
+            $lines[$lines.Count - 1] += " " + $line.Trim(); continue
+        }
+        $lines.Add($line.TrimEnd())
+    }
+
+    $dot = [char]0x00B7
+    $footer = if ($HaveCurse) { "`n`n**Get it:** [CurseForge]($CurseProjectUrl) $dot [GitHub]($ReleaseUrl)" }
+              else { "`n`n**Get it:** [GitHub]($ReleaseUrl)" }
+    $body = ($lines -join "`n").Trim()
+    if ($body.Length + $footer.Length -gt $DiscordLimit) {
+        $more = "`n`n$([char]0x2026)and more in the [full notes]($ReleaseUrl)."
+        while ($lines.Count -gt 0 -and (($lines -join "`n").Trim().Length + $more.Length + $footer.Length) -gt $DiscordLimit) {
+            $lines.RemoveAt($lines.Count - 1)
+        }
+        $body = ($lines -join "`n").Trim() + $more
+    }
+    return $body + $footer
+}
+
+function Publish-Discord {
+    # Posts one embed with this version's CHANGELOG section. allowed_mentions is empty, so nothing in
+    # a changelog can ping anyone. In a dry run it shows what it would post. Throws on failure.
+    param([string]$Url, [string]$TargetVersion, [string]$ChangelogText, [bool]$HaveCurse)
+    $releaseUrl = "https://github.com/$resolvedRepoSlug/releases/tag/v$TargetVersion"
+    $section = Get-ChangelogVersionSectionLines -Text $ChangelogText -TargetVersion $TargetVersion
+    $embed = [ordered]@{
+        title       = "The Lord Nelson $TargetVersion"
+        url         = $releaseUrl
+        color       = 0x32A0B1
+        description = Format-DiscordNotes -SectionLines $section -ReleaseUrl $releaseUrl -HaveCurse $HaveCurse
+    }
+    $payload = [ordered]@{
+        username         = "The Lord Nelson"
+        allowed_mentions = @{ parse = @() }
+        embeds           = @($embed)
+    }
+    if ($DryRun) {
+        Write-Host "[dry-run] Would post '$($embed.title)' to Discord ($($embed.description.Length) of $DiscordLimit characters):" -ForegroundColor Yellow
+        ($embed.description -split "`n") | ForEach-Object { Write-Note $_ }
+        return
+    }
+
+    # Sent as UTF-8 bytes: Windows PowerShell would otherwise mangle anything outside ASCII.
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Depth 6 -Compress))
+    try {
+        $null = Invoke-RestMethod -Method Post -Uri "$($Url.TrimEnd('/'))?wait=true" -Body $bytes `
+            -ContentType "application/json; charset=utf-8" -ErrorAction Stop
+    } catch {
+        # Discord explains a refusal in JSON. Anything else (a web filter's block page, say) is
+        # summed up in one line rather than dumped whole.
+        $status = try { [int]$_.Exception.Response.StatusCode } catch { 0 }
+        $body = if ($_.ErrorDetails -and $_.ErrorDetails.Message) { "$($_.ErrorDetails.Message)" } else { "" }
+        $json = try { $body | ConvertFrom-Json -ErrorAction Stop } catch { $null }
+        $why = if ($json -and $json.message) { "Discord said: $($json.message)" }
+               elseif ($body) { "something on this network answered instead of Discord$(if ($status) { " (HTTP $status)" }), probably a web filter. Try another network" }
+               else { $_.Exception.Message }
+        throw "Discord post failed: $($why.Replace($Url, '<webhook>'))."
+    }
+    Write-Note "Posted to Discord."
+}
+
 # --- main ------------------------------------------------------------------------------
 
 Assert-Command -Name git
@@ -430,6 +528,30 @@ $curseProject = Get-CurseProjectId
 $curseMissing = @()
 if (-not $curseToken) { $curseMissing += "CURSEFORGE_API_TOKEN (an environment variable or a line in .env)" }
 if (-not $curseProject) { $curseMissing += "'## X-Curse-Project-ID:' in the TOC" }
+
+$discordUrl = "$env:DISCORD_WEBHOOK_URL".Trim()
+if (-not $discordUrl) { $discordUrl = (Get-DotEnvValue "DISCORD_WEBHOOK_URL").Trim() }
+$discordProblem = if (-not $discordUrl) { "it needs DISCORD_WEBHOOK_URL (an environment variable or a line in .env)" }
+    elseif (-not (Test-DiscordWebhook $discordUrl)) { "DISCORD_WEBHOOK_URL doesn't look like a Discord webhook URL" }
+    else { "" }
+$isPrerelease = $targetVersion -match '-'
+
+if ($DiscordOnly) {
+    # Post an existing release to Discord, nothing else: for when that step failed.
+    if ($isPrerelease) { throw "$targetVersion is a prerelease, and those aren't posted to Discord." }
+    if ($discordProblem) {
+        if (-not $DryRun) { throw "Can't post to Discord: $discordProblem." }
+        Write-Warn "A real run would stop here: $discordProblem."
+    }
+    if (-not (Invoke-Quiet { git tag --list $tag })) { Write-Warn "There's no $tag tag here, so the post's release link may not work." }
+    Invoke-Step "Posting to Discord"
+    Publish-Discord -Url $discordUrl -TargetVersion $targetVersion -ChangelogText (Read-FileUtf8 "CHANGELOG.md") `
+        -HaveCurse ([bool]$curseProject)
+    Write-Host ""
+    if ($DryRun) { Write-Host "Dry run complete for $tag - nothing was posted." -ForegroundColor Green }
+    else { Write-Host "Posted $tag to Discord." -ForegroundColor Green }
+    exit 0
+}
 
 if ($CurseForgeOnly) {
     # Upload an existing release's zip, nothing else: for when the CurseForge step failed.
@@ -577,7 +699,29 @@ if ($NoCurseForge) {
     } catch {
         Write-Warn "$($_.Exception.Message)"
         if ($DryRun) { Write-Warn "The real release would stop here, after GitHub." }
-        else { Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -CurseForgeOnly" }
+        else {
+            Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -CurseForgeOnly"
+            if (-not $NoDiscord -and -not $isPrerelease) { Write-Warn "then announce it with: .\release.ps1 -Version $targetVersion -DiscordOnly" }
+        }
+        exit 1
+    }
+}
+
+# Last, so the guild only hears about a version once CurseForge has it.
+if ($NoDiscord) {
+    Write-Warn "Discord post skipped (-NoDiscord)."
+} elseif ($isPrerelease) {
+    Write-Note "Discord post skipped for a prerelease."
+} elseif ($discordProblem) {
+    Write-Warn "Discord post skipped: $discordProblem. See docs\building.md."
+} else {
+    Invoke-Step "Posting to Discord"
+    try {
+        Publish-Discord -Url $discordUrl -TargetVersion $targetVersion -ChangelogText $newChangelogText `
+            -HaveCurse ([bool]$curseProject)
+    } catch {
+        Write-Warn "$($_.Exception.Message)"
+        if (-not $DryRun) { Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -DiscordOnly" }
         exit 1
     }
 }
