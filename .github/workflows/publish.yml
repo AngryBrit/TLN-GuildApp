@@ -1,0 +1,100 @@
+name: Publish
+
+# Once release.ps1 publishes a GitHub release, this uploads the release's zip to CurseForge and then
+# announces it in the guild Discord's #addon-updates channel. Discord only hears about a version once
+# CurseForge has it, and never about a prerelease (2.8.0-rc1). To retry, or to publish an older
+# version, run it from the Actions tab with the version.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CURSEFORGE_API_TOKEN  and  DISCORD_WEBHOOK_URL
+# A missing one skips its step with a warning instead of failing.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, such as 2.13.0. Its GitHub release must exist."
+        required: true
+      curseforge:
+        description: "Upload to CurseForge"
+        type: boolean
+        default: true
+      discord:
+        description: "Post to Discord"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.event.release.tag_name || inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Work out the version
+        id: v
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          INPUT: ${{ inputs.version }}
+        run: |
+          v="${TAG:-$INPUT}"
+          v="${v#v}"
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$v' isn't a version like 2.13.0."
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [[ "$v" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+      # The default branch, not the tag: its CHANGELOG has every released version's notes, and its
+      # release.ps1 is the newest, so retrying an old version works too.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Fetch the release's zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          mkdir -p dist
+          # A moment's grace in case the zip is still being attached to the release.
+          for i in 1 2 3 4 5 6; do
+            if gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "TheLordNelson-$VERSION.zip" --dir dist --clobber; then break; fi
+            echo "Not there yet. Trying again in 20 seconds."
+            sleep 20
+          done
+          test -f "dist/TheLordNelson-$VERSION.zip"
+
+      - name: Upload to CurseForge
+        if: github.event_name == 'release' || inputs.curseforge
+        shell: pwsh
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if (-not $env:CURSEFORGE_API_TOKEN) {
+            Write-Host "::warning::CurseForge upload skipped: add the CURSEFORGE_API_TOKEN repository secret."
+            exit 0
+          }
+          ./release.ps1 -Version $env:VERSION -CurseForgeOnly
+
+      - name: Post to Discord
+        if: steps.v.outputs.prerelease == 'false' && (github.event_name == 'release' || inputs.discord)
+        shell: pwsh
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if (-not $env:DISCORD_WEBHOOK_URL) {
+            Write-Host "::warning::Discord post skipped: add the DISCORD_WEBHOOK_URL repository secret."
+            exit 0
+          }
+          ./release.ps1 -Version $env:VERSION -DiscordOnly

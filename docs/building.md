@@ -100,10 +100,10 @@ In order, it:
 6. Fills [RELEASE_NOTES_TEMPLATE.md](../RELEASE_NOTES_TEMPLATE.md) from the changelog section.
 7. Commits "Release X.Y.Z", tags `vX.Y.Z`, pushes both, and creates the GitHub release with the zip
    and its checksum attached.
-8. Uploads the zip to CurseForge for WoW Forever, with the version's changelog section. This step is
-   skipped, with a warning, until CurseForge is set up (see below).
-9. Posts the version's changelog to the guild Discord's `#addon-updates` channel. This step is
-   skipped, with a warning, until the webhook is set up (see below).
+8. Hands over to GitHub. Publishing the release starts the **Publish** workflow
+   ([publish.yml](../.github/workflows/publish.yml)), which uploads the release's zip to CurseForge
+   for WoW Forever and then posts the changelog to the guild Discord's `#addon-updates` channel. It
+   runs on GitHub, so a network that blocks CurseForge or Discord doesn't matter.
 
 Useful switches:
 
@@ -113,10 +113,8 @@ Useful switches:
 | `-ReleaseNotesOnly` | Regenerates and republishes the notes for an existing release. |
 | `-NoPush` | Commits and tags locally only. |
 | `-NoGitHub` | Pushes the tag but doesn't create a GitHub release. |
-| `-NoCurseForge` | Doesn't upload to CurseForge. |
-| `-CurseForgeOnly` | Uploads an existing release's zip from `dist\` to CurseForge and does nothing else. Use it if the upload failed after everything else succeeded. |
-| `-NoDiscord` | Doesn't post to Discord. |
-| `-DiscordOnly` | Posts an existing release to Discord and does nothing else. Use it if the post failed. |
+| `-CurseForgeOnly` | Uploads an existing release's zip from `dist\` to CurseForge from this PC, and does nothing else. |
+| `-DiscordOnly` | Posts an existing release to Discord from this PC, and does nothing else. |
 | `-CurseGameVersion 1.60.1` | Tags the CurseForge file for this WoW Forever version instead of the newest one. |
 | `-SkipTests` | Skips the tests. Only for emergencies; it's recorded in the notes. |
 | `-AllowDirty` | Releases with uncommitted changes. Avoid. |
@@ -126,11 +124,15 @@ Useful switches:
 The addon is published on [CurseForge](https://www.curseforge.com/wow/addons/the-lord-nelson) for **WoW Forever** only, since
 it only switches on in the guild. The project page text is in [curseforge.md](curseforge.md).
 
-The release uploads to CurseForge once both of these are in place:
+The Publish workflow uploads to CurseForge once both of these are in place:
 
 - **The project id** in the TOC, as `## X-Curse-Project-ID: 123456`. It's shown on the project's
   CurseForge page.
-- **An API token**, created under API tokens in your CurseForge account. Put it in either place:
+- **An API token**, created under API tokens in your CurseForge account, saved as the repository
+  secret `CURSEFORGE_API_TOKEN` (see [Publishing from GitHub](#publishing-from-github)).
+
+To upload from your own PC with `-CurseForgeOnly`, the script also needs the token. Put it in either
+place:
   - **A `.env` file** in the repo folder. Copy [.env.example](../.env.example) to `.env` and fill in
     `CURSEFORGE_API_TOKEN=`. Git ignores `.env`, and the zip only holds the addon folder, so it isn't
     published.
@@ -158,14 +160,37 @@ visit to Discord, by someone with the **Manage Webhooks** permission:
    posts.
 2. Under **Server Settings → Integrations → Webhooks**, make a new webhook called "The Lord Nelson" for
    that channel. Give it [anchor-64.png](images/anchor-64.png) as its avatar, then copy its URL.
-3. Put the URL in `.env` as `DISCORD_WEBHOOK_URL=`, or in a user environment variable of that name,
-   the same way as the CurseForge token. Anyone with the URL can post to the channel, so never commit
-   it. If it leaks, delete the webhook and make a new one.
+3. Save the URL as the repository secret `DISCORD_WEBHOOK_URL` (see below). To post from your own
+   PC with `-DiscordOnly`, also put it in `.env` as `DISCORD_WEBHOOK_URL=`, or in a user environment
+   variable of that name, the same way as the CurseForge token. Anyone with the URL can post to the
+   channel, so never commit it. If it leaks, delete the webhook and make a new one.
 
-The post goes last, after CurseForge, so the guild only hears about a version they can get. If the
-CurseForge upload fails, the release stops before posting. Retry with `-CurseForgeOnly`, then
-`-DiscordOnly`. Prerelease versions (`2.8.0-rc1`) are never posted, and the post never pings anyone.
-`-DryRun` shows the text it would post.
+The post goes after CurseForge, so the guild only hears about a version they can get: if the upload
+fails, the workflow stops before posting. Prerelease versions (`2.8.0-rc1`) are never posted, and the
+post never pings anyone. A release's `-DryRun` shows the text it would post.
+
+### Publishing from GitHub
+
+The **Publish** workflow ([publish.yml](../.github/workflows/publish.yml)) starts when a release is
+published and needs two repository secrets, added once under **Settings → Secrets and variables →
+Actions** on GitHub, or from the repo folder (each asks you to paste the value):
+
+```powershell
+gh secret set CURSEFORGE_API_TOKEN
+gh secret set DISCORD_WEBHOOK_URL
+```
+
+A missing secret skips its step with a warning rather than failing. To retry, or to publish a version
+released before the workflow existed, open **Actions → Publish → Run workflow** on GitHub, or:
+
+```powershell
+gh workflow run publish.yml -f version=2.13.0                     # CurseForge, then Discord
+gh workflow run publish.yml -f version=2.13.0 -f curseforge=false   # Discord only
+```
+
+It uses the default branch's `release.ps1` and changelog with the release's own zip, so older
+versions work too. A release made by editing one that already existed doesn't start it by itself;
+`release.ps1` says so.
 
 **Choosing the version.** Follow [semantic versioning](https://semver.org/). The addon's contract is
 its **sync protocol** (the `TLN` prefix, message kinds, collection wire codes and record fields) and

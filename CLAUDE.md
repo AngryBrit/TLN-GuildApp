@@ -25,16 +25,19 @@ for the store, write rules and sync protocol.
 .\dev.ps1 -Install -AddOnsPath '<game>\Interface\AddOns'   # copy into the game, then /reload
 
 .\release.ps1 -Version 2.4.0 -DryRun   # rehearse a release; writes and publishes nothing
-.\release.ps1 -Version 2.4.0           # cut it for real; also uploads to CurseForge and posts to Discord
-.\release.ps1 -Version 2.4.0 -CurseForgeOnly   # retry just the CurseForge upload
-.\release.ps1 -Version 2.4.0 -DiscordOnly      # retry just the Discord post
+.\release.ps1 -Version 2.4.0           # cut it for real; GitHub then uploads to CurseForge and posts to Discord
+gh workflow run publish.yml -f version=2.4.0   # rerun that from GitHub (retry, or an older version)
+.\release.ps1 -Version 2.4.0 -CurseForgeOnly   # upload to CurseForge from this PC instead
+.\release.ps1 -Version 2.4.0 -DiscordOnly      # post to Discord from this PC instead
 ```
 
-The CurseForge upload needs `## X-Curse-Project-ID:` in the TOC and `CURSEFORGE_API_TOKEN`, as an
-environment variable or in `.env` (git-ignored; see `.env.example`). The Discord post (to the guild's
-`#addon-updates` channel, never pinging anyone) needs `DISCORD_WEBHOOK_URL` the same way. Without
-them each step is skipped with a warning. Never commit the token or the webhook URL, and never read
-`.env` out loud.
+Publishing the GitHub release starts `.github/workflows/publish.yml`, which runs `release.ps1
+-CurseForgeOnly` and then `-DiscordOnly` on GitHub with the repository secrets `CURSEFORGE_API_TOKEN`
+and `DISCORD_WEBHOOK_URL`. The upload also needs `## X-Curse-Project-ID:` in the TOC. The Discord post
+goes to the guild's `#addon-updates` channel, never pings anyone and skips prereleases. Run on this
+PC, the same switches read the token and URL from the environment or `.env` (git-ignored; see
+`.env.example`); the work network blocks both sites. A missing secret or value skips its step with a
+warning. Never commit the token or the webhook URL, and never read `.env` out loud.
 
 ## Layout
 

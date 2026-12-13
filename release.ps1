@@ -19,13 +19,15 @@
       6. Fills RELEASE_NOTES_TEMPLATE.md from the changelog section.
       7. Commits, tags vX.Y.Z, pushes, and creates or updates the GitHub release with the zip and
          its .sha256 checksum attached.
-      8. Uploads the zip to CurseForge for WoW Forever, with the release notes as its changelog.
-         Needs CURSEFORGE_API_TOKEN (an environment variable, or a line in .env) and
-         "## X-Curse-Project-ID:" in the TOC; without them this step is skipped with a warning.
-      9. Posts the version's changelog to the guild Discord's #addon-updates channel through a
-         webhook. Needs DISCORD_WEBHOOK_URL (an environment variable, or a line in .env); without it
-         this step is skipped with a warning. Prerelease versions are never posted, and the post
-         never pings anyone.
+      8. Hands over to GitHub: publishing the release starts the Publish workflow
+         (.github/workflows/publish.yml), which uploads the zip to CurseForge for WoW Forever and
+         then posts the changelog to the guild Discord's #addon-updates channel. It runs this
+         script on GitHub with -CurseForgeOnly and -DiscordOnly, using the repository's
+         CURSEFORGE_API_TOKEN and DISCORD_WEBHOOK_URL secrets.
+
+    -CurseForgeOnly and -DiscordOnly also work here, by hand. They read CURSEFORGE_API_TOKEN and
+    DISCORD_WEBHOOK_URL from the environment or from .env. CurseForge needs "## X-Curse-Project-ID:"
+    in the TOC. Prereleases are never posted to Discord, and the post never pings anyone.
 
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -DryRun
@@ -41,11 +43,12 @@
 
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -CurseForgeOnly
-    Uploads an existing release's zip from dist\ to CurseForge, for when that step failed.
+    Uploads an existing release's zip from dist\ to CurseForge, by hand. (Running the Publish
+    workflow from GitHub's Actions tab does the same from GitHub.)
 
 .EXAMPLE
     .\release.ps1 -Version 2.4.0 -DiscordOnly
-    Posts an existing release to the guild Discord, for when that step failed.
+    Posts an existing release to the guild Discord, by hand.
 #>
 param(
     [string]$Version = "",
@@ -56,10 +59,8 @@ param(
     [switch]$SkipTests,
     [switch]$NoPush,
     [switch]$NoGitHub,
-    [switch]$NoCurseForge,
     [switch]$CurseForgeOnly,
     [string]$CurseGameVersion = "",
-    [switch]$NoDiscord,
     [switch]$DiscordOnly,
     [switch]$DryRun
 )
@@ -396,7 +397,10 @@ function Publish-CurseForge {
     $metaPath = Join-Path ([System.IO.Path]::GetTempPath()) "tln_curseforge_$TargetVersion.json"
     [System.IO.File]::WriteAllText($metaPath, ($metadata | ConvertTo-Json -Compress -Depth 4), [System.Text.UTF8Encoding]::new($false))
     $ErrorActionPreference = 'Continue'
-    $response = & curl.exe -sS --fail-with-body -H "X-Api-Token: $Token" `
+    # curl ships with Windows as curl.exe (plain "curl" is an alias in Windows PowerShell); on
+    # GitHub's Linux runners it's curl.
+    $curl = if ($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows) { "curl.exe" } else { "curl" }
+    $response = & $curl -sS --fail-with-body -H "X-Api-Token: $Token" `
         -F "metadata=<$metaPath" -F "file=@$zip" "$CurseApi/projects/$ProjectId/upload-file" 2>&1
     $code = $LASTEXITCODE
     Remove-Item $metaPath -ErrorAction SilentlyContinue
@@ -687,42 +691,24 @@ if (-not $NoGitHub) {
     Write-Warn "GitHub release skipped. The tag is pushed; attach the files in dist\ to a release by hand if you want one."
 }
 
-if ($NoCurseForge) {
-    Write-Warn "CurseForge upload skipped (-NoCurseForge)."
-} elseif ($curseMissing.Count -gt 0) {
-    Write-Warn "CurseForge upload skipped: it needs $($curseMissing -join ' and '). See docs\building.md."
+# CurseForge and Discord are done on GitHub, by the Publish workflow, once the release is published:
+# GitHub can reach both, where a work network may not.
+$actionsUrl = "https://github.com/$resolvedRepoSlug/actions/workflows/publish.yml"
+if ($NoGitHub) {
+    Write-Warn "No GitHub release, so nothing goes to CurseForge or Discord. Publish the release, or run"
+    Write-Warn ".\release.ps1 -Version $targetVersion -CurseForgeOnly, then -DiscordOnly."
 } else {
-    Invoke-Step "Uploading to CurseForge"
-    try {
-        Publish-CurseForge -Token $curseToken -ProjectId $curseProject -TargetVersion $targetVersion `
-            -ChangelogText $newChangelogText
-    } catch {
-        Write-Warn "$($_.Exception.Message)"
-        if ($DryRun) { Write-Warn "The real release would stop here, after GitHub." }
-        else {
-            Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -CurseForgeOnly"
-            if (-not $NoDiscord -and -not $isPrerelease) { Write-Warn "then announce it with: .\release.ps1 -Version $targetVersion -DiscordOnly" }
-        }
-        exit 1
+    Invoke-Step "Handing over to GitHub"
+    if ("$existingRelease".Trim() -eq $tag) {
+        Write-Warn "The release already existed, so the Publish workflow won't start by itself. If CurseForge"
+        Write-Warn "or Discord still need it, run Publish from $actionsUrl with version $targetVersion."
+    } else {
+        Write-Note "Publishing the release starts the Publish workflow: it uploads the zip to CurseForge, then"
+        Write-Note "$(if ($isPrerelease) { "skips Discord, as this is a prerelease" } else { "posts to Discord" }). Watch it at $actionsUrl"
     }
-}
-
-# Last, so the guild only hears about a version once CurseForge has it.
-if ($NoDiscord) {
-    Write-Warn "Discord post skipped (-NoDiscord)."
-} elseif ($isPrerelease) {
-    Write-Note "Discord post skipped for a prerelease."
-} elseif ($discordProblem) {
-    Write-Warn "Discord post skipped: $discordProblem. See docs\building.md."
-} else {
-    Invoke-Step "Posting to Discord"
-    try {
-        Publish-Discord -Url $discordUrl -TargetVersion $targetVersion -ChangelogText $newChangelogText `
-            -HaveCurse ([bool]$curseProject)
-    } catch {
-        Write-Warn "$($_.Exception.Message)"
-        if (-not $DryRun) { Write-Warn "Everything else is released. Retry with: .\release.ps1 -Version $targetVersion -DiscordOnly" }
-        exit 1
+    if ($DryRun -and -not $isPrerelease) {
+        # Nothing to reach, so the dry run can show the Discord post.
+        Publish-Discord -Url "" -TargetVersion $targetVersion -ChangelogText $newChangelogText -HaveCurse ([bool]$curseProject)
     }
 }
 
