@@ -88,10 +88,12 @@ Each module registers its collections with `Store.Register`:
 | `wishlist` | `wl` | Guild | The owner, one list each | 180 days after it last changed |
 | `groups` | `gf` | Guild | The owner, one post each | Until it expires (2 hours at most) |
 | `attunements` | `at` | Guild | Officers | Until removed |
+| `bank` | `gb` | Guild | Officers (the tabs shown to members, by number, and `gold`) | Until removed |
 | `recipes` | `rc` | Guild | The owner, one record per profession (`owner:profession`) | Until replaced by a new scan |
 | `requests` | `cr` | Guild | See below | 14 days once done, otherwise 45 |
 | `recruits` | `rr` | Officer | Officers | 365 days once accepted or declined |
 | `votes` | `rv` | Officer | Each officer, only their own vote (`recruit:officer`) | 365 days |
+| `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
 
 The write rules are `"officer"`, `"owner"`, `"member"`, or a function for anything finer:
 
@@ -158,8 +160,8 @@ messages and lets a record be cut into chunks anywhere.
 Modules can add their own one-letter kinds with `Sync.Handle`, and send them with `Sync.Whisper`.
 
 **The `Q` request has to fit in one message.** The game limits an addon message to 255 bytes, and
-`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 14 guild
-collections it's about 196 bytes, so there's room for four more. `test_store.lua` checks it with
+`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 15 guild
+collections it's about 210 bytes, so there's room for three more. `test_store.lua` checks it with
 every collection at its longest. Past that, the request would need splitting.
 
 **Live changes** go to the guild channel (or the officer channel for officer-only collections). A
@@ -215,9 +217,21 @@ capture might not fire in combat, but nothing errors.
   Recipe names are looked up on each player's computer, so they appear in that player's language.
 - **Group finder posts** expire by themselves (at most 2 hours). A ticker clears expired posts every
   minute.
+- **The guild bank** can only be read while the vault is open, so officers' addons copy it then. On
+  `GUILDBANKBAGSLOTS_CHANGED` the addon reads the tab open in the vault (`GetCurrentGuildBankTab`), if
+  the officer's rank can view it, and shares it 3 seconds after the last change or when the vault
+  closes. The newest reading of a tab wins, so one taken while the tab was still loading is replaced
+  before it's sent. A tab is shared only if it changed, or if the copy is over 6 hours old. Items are
+  one string, `slot:item:count[:enchant:suffix]` per slot, comma-separated; slots go down each of the
+  14 columns, 7 to a column, as in the game. Every tab goes to `bankall` for officers. A tab is shown
+  to members while `bank` holds a live copy of it, so ticking the box copies it there and unticking
+  it leaves a tombstone; officers' later looks update both. The gold, from `GetGuildBankMoney`, is
+  `bank`'s `gold` record. Tabs past `GetNumGuildBankTabs` are removed. Only showing and hiding tabs
+  goes in the officer log.
 - **Recruitment** is officer-only end to end: the records use the officer channel, members' addons
   ignore them, and an addon whose character stops being an officer wipes them on the next roster
-  update. The officer log is wiped at the same time.
+  update, along with every other officer-channel collection (the guild bank's `bankall`). The
+  officer log is wiped at the same time.
 - **Repeating events** are a `series` record plus ordinary events whose ids are
   `seriesId:YYYYMMDD`. Officers' addons create any dates missing in the next 28 days, at login and
   then hourly. Because the ids are fixed, two officers doing it at once make the same record, not two.

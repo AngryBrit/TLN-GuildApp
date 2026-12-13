@@ -184,6 +184,8 @@
   .gslot { position: absolute; width: 34px; height: 34px; box-sizing: border-box; border: 2px solid; background: #0c1014;
     display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: default; }
   .gslot.empty { opacity: .4; filter: grayscale(1); border-color: var(--edge); }
+  .bslot { width: 36px; height: 36px; font-size: 19px; }
+  .bslot.none { border: 1px solid rgba(184,196,206,.18); background: rgba(0,0,0,.35); }
   .gslot .lv { position: absolute; right: 2px; bottom: 1px; font-size: 10px; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
   .gname { position: absolute; font-size: 12px; height: 34px; white-space: nowrap; overflow: hidden; }
   .q1 { color: #fff; } .q2 { color: #1eff00; } .q3 { color: #0070dd; } .q4 { color: #a335ee; } .q5 { color: #ff8000; }
@@ -612,6 +614,19 @@
         </div>
 
         <!-- RECRUITMENT (officers only) -->
+        <div class="tab" id="tab-bank">
+          <div class="view" id="bank-main">
+            <input class="inp" id="gbSearch" style="left:0;top:0;width:220px" placeholder="Search every tab" maxlength="40">
+            <div class="abs" id="gbGold" style="right:0;top:6px"></div>
+            <div id="gbTabs"></div>
+            <div id="gbGrid"></div>
+            <div class="abs muted" id="gbSeen" style="left:51px;top:358px;font-size:11px"></div>
+            <div class="abs" id="gbFound" style="left:51px;top:380px;width:556px"></div>
+            <div class="tog" id="gbShare" style="left:51px;top:408px"><div class="box"><i></i></div>Members can see this tab</div>
+            <div class="abs muted" id="gbEmpty" style="left:99px;top:180px;width:460px;text-align:center"></div>
+            <div class="abs muted" id="gbNote" style="left:0;bottom:0;width:658px;font-size:11px"></div>
+          </div>
+        </div>
         <div class="tab" id="tab-recruitment">
           <div class="view" id="recruitment-list">
             <button class="dd" id="rcShow" style="left:0;top:0;width:150px"></button>
@@ -827,6 +842,18 @@ const ZONE = "Stranglethorn Vale";
 const DAY = 86400, NOW = Math.floor(Date.now() / 1000);
 
 // ============ Demo data ============
+// The guild vault as an officer last saw it (mirrors the bank and bankall collections).
+function seedBank() {
+  const at = NOW - 2 * 3600, by = "Trafalgar Hood";
+  return { gold: 12345678, goldAt: at, goldBy: by, tabs: [
+    { tab: 1, name: "Mats", shared: true, updated: at, updatedBy: by,
+      items: "1:14047:20,2:14047:20,3:14047:14,8:12359:20,9:12359:11,15:12363:3,22:14256:8,23:14342:2,29:14344:6,36:13468:2,43:12644:12,50:12811:4" },
+    { tab: 2, name: "Consumables", shared: true, updated: at - 3 * DAY, updatedBy: "Collingwud Ashford",
+      items: "1:13446:5,2:13446:5,8:13510:1,15:13452:5,22:14530:20,23:14530:20,29:13457:5,30:13457:5" },
+    { tab: 3, name: "Raid stock", shared: false, updated: at, updatedBy: by,
+      items: "1:10249:1:0:1018,2:17966:1,8:14344:10,15:13510:4,22:13468:3" },
+  ] };
+}
 function seed() {
   const rep = (by, ago, text, r) => ({ id: by + ":" + (NOW - ago * DAY), by, at: NOW - ago * DAY, text, r });
   const bl = (name, cls, guild, reasons, severity, status, addedBy, reports) => ({ name, class: cls, guild,
@@ -1034,7 +1061,7 @@ function seed() {
     au(2, "Duckworth Grey", "signups", "added", "Duckworth Grey for Onyxia's Lair (Coming)")];
 
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
-    polls, pollvotes, audit, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true },
+    polls, pollvotes, audit, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, officerRank: 1, theme: "nelson", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck" },
@@ -1049,8 +1076,8 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v15") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v15", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v16") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v16", JSON.stringify(db));
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck",
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {};
@@ -1783,6 +1810,87 @@ const PO = {
   remove(id) { const p = PO.get(id); if (!p || !officerOnly()) return; p.deleted = true; touch(p); },
 };
 
+// ============ Guild bank (mirrors Modules/GuildBank.lua and UI/Tabs/GuildBank.lua) ============
+// Stand-ins for the game's item names, qualities and icons.
+const BANK_ITEMS = { 14047: ["Runecloth", 1, "🧵"], 12359: ["Thorium Bar", 1, "🧱"], 12363: ["Arcane Crystal", 2, "💠"],
+  14256: ["Felcloth", 1, "🧶"], 14342: ["Mooncloth", 1, "🌙"], 14344: ["Large Brilliant Shard", 3, "💎"], 13468: ["Black Lotus", 2, "🌸"],
+  12644: ["Dense Grinding Stone", 1, "🪨"], 12811: ["Righteous Orb", 2, "⚪"], 13446: ["Major Healing Potion", 1, "🧪"],
+  13510: ["Flask of the Titans", 1, "⚗️"], 13452: ["Elixir of the Mongoose", 1, "🍶"], 14530: ["Heavy Runecloth Bandage", 1, "🩹"],
+  13457: ["Greater Fire Protection Potion", 1, "🔥"], 10249: ["Mercurial Bracers of the Monkey", 2, "⌚"], 17966: ["Onyxia Hide Backpack", 3, "🎒"] };
+const GB = {
+  SLOTS: 98,
+  // Every tab for officers; the ones shown to members for everyone else.
+  tabs: () => (db.bank.tabs || []).filter(t => amOfficer() || t.shared).sort((a, b) => a.tab - b.tab),
+  items: t => String((t && t.items) || "").split(",").map(e => /^(\d+):(\d+):(\d+)/.exec(e)).filter(Boolean)
+    .map(x => ({ slot: +x[1], item: +x[2], count: +x[3] })),
+  name: it => (BANK_ITEMS[it.item] || ["Item " + it.item])[0],
+  money(c) {
+    const g = Math.floor(c / 10000), s = Math.floor(c / 100) % 100, cp = c % 100;
+    return `<span style="color:#ffd100">${g.toLocaleString("en-GB")}g</span> <span style="color:#c7c7cf">${s}s</span> <span style="color:#eda55f">${cp}c</span>`;
+  },
+  setShared(tab, on) {
+    const t = db.bank.tabs.find(x => x.tab === tab);
+    if (!t || !amOfficer()) return;
+    t.shared = on;
+    AU.record("bank", { name: t.name, updated: now(), updatedBy: ME }, on ? "added" : "removed");
+    save();
+  },
+};
+let bankSel = null, bankJump = false;
+function bankView() {
+  const off = amOfficer(), q = $("gbSearch").value.trim().toLowerCase(), tabs = GB.tabs();
+  const match = it => !q || GB.name(it).toLowerCase().includes(q);
+  $("gbGold").innerHTML = db.bank.gold != null ? `<span class="tech">Gold</span>&nbsp; ${GB.money(db.bank.gold)}` : "";
+  $("gbNote").textContent = off
+    ? "Click through the vault's tabs in game to update this. New tabs are hidden from members until you tick the box."
+    : "The vault as an officer last saw it. Hover over an item for details, shift-click to link it in chat.";
+  // A new search opens the first tab with a match, if the open one has none.
+  const matches = t => GB.items(t).filter(match).length;
+  if (bankJump && q) {
+    const open = tabs.find(t => t.tab === bankSel);
+    if (!open || !matches(open)) { const first = tabs.find(matches); if (first) bankSel = first.tab; }
+  }
+  bankJump = false;
+  const cur = tabs.find(t => t.tab === bankSel) || tabs[0];
+  bankSel = cur && cur.tab;
+  // Tab buttons, sized to fit, with the number of matches while searching.
+  const n = tabs.length, w = n ? Math.min(110, Math.floor((658 - (n - 1) * 6) / n)) : 80, found = [];
+  $("gbTabs").innerHTML = tabs.map((t, i) => {
+    let label = t.name;
+    if (q) {
+      const m = GB.items(t).filter(match).reduce((s, it) => s + it.count, 0);
+      if (m) found.push(`${m} in ${esc(t.name)}`);
+      label += ` (${m})`;
+    }
+    const tip = off ? (t.shared ? "Members can see this tab" : "Only officers can see this tab") : "";
+    return `<button class="btn" data-tab="${t.tab}" title="${tip}" style="left:${i * (w + 6)}px;top:34px;width:${w}px;${off && !t.shared ? "color:var(--muted)" : ""}">${esc(label)}</button>`;
+  }).join("") + (cur ? `<div class="abs" style="left:${tabs.indexOf(cur) * (w + 6)}px;top:60px;width:${w}px;height:2px;background:var(--tech)"></div>` : "");
+  $("gbTabs").querySelectorAll("button").forEach(b => b.onclick = () => { bankSel = +b.dataset.tab; bankView(); });
+  // The grid: 14 columns of 7, slots going down each column as in the game.
+  const by = Object.fromEntries(GB.items(cur).map(it => [it.slot, it]));
+  let html = "";
+  if (cur) for (let slot = 1; slot <= GB.SLOTS; slot++) {
+    const it = by[slot], x = 51 + Math.floor((slot - 1) / 7) * 40, y = 72 + ((slot - 1) % 7) * 40;
+    if (it) {
+      const [name, quality, icon] = BANK_ITEMS[it.item] || ["Item " + it.item, 1, "❔"];
+      html += `<div class="gslot bslot" title="${esc(name)}${it.count > 1 ? " × " + it.count : ""}" style="left:${x}px;top:${y}px;border-color:${Q_COLOUR[quality]};opacity:${match(it) ? 1 : 0.25}">${icon}${it.count > 1 ? `<span class="lv">${it.count}</span>` : ""}</div>`;
+    } else {
+      html += `<div class="gslot bslot none" style="left:${x}px;top:${y}px;opacity:${q ? 0.4 : 1}"></div>`;
+    }
+  }
+  $("gbGrid").innerHTML = html;
+  $("gbSeen").textContent = cur ? `Seen by ${cur.updatedBy}, ${fmtWhen(cur.updated)}  ·  ${GB.items(cur).length} of ${GB.SLOTS} slots used` : "";
+  $("gbFound").innerHTML = q ? (found.length ? `<span class="tech">Found</span>&nbsp; ${found.join(", ")}` : "Nothing in the bank matches that.") : "";
+  $("gbShare").style.display = off && cur ? "" : "none";
+  if (cur) $("gbShare").classList.toggle("on", !!cur.shared);
+  $("gbEmpty").style.display = cur ? "none" : "";
+  $("gbEmpty").textContent = off ? "Nothing yet. Open the guild vault and click through its tabs, and they'll show here."
+    : "Nothing to show yet. Officers choose which guild bank tabs members can see here.";
+  setView("bank", "main");
+}
+$("gbSearch").oninput = () => { bankJump = true; bankView(); };
+makeToggle($("gbShare"), on => { GB.setShared(bankSel, on); bankView(); });
+
 // ============ Officer log (mirrors Modules/Audit.lua) ============
 // Demo collection names: wishlists is plural here. Profiles, recipes, groups and poll votes
 // aren't logged.
@@ -1793,7 +1901,7 @@ const AU_KINDS = {
   loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
   recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
   blacklist: ["blacklist entry", r => r.kind === "guild" ? `<${r.name}>` : r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
-  attunements: ["attunement", r => r.name],
+  attunements: ["attunement", r => r.name], bank: ["guild bank tab shown to members", r => r.name],
 };
 const AU_ACTION = { added: "Added", changed: "Changed", removed: "Removed" };
 const AU = {
@@ -1822,12 +1930,13 @@ const TABS = [
   { key: "roster", label: "Roster" },
   { key: "professions", label: "Professions", badge: () => PROF.forMeCount() },
   { key: "loot", label: "Loot", badge: () => LOOT.pendingCount() },
+  { key: "bank", label: "Guild bank" },
   { key: "recruitment", label: "Recruitment", visible: amOfficer, badge: () => RC.appliedCount() },
   { key: "log", label: "Officer log", visible: amOfficer },
   { key: "blacklist", label: "Blacklist", badge: () => amOfficer() ? BL.counts()[1] : 0 },
   { key: "settings", label: "Settings", bottom: true },
 ];
-const tabState = { current: "home", views: { home: "main", events: "list", groups: "list", roster: "main", professions: "main", loot: "list", recruitment: "list", blacklist: "list", polls: "list", log: "main" } };
+const tabState = { current: "home", views: { home: "main", events: "list", groups: "list", roster: "main", professions: "main", loot: "list", recruitment: "list", blacklist: "list", polls: "list", log: "main", bank: "main" } };
 function buildRail() {
   const rail = $("rail");
   let y = 0;
@@ -1878,6 +1987,7 @@ function showTab(k, view, arg) {
   }
   if (k === "polls") { if (view === "detail") poDetail(arg); else if (view === "form") poForm(); else if (tabState.views.polls === "detail") poDetail(tabState.poCurrent); else poView("list"); }
   if (k === "log") logView();
+  if (k === "bank") { if (view === "search") { $("gbSearch").value = arg || ""; bankJump = true; } bankView(); }
   if (k === "roster") { if (view === "detail") rosterDetail(arg); else if (view === "gear") rosterGear(arg); else if (view === "attune" || tabState.views.roster === "attune" || tabState.views.roster === "attuneForm") attuneView();
     else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
   if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "guildform") blForm(arg, "guild"); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
@@ -1908,6 +2018,7 @@ function refresh() {
   if (t === "polls" && v === "list") poView("list");
   if (t === "polls" && v === "detail") poDetail(tabState.poCurrent);
   if (t === "log") logView();
+  if (t === "bank") bankView();
   if (t === "roster" && v === "main") rosterView("main");
   if (t === "roster" && v === "attune") attuneView();
   if (t === "roster" && v === "detail") rosterDetail(tabState.rCurrent);
@@ -3534,6 +3645,8 @@ $("chatInput").addEventListener("keydown", ev => {
         l.slice(0, 8).forEach(r => print(`&nbsp;&nbsp;${fmtDate(r.at)}&nbsp; ${itemHtml(r)}&nbsp; ${esc(r.player)}${placeText(r) ? "  ·  " + esc(placeText(r)) : ""}`));
       }
     }
+  } else if (cmd === "bank") {
+    showTab("bank", "search", arg);
   } else if (cmd === "craft" || cmd === "recipe") {
     if (arg.length < 2) { print(TAG + "Usage: /tln craft &lt;part of a recipe name&gt;"); return; }
     const found = PROF.search(arg);
@@ -3594,7 +3707,7 @@ $("chatInput").addEventListener("keydown", ev => {
      ["/tln list", "list every player and guild currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
      ["/tln loot [name]", "open the loot history, or list what someone has had recently"],
-     ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"], ["/tln polls", "open guild polls"], ["/tln attune [quests]", "your raid attunements, or the ids of the quests in your log"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
+     ["/tln bank [item]", "show the guild bank, or search it for an item"], ["/tln craft &lt;recipe&gt;", "find guildies who can make something"], ["/tln recruit [name]", "officers: open recruitment, or an applicant"], ["/tln polls", "open guild polls"], ["/tln attune [quests]", "your raid attunements, or the ids of the quests in your log"]].forEach(([c, d]) => print(`&nbsp;&nbsp;<span class="c-tech">${c}</span> - ${d}`));
   }
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { ev.preventDefault(); $("chatInput").focus(); } });

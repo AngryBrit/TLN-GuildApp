@@ -161,16 +161,21 @@ function RC.GuildInvite(name)
 end
 
 ---------------------------------------------------------------------------
--- If this character stops being an officer, forget the officer-only data.
+-- If this character stops being an officer, forget the officer-only data: every officer-channel
+-- collection (recruitment, and the guild bank's officer copy), and the officer log.
 ---------------------------------------------------------------------------
 
 function RC.ForgetIfNotOfficer()
   if not TLN_DB or not IsInGuild() or TLN.IAmOfficer() then return false end
   local _, _, rankIndex = GetGuildInfo("player")
   if type(rankIndex) ~= "number" then return false end -- guild info not loaded yet
-  local had = next(Store.All(RECRUITS)) ~= nil or next(Store.All(VOTES)) ~= nil
-  wipe(Store.All(RECRUITS))
-  wipe(Store.All(VOTES))
+  local had = false
+  for col, def in pairs(Store.defs) do
+    if def.channel == "OFFICER" then
+      if next(Store.All(col)) ~= nil then had = true end
+      wipe(Store.All(col))
+    end
+  end
   if TLN.Audit and TLN.Audit.Forget() then had = true end -- the officer log too
   return had
 end

@@ -36,6 +36,7 @@ set up.
 - **Professions**: who can make what, searchable by recipe. Ask for a craft, and a crafter claims it
   and marks it done.
 - **Loot**: who got what, from which boss and event. Keep a wishlist, and see who wants a drop.
+- **Guild bank**: what's in the guild vault and the guild's gold, with a search across every tab.
 - **Blacklist**: players and whole guilds to avoid, with warnings when they're near, in your group or whisper you.
 - **For officers**: recruitment with notes and votes, an officer log, attendance, and exports for a
   spreadsheet or Discord.

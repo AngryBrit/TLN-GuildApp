@@ -1,6 +1,6 @@
 ## Interface: 16001, 120000, 120001, 120005
 ## Title: The Lord Nelson
-## Notes: Guild addon for The Lord Nelson: announcements, events and sign-ups with attendance, a group finder, loot history, a professions directory with crafting requests, recruitment for officers, member profiles and roster, and a shared blacklist of ninja looters, griefers and PvP campers. Syncs across the guild.
+## Notes: Guild addon for The Lord Nelson: announcements, events and sign-ups with attendance, a group finder, loot history, a professions directory with crafting requests, the guild bank, recruitment for officers, member profiles and roster, and a shared blacklist of ninja looters, griefers and PvP campers. Syncs across the guild.
 ## Author: The Lord Nelson
 ## Version: 2.11.0
 ## X-Curse-Project-ID: 1865359
@@ -26,6 +26,7 @@ Modules\Loot.lua
 Modules\Wishlist.lua
 Modules\GroupFinder.lua
 Modules\Professions.lua
+Modules\GuildBank.lua
 Modules\Recruitment.lua
 Modules\Polls.lua
 Modules\Audit.lua
@@ -41,6 +42,7 @@ UI\Tabs\Groups.lua
 UI\Tabs\Roster.lua
 UI\Tabs\Professions.lua
 UI\Tabs\Loot.lua
+UI\Tabs\GuildBank.lua
 UI\Tabs\Recruitment.lua
 UI\Tabs\OfficerLog.lua
 UI\Tabs\Blacklist.lua

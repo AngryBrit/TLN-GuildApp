@@ -2,7 +2,7 @@
 
 An in-game addon for **WoW Forever** that brings the guild The Lord Nelson together in one window:
 announcements, polls, events with sign-ups and attendance (including repeating raids), a group
-finder, a professions directory with crafting requests, loot history with wishlists, a roster with
+finder, a professions directory with crafting requests, loot history with wishlists, the guild bank, a roster with
 member profiles and raid attunements, recruitment and an officer log for officers, and a shared
 blacklist of players and guilds who ninja loot, grief, harass, camp people in PvP or scam.
 
@@ -50,6 +50,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
 | Loot | Who got what, from which boss, instance and event. Your wishlist, and who wants a drop. Drops in your group can be collected for recording | Officers record loot, everyone keeps a wishlist |
+| Guild bank | What's in the guild vault and the guild's gold, as an officer last saw it, with a search across every tab | Officers' visits to the vault update it; officers choose which tabs members see |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Officer log | Who added, changed or removed what, as your copy of the addon saw it | Officers only |
 | Blacklist | Players and whole guilds to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
@@ -72,6 +73,7 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |
 | `/tln loot [name]` | Open the loot history, or list what someone has had in the last 90 days |
+| `/tln bank [item]` | Open the guild bank, or search it for an item |
 | `/tln craft <recipe>` | Find guildies who can make something |
 | `/tln polls` | Open the guild's polls |
 | `/tln attune` | Show which raids this character is attuned to, and which check passed |

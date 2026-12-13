@@ -644,19 +644,7 @@ local function EmptySlotTexture(slotName)
   return "Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (SLOT_FALLBACK[slotName] or "Chest")
 end
 
-local function ItemIcon(item)
-  local get = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
-  return get and TLN.Safe(get, item) or "Interface\\Icons\\INV_Misc_QuestionMark"
-end
-
--- The item's quality colour (r, g, b), or nil while the game is still loading it.
-local function QualityColour(item)
-  local q
-  if C_Item and C_Item.GetItemQualityByID then q = TLN.Safe(C_Item.GetItemQualityByID, item) end
-  if not q then q = select(3, TLN.Safe((C_Item and C_Item.GetItemInfo) or GetItemInfo, item)) end
-  local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
-  if c then return c.r, c.g, c.b end
-end
+local ItemIcon, QualityColour = W.ItemIcon, W.ItemQuality
 
 local function SlotButton(parent, info)
   local b = CreateFrame("Button", nil, parent)

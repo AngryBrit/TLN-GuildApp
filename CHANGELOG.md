@@ -30,6 +30,12 @@ Bullets under any other heading aren't picked up, so anything you want published
 ## [Unreleased]
 ### Added
 
+- **Guild bank.** A new Guild bank tab shows what's in the guild vault, laid out like the game's, with
+  each tab's items, stack sizes and tooltips, the guild's gold, and a search across every tab
+  (`/tln bank <item>` searches it too). It's the vault as an officer last saw it: an officer's addon
+  copies each tab they click through at the vault. Officers see every tab they can open, and tick
+  **Members can see this tab** to show one to everyone; new tabs stay hidden from members until they do.
+
 - **Guilds on the blacklist.** Use **Report a guild** on the Blacklist tab to list a whole guild, with
   the same reports, severity and officer checks as a player. Anyone in a listed guild is flagged when
   you meet them: in your group, as your target, on their nameplate, in a trade and on their tooltip.

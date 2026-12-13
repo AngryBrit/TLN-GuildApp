@@ -913,6 +913,21 @@ end
 
 function W.HideTooltip() GameTooltip:Hide() end
 
+-- An item's icon by id, or the question mark.
+function W.ItemIcon(item)
+  local get = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  return get and TLN.Safe(get, item) or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- An item's quality colour (r, g, b), or nil while the game is still loading it.
+function W.ItemQuality(item)
+  local q
+  if C_Item and C_Item.GetItemQualityByID then q = TLN.Safe(C_Item.GetItemQualityByID, item) end
+  if not q then q = select(3, TLN.Safe((C_Item and C_Item.GetItemInfo) or GetItemInfo, item)) end
+  local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+  if c then return c.r, c.g, c.b end
+end
+
 -- Tooltip for any game link: an item, a spell or a recipe.
 function W.LinkTooltip(owner, link)
   if type(link) ~= "string" or not link:find("|H", 1, true) then return end

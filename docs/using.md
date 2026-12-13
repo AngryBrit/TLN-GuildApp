@@ -114,6 +114,13 @@ What gets filled in for a collected drop:
 
 Members can read the history but can't change it.
 
+## Guild bank
+What's in the guild vault, laid out like the game's: pick a tab along the top, hover over an item for its tooltip, or shift-click it to link it in chat. The guild's gold is at the top right. Type in **Search every tab** to find an item: the tabs show how many of it they hold, and anything else fades. `/tln bank <item>` opens the tab with that search.
+
+The game only lets an addon read the vault while someone has it open, so this is the vault as an officer last saw it. Under each tab it says who saw it and when.
+
+**Officers** update it just by using the vault: open it and click through its tabs, and your addon shares each tab a few seconds after it stops changing. You see every tab you can open in the game. Tick **Members can see this tab** to show a tab to everyone, or untick it to hide it again; new tabs stay hidden from members until you do. Showing and hiding tabs is recorded in the officer log.
+
 ## Recruitment (officers only)
 Members never see this tab, and its data is only ever sent to officers.
 

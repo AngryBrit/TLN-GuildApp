@@ -19,8 +19,9 @@ local function EventTitle(id)
 end
 
 -- What each collection is called in the log, and how a record is described.
--- Collections not listed here (profiles, recipes, groups, poll votes) aren't logged:
--- they're filled in by the game or change too often to be useful.
+-- Collections not listed here (profiles, recipes, groups, poll votes, the guild bank's officer copy)
+-- aren't logged: they're filled in by the game or change too often to be useful. For the guild bank
+-- only showing a tab to members and hiding it again are logged (addOnly), not each new look at it.
 AU.KINDS = {
   announcements = { "announcement", function(r) return r.title end },
   events = { "event", function(r) return Title(r) .. ", " .. TLN.FormatDateTime(r.start or 0) end },
@@ -37,6 +38,8 @@ AU.KINDS = {
   blacklist = { "blacklist entry", function(r) return r.kind == "guild" and ("<" .. r.name .. ">") or r.name end },
   requests = { "crafting request", function(r) return r.item .. " for " .. r.name end },
   attunements = { "attunement", function(r) return r.name end },
+  bank = { "guild bank tab shown to members", function(r) return r.name ~= "" and r.name or ("Tab " .. r.tab) end,
+    addOnly = true, skip = function(id) return id == "gold" end },
 }
 
 AU.ACTION_LABEL = { added = "Added", changed = "Changed", removed = "Removed" }
@@ -78,6 +81,7 @@ function AU.Record(col, id, rec, previous)
   else
     action = "changed"
   end
+  if (kind.addOnly and action == "changed") or (kind.skip and kind.skip(id)) then return end
   local ok, label = pcall(kind[2], rec)
   label = ok and type(label) == "string" and label or id
   local log = AU.Log()
