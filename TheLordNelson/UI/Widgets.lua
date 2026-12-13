@@ -607,6 +607,38 @@ function W.Input(parent, width, placeholder, maxLetters)
   return e
 end
 
+-- A search box: an input with a clear button at its right end while there's text to clear. Clearing
+-- calls onChange, as typing does. The button is the game's own (the one in its search boxes).
+function W.Search(parent, width, placeholder, maxLetters)
+  local e = W.Input(parent, width, placeholder, maxLetters)
+  e:SetTextInsets(7, 24, 0, 0)
+  e.placeholder:SetPoint("RIGHT", -24, 0)
+  local x = CreateFrame("Button", nil, e)
+  x:SetSize(16, 16)
+  x:SetPoint("RIGHT", -5, 0)
+  x:SetFrameLevel(e:GetFrameLevel() + 2)
+  local icon = x:CreateTexture(nil, "ARTWORK")
+  icon:SetAllPoints()
+  icon:SetTexture("Interface\\FriendsFrame\\ClearBroadcastIcon")
+  icon:SetAlpha(0.6)
+  x:SetScript("OnEnter", function(self)
+    icon:SetAlpha(1)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Clear search")
+    GameTooltip:Show()
+  end)
+  x:SetScript("OnLeave", function() icon:SetAlpha(0.6) GameTooltip:Hide() end)
+  x:SetScript("OnClick", function()
+    e:SetText("")
+    e:ClearFocus()
+    if e.onChange then e.onChange(e) end
+  end)
+  x:Hide()
+  e:HookScript("OnTextChanged", function(self) x:SetShown(self:GetText() ~= "") end)
+  e.clear = x
+  return e
+end
+
 -- Multi-line text box with its own scrolling. Returns the edit box.
 function W.MultiInput(parent, width, height, placeholder, maxLetters)
   local skinned = W.Skin() ~= nil

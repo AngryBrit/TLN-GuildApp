@@ -65,7 +65,7 @@ local function AttTip(cell, name)
 end
 
 local function BuildMain(v)
-  Tab.search = W.Input(v, 170, "Name, class, profession", 40)
+  Tab.search = W.Search(v, 170, "Name, class, profession", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function() Tab.list.offset = 0 Tab:RefreshMain() end
   Tab.role = W.Dropdown(v, ROLE_FILTERS, ROLE_FILTER_LABEL, 100, nil, function()

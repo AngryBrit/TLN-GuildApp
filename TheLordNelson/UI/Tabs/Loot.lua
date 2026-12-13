@@ -24,7 +24,7 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildList(v)
-  Tab.search = W.Input(v, 220, "Search item, name or place", 40)
+  Tab.search = W.Search(v, 220, "Search item, name or place", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function()
     Tab.list.offset = 0

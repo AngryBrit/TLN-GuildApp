@@ -20,7 +20,7 @@ local function Searching() return #TLN.Clean(Tab.search:GetText(), 40) >= 2 end
 ---------------------------------------------------------------------------
 
 local function BuildMain(v)
-  Tab.search = W.Input(v, 240, "Search recipes, e.g. Lionheart", 40)
+  Tab.search = W.Search(v, 240, "Search recipes, e.g. Lionheart", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function()
     Tab.crafters.offset, Tab.results.offset = 0, 0

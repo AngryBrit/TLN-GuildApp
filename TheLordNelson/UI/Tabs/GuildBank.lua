@@ -66,7 +66,7 @@ local function SlotButton(parent, slot)
 end
 
 local function Build(v)
-  Tab.search = W.Input(v, 220, "Search every tab", 40)
+  Tab.search = W.Search(v, 220, "Search every tab", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function()
     Tab.jump = true

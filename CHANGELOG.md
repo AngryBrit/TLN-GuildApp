@@ -29,6 +29,11 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+### Added
+
+- **Clear a search in one click.** Every search box (roster, professions, loot, guild bank, officer
+  log and blacklist) has a clear button at its right end while there's something typed in it.
+
 ### Changed
 
 - New releases are announced in the guild Discord's #addon-updates channel, with what's changed and

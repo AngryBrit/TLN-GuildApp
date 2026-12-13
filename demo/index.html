@@ -133,6 +133,10 @@
   textarea.inp { padding: 6px 7px; resize: none; line-height: 1.4; }
   .inp:focus { border-color: var(--tech); }
   .inp::placeholder { color: var(--ph); }
+  .inp.srch { padding-right: 24px; }
+  .srchx { position: absolute; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.2);
+    color: #fff; font: 13px/16px Arial, sans-serif; text-align: center; cursor: pointer; opacity: .6; }
+  .srchx:hover { opacity: 1; }
   .lbl { position: absolute; font-size: 11px; color: var(--tech); }
   .muted { color: var(--muted); } .tech { color: var(--tech); }
   .hline { position: absolute; left: 0; right: 0; height: 1px; background: rgba(50,160,177,.45); }
@@ -426,7 +430,7 @@
         <!-- ROSTER -->
         <div class="tab" id="tab-roster">
           <div class="view" id="roster-main">
-            <input class="inp" id="rSearch" style="left:0;top:0;width:170px" placeholder="Name, class, profession" maxlength="40">
+            <input class="inp srch" id="rSearch" style="left:0;top:0;width:170px" placeholder="Name, class, profession" maxlength="40">
             <button class="dd" id="rRole" style="left:178px;top:0;width:100px"></button>
             <button class="dd" id="rAtt" style="left:286px;top:0;width:124px"></button>
             <div class="tog" id="rOnline" style="left:422px;top:4px"><div class="box"><i></i></div>Online only</div>
@@ -505,7 +509,7 @@
         <!-- LOOT -->
         <div class="tab" id="tab-loot">
           <div class="view" id="loot-list">
-            <input class="inp" id="lSearch" style="left:0;top:0;width:220px" placeholder="Search item, name or place" maxlength="40">
+            <input class="inp srch" id="lSearch" style="left:0;top:0;width:220px" placeholder="Search item, name or place" maxlength="40">
             <button class="btn" id="lExport" style="left:228px;top:0;width:70px">Export</button>
             <button class="btn" id="lWish" style="left:306px;top:0;width:100px">My wishlist</button>
             <button class="btn" id="lPending" style="right:118px;top:0;width:110px"></button>
@@ -570,7 +574,7 @@
         <!-- PROFESSIONS -->
         <div class="tab" id="tab-professions">
           <div class="view" id="professions-main">
-            <input class="inp" id="prSearch" style="left:0;top:0;width:240px" placeholder="Search recipes, e.g. Lionheart" maxlength="40">
+            <input class="inp srch" id="prSearch" style="left:0;top:0;width:240px" placeholder="Search recipes, e.g. Lionheart" maxlength="40">
             <button class="btn" id="prRequestsBtn" style="right:148px;top:0;width:120px">Requests</button>
             <button class="btn primary" id="prAsk" style="right:0;top:0;width:140px">Ask for something</button>
             <div class="plist" id="prCrafters" style="top:38px"></div>
@@ -616,7 +620,7 @@
         <!-- RECRUITMENT (officers only) -->
         <div class="tab" id="tab-bank">
           <div class="view" id="bank-main">
-            <input class="inp" id="gbSearch" style="left:0;top:0;width:220px" placeholder="Search every tab" maxlength="40">
+            <input class="inp srch" id="gbSearch" style="left:0;top:0;width:220px" placeholder="Search every tab" maxlength="40">
             <div class="abs" id="gbGold" style="right:0;top:6px"></div>
             <div id="gbTabs"></div>
             <div id="gbGrid"></div>
@@ -671,7 +675,7 @@
         <!-- OFFICER LOG (officers only) -->
         <div class="tab" id="tab-log">
           <div class="view on" id="log-main">
-            <input class="inp" id="logSearch" style="left:0;top:0;width:220px" placeholder="Search who or what" maxlength="40">
+            <input class="inp srch" id="logSearch" style="left:0;top:0;width:220px" placeholder="Search who or what" maxlength="40">
             <button class="btn" id="logExport" style="left:228px;top:0;width:70px">Export</button>
             <div class="abs muted" style="left:310px;top:-2px;width:348px;font-size:11px">Changes this copy of the addon has seen, kept for 90 days. Several changes made while you were offline show as one.</div>
             <div class="plist" id="logList" style="top:38px"></div>
@@ -681,7 +685,7 @@
         <!-- BLACKLIST -->
         <div class="tab" id="tab-blacklist">
           <div class="view" id="bl-list">
-            <input class="inp" id="bSearch" style="left:0;top:0;width:230px" placeholder="Search name, guild or report" maxlength="40">
+            <input class="inp srch" id="bSearch" style="left:0;top:0;width:230px" placeholder="Search name, guild or report" maxlength="40">
             <button class="dd" id="bFilter" style="left:238px;top:0;width:150px"></button>
             <button class="btn" id="bAddGuild" style="right:128px;top:0;width:110px">Report a guild</button>
             <button class="btn primary" id="bAdd" style="right:0;top:0;width:120px">Report a player</button>
@@ -1964,6 +1968,19 @@ function updateRail() {
   });
   $("tlnRole").textContent = "The Lord Nelson  ·  " + (amOfficer() ? "Officer" : "Member");
 }
+// Search boxes get a clear button at their right end while there's text, as in the addon (W.Search).
+// Clearing runs the box's oninput, as typing does.
+document.querySelectorAll("input.srch").forEach(inp => {
+  const x = document.createElement("button");
+  x.className = "srchx"; x.title = "Clear search"; x.textContent = "\u00d7"; x.hidden = true;
+  x.style.left = (parseInt(inp.style.left) + parseInt(inp.style.width) - 21) + "px";
+  x.style.top = (parseInt(inp.style.top) + 4) + "px";
+  inp.after(x);
+  inp.syncClear = () => { x.hidden = !inp.value; };
+  inp.addEventListener("input", inp.syncClear);
+  x.onclick = () => { inp.value = ""; inp.dispatchEvent(new Event("input")); inp.blur(); };
+});
+
 function showTab(k, view, arg) {
   if (!inGuild()) return;
   const def = TABS.find(t => t.key === k);
@@ -1987,7 +2004,7 @@ function showTab(k, view, arg) {
   }
   if (k === "polls") { if (view === "detail") poDetail(arg); else if (view === "form") poForm(); else if (tabState.views.polls === "detail") poDetail(tabState.poCurrent); else poView("list"); }
   if (k === "log") logView();
-  if (k === "bank") { if (view === "search") { $("gbSearch").value = arg || ""; bankJump = true; } bankView(); }
+  if (k === "bank") { if (view === "search") { $("gbSearch").value = arg || ""; $("gbSearch").syncClear(); bankJump = true; } bankView(); }
   if (k === "roster") { if (view === "detail") rosterDetail(arg); else if (view === "gear") rosterGear(arg); else if (view === "attune" || tabState.views.roster === "attune" || tabState.views.roster === "attuneForm") attuneView();
     else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
   if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "guildform") blForm(arg, "guild"); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
