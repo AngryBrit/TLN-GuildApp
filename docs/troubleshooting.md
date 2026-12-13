@@ -98,8 +98,9 @@ that player logs in on that character with the addon.
 
 ### Someone is attuned but shows as not attuned
 
-For Onyxia's Lair, the Drakefire Amulet has to be in their bags, not their bank: the entrance
-won't let them in otherwise either. `/tln attune` tells them if it's in the bank.
+For Onyxia's Lair, they need to have finished the quest chain (their addon needs to be up to date for that) or
+carry the Drakefire Amulet in their bags, not their bank. `/tln attune` tells them if the amulet is in
+the bank, which the entrance won't accept.
 
 For a raid an officer added, the quest, item or achievement ids may be wrong. Ask them to type
 `/tln attune`: it shows which check passed, or what was checked. They can find the right quest with

@@ -29,7 +29,14 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **A new icon.** The minimap button and the AddOns list show the guild's blue "TLN" anchor.
+- **Onyxia's Lair counts the finished quest chain.** A character is attuned once they've finished the
+  chain's last quest (Drakefire Amulet for the Alliance, Blood of the Black Dragon Champion for the
+  Horde), as well as while they carry the amulet. `/tln attune` still says if the amulet is in your
+  bank, as the entrance looks in your bags. If your officers have edited Onyxia's Lair's checks, their
+  version stays: add quests 6502 and 6602 to it under **Attunements** on the Roster tab.
 
 ## [2.13.0] - 2026-12-13
 ### Added

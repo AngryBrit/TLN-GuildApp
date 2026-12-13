@@ -2,8 +2,8 @@
 
     python tools/make_icon.py
 
-The source is docs/images/anchor-64.png: the round anchor icon, 64x64, transparent outside the circle. To change
-the icon, replace that file and run this. It writes:
+The source is docs/images/anchor-64.png: the guild's "TLN" anchor, 64x64, on a transparent background. To
+change the icon, replace that file and run this. It writes:
 
   TheLordNelson/Media/anchor.tga   for the minimap button and the AddOns list (the game reads TGA)
   demo/index.html                  the minimap button's embedded copy

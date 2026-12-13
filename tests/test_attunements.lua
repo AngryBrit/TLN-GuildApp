@@ -7,9 +7,10 @@ local TLN, AT, PR, EV, Store = ns.TLN, ns.TLN.Attunements, ns.TLN.Profiles, ns.T
 local DAY = 86400
 local AMULET = 16309
 
--- Built in: only Onyxia's Lair needs an attunement in WoW Forever, the Drakefire Amulet in your bags
-check(#AT.List() == 1 and AT.Get("std-ony").items == "16309" and AT.Get("std-ony").quests == "",
-  "Onyxia's Lair is built in, checked by the amulet")
+-- Built in: only Onyxia's Lair needs an attunement in WoW Forever: the chain's last quest (Alliance or
+-- Horde) or the Drakefire Amulet in your bags
+check(#AT.List() == 1 and AT.Get("std-ony").items == "16309" and AT.Get("std-ony").quests == "6502,6602",
+  "Onyxia's Lair is built in, checked by the quest or the amulet")
 
 -- Checking my own character
 SetMe("Memberlass Hart", 4)
@@ -25,6 +26,17 @@ check(AT.Check(AT.Get("std-ony")) == nil and AT.InBank(AT.Get("std-ony")) == AMU
 ClearPrints()
 SlashCmdList.THELORDNELSON("attune")
 check(Printed("Onyxia's Lair.*no%. Item 16309 is in your bank"), "/tln attune says it's in the bank")
+
+-- The finished quest counts too, for either faction; the amulet's bank warning still shows
+QUESTS_DONE[6602] = true
+check(AT.MineText() == "std-ony" and select(2, AT.Check(AT.Get("std-ony"))) == 6602, "attuned by the Horde quest")
+ClearPrints()
+SlashCmdList.THELORDNELSON("attune")
+check(Printed("Onyxia's Lair.*yes %(quest 6602%)%. Item 16309 is in your bank"),
+  "/tln attune says yes, and that the amulet is in the bank")
+QUESTS_DONE[6602], QUESTS_DONE[6502] = nil, true
+check(select(2, AT.Check(AT.Get("std-ony"))) == 6502, "attuned by the Alliance quest")
+QUESTS_DONE[6502] = nil
 ITEMS_HELD[AMULET], ITEMS_BANKED[AMULET] = 1, nil
 
 -- Members can't change what's checked

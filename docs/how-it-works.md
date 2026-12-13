@@ -245,7 +245,8 @@ capture might not fire in combat, but nothing errors.
   don't look in the bank, and `GetAchievementInfo`) and puts the ids it meets in its profile's `att`
   field. A profile without `att` is "unknown", not "no". Built-in raids live in the code with ids
   starting `std-`. There's one: of WoW Forever's launch raids, only Onyxia's Lair needs an
-  attunement, a Drakefire Amulet (item 16309) carried by every raider, so only the amulet is checked.
+  attunement. It checks the quest chain's last quest (6502 for the Alliance, 6602 for the Horde) or the
+  Drakefire Amulet (item 16309) in the character's bags.
   A record in `attunements` with the same id replaces a built-in one, and a tombstone hides it. The check runs
   with the profile refresh, 5 seconds after a quest is turned in or an achievement earned, after bag
   changes if any raid checks an item, and when the definitions change.

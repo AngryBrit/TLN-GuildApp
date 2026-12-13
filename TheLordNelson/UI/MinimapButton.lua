@@ -56,7 +56,7 @@ function MB.Build()
   b:RegisterForDrag("LeftButton")
   b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-  -- The badge is the whole button: it has its own gold rim, so no dark disc or tracking border.
+  -- The anchor is the whole button, on its own: no dark disc or tracking border.
   local icon = b:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(ICON)
   icon:SetAllPoints()

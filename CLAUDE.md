@@ -47,8 +47,8 @@ them each step is skipped with a warning. Never commit the token or the webhook 
   Lua by hand; it doesn't run it.
 - `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon).
 - `tests/` - `run.cjs` (runner), `stubs.lua` (WoW API fakes), `test_*.lua`.
-- `tools/make_icon.py` - copies the icon from `docs/images/anchor-64.png` (64x64, round,
-  transparent outside the circle) to the game's TGA and the demo's embedded copy. Replace the PNG and run it to change the
+- `tools/make_icon.py` - copies the icon from `docs/images/anchor-64.png` (64x64, the "TLN"
+  anchor on a transparent background) to the game's TGA and the demo's embedded copy. Replace the PNG and run it to change the
   icon. The CurseForge logo, `docs/images/curseforge-logo.png`, is separate artwork.
 
 ## Things that will bite you

@@ -17,12 +17,13 @@ local COL = "attunements"
 AT.MAX_QUESTS, AT.MAX_ITEMS = 20, 10
 
 -- Built in. Of WoW Forever's launch raids (The Barrow Deeps, Hyjal Summit and Onyxia's Lair), only
--- Onyxia's Lair needs an attunement: every raider must carry a Drakefire Amulet (item 16309) in
--- their bags. Finishing the quest chain isn't enough on its own, so only the amulet is checked.
--- A record in the collection with the same id replaces a built-in one; a removed record
--- (tombstone) hides it.
+-- Onyxia's Lair needs an attunement: the quest chain that ends with a Drakefire Amulet (item 16309),
+-- which raiders carry in their bags. Either counts: the chain's last quest, done (6502 for the
+-- Alliance, "Drakefire Amulet"; 6602 for the Horde, "Blood of the Black Dragon Champion"), or the
+-- amulet in their bags. A record in the collection with the same id replaces a built-in one; a
+-- removed record (tombstone) hides it.
 AT.DEFAULTS = {
-  { id = "std-ony", name = "Onyxia's Lair", short = "Ony", quests = "", items = "16309", achievement = 0, order = 10 },
+  { id = "std-ony", name = "Onyxia's Lair", short = "Ony", quests = "6502,6602", items = "16309", achievement = 0, order = 10 },
 }
 local DEFAULT_BY_ID = {}
 for _, d in ipairs(AT.DEFAULTS) do DEFAULT_BY_ID[d.id] = d end
@@ -321,7 +322,10 @@ local function PrintMine()
   for _, a in ipairs(list) do
     local how, id = AT.Check(a)
     if how then
-      TLN.Print("  " .. TLN.TECH .. a.name .. "|r: yes (" .. how .. " " .. id .. ")")
+      -- Attuned by a quest, but the item the entrance looks for is in the bank: say so.
+      local banked = how ~= "item" and AT.InBank(a)
+      TLN.Print("  " .. TLN.TECH .. a.name .. "|r: yes (" .. how .. " " .. id .. ")"
+        .. (banked and (". Item " .. banked .. " is in your bank: carry it in your bags to get in.") or ""))
     elseif AT.InBank(a) then
       TLN.Print("  " .. TLN.TECH .. a.name .. "|r: no. Item " .. AT.InBank(a) .. " is in your bank: carry it in your bags to get in.")
     else
