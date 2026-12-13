@@ -19,6 +19,9 @@ for n = 0, 59 do
   TWO_DIGITS[n] = string.format("%02d", n)
 end
 
+local ART_SIZE, ART_GAP = 96, 12 -- a raid's picture on an event's page, and the space after it
+local PICK_WIDTH = 220 -- the form's raid or dungeon picker ("Scarlet Monastery – Cathedral" fits)
+
 local function When(e)
   return TLN.FormatDateTime(e.start)
 end
@@ -50,7 +53,7 @@ function Tab:RefreshList()
   self.create:SetShown(TLN.IAmOfficer())
   self.list:SetItems(list, function(cells, e)
     cells[1]:SetText(When(e))
-    cells[2]:SetText(e.title)
+    cells[2]:SetText(EV.TitleText(e))
     cells[3]:SetText(EV.KIND_LABEL[e.kind])
     if e.cancelled then
       cells[4]:SetText("Cancelled")
@@ -79,6 +82,10 @@ end
 local function BuildDetail(v)
   local d = {}
   Tab.d = d
+  -- A raid's picture, top left, with the title and details beside it (see ShowDetail)
+  d.art = v:CreateTexture(nil, "ARTWORK")
+  d.art:SetSize(ART_SIZE, ART_SIZE)
+  d.art:SetPoint("TOPLEFT", 0, 0)
   d.title = W.Label(v, 20)
   d.title:SetPoint("TOPLEFT", 0, -2)
   d.export = W.Button(v, "Export line-up", 110, function()
@@ -180,13 +187,25 @@ function Tab:ShowDetail(id)
   if not e then self:Show("list") return end
   self.current = id
   local d = self.d
+  -- A raid's picture pushes the title, details and description to the right of it.
+  local art = EV.RaidArt(e)
+  d.art:SetTexture(art)
+  d.art:SetShown(art ~= nil)
+  local x = art and (ART_SIZE + ART_GAP) or 0
+  d.title:SetPoint("TOPLEFT", x, -2)
+  d.meta:SetPoint("TOPLEFT", x, -32)
+  d.meta:SetWidth(650 - x)
+  d.desc:SetPoint("TOPLEFT", x, -54)
+  d.desc:SetWidth(650 - x)
   d.title:SetText(e.title)
   d.state:SetText(e.cancelled and "Cancelled" or (EV.IsNow(e) and "Happening now" or EV.KIND_LABEL[e.kind]))
   local series = EV.Series(e.series)
   local closes = EV.ClosesAt(e)
   local needs = TLN.Attunements.Get(e.attune)
+  local dungeon = EV.DungeonOf(e)
   d.meta:SetText(date("%A %d %B, %H:%M", e.start) .. " to " .. date("%H:%M", EV.Ends(e))
     .. "  ·  " .. EV.KIND_LABEL[e.kind]
+    .. (dungeon and ("  ·  Levels " .. dungeon.levels .. ", " .. dungeon.zone) or "")
     .. (series and not series.ended and ("  ·  Repeats " .. strlower(EV.REPEAT_LABEL[series.every])) or "")
     .. (closes and ("  ·  Sign-ups close " .. date("%a %H:%M", closes)) or "")
     .. (needs and ("  ·  Needs " .. needs.short) or "")
@@ -305,12 +324,19 @@ local function BuildForm(v)
   f.heading = W.Label(v, 16, W.TECH)
   f.heading:SetPoint("TOPLEFT", 0, -2)
 
-  W.FieldLabel(v, "Title", 0, -34)
-  f.title = W.Input(v, 400, "e.g. Molten Core", 60)
-  f.title:SetPoint("TOPLEFT", 0, -50)
-  W.FieldLabel(v, "Type", 416, -34)
-  f.kind = W.Dropdown(v, EV.KINDS, EV.KIND_LABEL, 120)
-  f.kind:SetPoint("TOPLEFT", 416, -50)
+  -- Type, then (for a raid or a dungeon) which one, then the title: picking one fills in the title,
+  -- and a raid's attunement if it has one. Typing a title the picker knows moves the picker to match.
+  W.FieldLabel(v, "Type", 0, -34)
+  f.kind = W.Dropdown(v, EV.KINDS, EV.KIND_LABEL, 120, nil, function() Tab:ShowPicker() end)
+  f.kind:SetPoint("TOPLEFT", 0, -50)
+  f.pickLabel = W.FieldLabel(v, "Raid", 136, -34)
+  -- filled with the raids or the dungeons by ShowPicker; the dropdown keeps these tables
+  f.pickValues, f.pickLabels = { "" }, { [""] = "Something else" }
+  f.pick = W.Dropdown(v, f.pickValues, f.pickLabels, PICK_WIDTH, nil, function(id) Tab:Pick(id) end)
+  f.pick:SetPoint("TOPLEFT", 136, -50)
+  f.titleLabel = W.FieldLabel(v, "Title", 0, -34)
+  f.title = W.Input(v, 336, "e.g. Onyxia's Lair", 60)
+  f.title.onChange = function() Tab:MatchPicker() end
 
   -- Start: a day from the calendar, then an hour and minutes from two lists.
   f.minutes = {}
@@ -402,6 +428,69 @@ local function BuildForm(v)
   f.apply:SetPoint("LEFT", cancel, "RIGHT", 8, 0)
 end
 
+-- What the picker offers for a type: the raids or the dungeons, or nil for other types.
+local function Places(kind)
+  return (kind == "raid" and EV.RAIDS) or (kind == "dungeon" and EV.DUNGEONS) or nil
+end
+
+-- The picker shows only for a Raid or Dungeon event, listing those; the title moves left into its
+-- place otherwise.
+function Tab:ShowPicker()
+  local f = self.f
+  local places = Places(f.kind.value)
+  if places then
+    wipe(f.pickValues)
+    f.pickValues[1] = ""
+    for _, p in ipairs(places) do
+      f.pickValues[#f.pickValues + 1] = p.id
+      f.pickLabels[p.id] = p.name
+    end
+    f.pickLabel:SetText(f.kind.value == "raid" and "Raid" or "Dungeon")
+    self:MatchPicker()
+  end
+  f.pick:SetShown(places ~= nil)
+  f.pickLabel:SetShown(places ~= nil)
+  local x = places and (136 + PICK_WIDTH + 16) or 136
+  f.titleLabel:SetPoint("TOPLEFT", x, -34)
+  f.title:SetPoint("TOPLEFT", x, -50)
+  f.title:SetWidth(658 - x)
+end
+
+-- Picking one fills in its name as the title, and a raid's attunement (or clears another raid's).
+-- "Something else" clears a title that was just a raid's or dungeon's name, ready for a new one.
+function Tab:Pick(id)
+  local f = self.f
+  local picked, attuneOfARaid = nil, false
+  for _, p in ipairs(Places(f.kind.value) or {}) do
+    if p.id == id then picked = p end
+  end
+  for _, raid in ipairs(EV.RAIDS) do
+    if raid.attune and raid.attune == f.attune.value then attuneOfARaid = true end
+  end
+  if picked then
+    f.title:SetText(picked.name)
+    if picked.attune and TLN.Attunements.Get(picked.attune) then f.attune:SetValue(picked.attune)
+    elseif attuneOfARaid then f.attune:SetValue("") end
+  else
+    local title = f.title:GetText()
+    for _, list in ipairs({ EV.RAIDS, EV.DUNGEONS }) do
+      for _, p in ipairs(list) do
+        if title == p.name then f.title:SetText("") end
+      end
+    end
+    if attuneOfARaid then f.attune:SetValue("") end
+    f.title:SetFocus()
+  end
+end
+
+-- Keeps the picker on the raid or dungeon the title names (for a raid, the picture it'll get).
+function Tab:MatchPicker()
+  local f = self.f
+  local e = { kind = f.kind.value, title = f.title:GetText(), attune = f.attune.value }
+  local found = EV.RaidOf(e) or EV.DungeonOf(e)
+  f.pick:SetValue(found and found.id or "")
+end
+
 function Tab:OpenForm(id)
   local e = id and EV.Get(id)
   local f = self.f
@@ -433,6 +522,7 @@ function Tab:OpenForm(id)
   end
   local needs = e and TLN.Attunements.Get(e.attune)
   f.attune:SetValue(needs and needs.id or "")
+  self:ShowPicker()
   f.every:SetValue(0)
   f.everyLabel:SetShown(not e)
   f.every:SetShown(not e)

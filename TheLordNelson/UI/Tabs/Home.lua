@@ -66,7 +66,7 @@ function Tab:RefreshMain()
   end
   self.events:SetItems(upcoming, function(cells, e)
     cells[1]:SetText(TLN.FormatDateTime(e.start))
-    cells[2]:SetText(e.title)
+    cells[2]:SetText(EV.TitleText(e))
     cells[3]:SetText(e.cancelled and "Cancelled" or EV.SummaryText(e.id))
     local mine = EV.MySignUp(e.id)
     cells[4]:SetText(e.cancelled and "" or (mine and EV.STATUS_LABEL[mine.status] or (TLN.TECH .. "Reply|r")))

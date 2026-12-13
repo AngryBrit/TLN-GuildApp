@@ -48,11 +48,14 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - `TheLordNelson/UI/` - Widgets, Window, and `Tabs/*.lua`, each registered with `UI.RegisterTab`.
 - `demo/index.html` - a self-contained JavaScript copy of the window for previewing. It mirrors the
   Lua by hand; it doesn't run it.
-- `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon).
+- `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon), and
+  `raids/<id>.tga` and `<id>-small.tga`, each raid's picture for its events (`EV.RAIDS` in Events.lua).
 - `tests/` - `run.cjs` (runner), `stubs.lua` (WoW API fakes), `test_*.lua`.
 - `tools/make_icon.py` - copies the icon from `docs/images/anchor-64.png` (64x64, the "TLN"
   anchor on a transparent background) to the game's TGA and the demo's embedded copy. Replace the PNG and run it to change the
-  icon. The CurseForge logo, `docs/images/curseforge-logo.png`, is separate artwork.
+  icon. It also makes the raid pictures from `docs/images/raids/<id>.png` (256x256, transparent outside
+  the frame). To add a raid, add its picture there and an entry to `EV.RAIDS`, then run it; the tests
+  fail if a raid has no picture. The CurseForge logo, `docs/images/curseforge-logo.png`, is separate artwork.
 
 ## Things that will bite you
 

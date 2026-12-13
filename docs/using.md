@@ -36,6 +36,10 @@ Closed polls are cleared out 30 days after they close.
 
 Raids, dungeon runs, PvP nights and social events. Click an event to see who's coming, grouped by role against how many tanks, healers and DPS it needs. Reply **Coming**, **Maybe** or **Can't come**, and pick the role you'll play with the **As:** button. It starts on the role in your profile. The tab shows how many events in the next week you haven't replied to.
 
+A raid to Onyxia's Lair, Hyjal Summit or the Barrow Deeps shows that raid's picture: a small one beside its name in the lists, and a big one on its page. It comes from the event's name. When an officer creates a raid, the form's **Raid** picker fills in the title (and Onyxia's attunement) for them; pick **Something else** to name it yourself. A title that names one of these raids ("Ony", "Hyjal", "Barrow Deeps") gets its picture too, and a raid that needs the Onyxia attunement gets Onyxia's picture whatever it's called.
+
+Dungeon events work the same way: the form's **Dungeon** picker lists all of WoW Forever's dungeons, its new ones first and then the classic ones, by level, and fills in the title. A dungeon event's page shows the dungeon's level range and zone.
+
 If you said you're coming or might come, you get an alert 15 minutes before the start.
 
 If an event needs a raid attunement and your character doesn't have it, you're told when you sign up. You can still sign up.

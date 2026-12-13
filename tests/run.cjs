@@ -56,6 +56,18 @@ for (const f of luaFiles.map(rel)) {
   if (!wrong.length) console.log(`Version OK   ${version} in VERSION, the TOC, Init.lua and the demo`);
 }
 
+// 3b. Every raid in EV.RAIDS has its pictures (tools/make_icon.py makes them from docs/images/raids).
+{
+  const events = fs.readFileSync(path.join(addonDir, 'Modules/Events.lua'), 'utf8');
+  const block = (events.match(/EV\.RAIDS = \{([\s\S]*?)\n\}/) || [])[1] || '';
+  const ids = [...block.matchAll(/\bid = "([a-z0-9]+)"/g)].map(m => m[1]);
+  const missing = ids.flatMap(id => [`${id}.tga`, `${id}-small.tga`])
+    .filter(f => !fs.existsSync(path.join(addonDir, 'Media', 'raids', f)));
+  missing.forEach(f => { failed++; console.log(`ART FAIL     Media/raids/${f} is missing: run tools/make_icon.py`); });
+  if (!ids.length) { failed++; console.log('ART FAIL     couldn\'t read EV.RAIDS from Modules/Events.lua'); }
+  else if (!missing.length) console.log(`Art OK       pictures for ${ids.length} raid(s)`);
+}
+
 // 4. Logic tests
 const logicFiles = toc.filter(f => !f.startsWith('UI/')).map(f => path.join(addonDir, f).replace(/\\/g, '/'));
 const tests = fs.readdirSync(__dirname).filter(f => /^test_.*\.lua$/.test(f));

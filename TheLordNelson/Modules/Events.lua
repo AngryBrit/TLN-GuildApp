@@ -31,6 +31,98 @@ EV.REPEATS = { 0, 7, 14 }
 EV.REPEAT_LABEL = { [0] = "Doesn't repeat", [7] = "Weekly", [14] = "Every 2 weeks" }
 EV.SERIES_AHEAD_DAYS = 28
 
+-- Raids with a picture: a Raid event whose title names one of these (or that needs its attunement)
+-- shows its picture in lists and on its page. Patterns are matched against the lower-case title;
+-- %f[%w] starts a word, so "ony" doesn't match "pony" or "money". The art is in Media/raids, made
+-- from docs/images/raids by tools/make_icon.py. Add WoW Forever's next raids here.
+EV.RAIDS = {
+  { id = "ony", name = "Onyxia's Lair", patterns = { "%f[%w]onyxia", "%f[%w]ony%f[%W]" }, attune = "std-ony" },
+  { id = "hyjal", name = "Hyjal Summit", patterns = { "%f[%w]hyjal" } },
+  { id = "barrow", name = "The Barrow Deeps", patterns = { "%f[%w]barrow" } },
+}
+
+-- The raid an event is, or nil: only for Raid events, by its title first, then its attunement.
+function EV.RaidOf(e)
+  if not e or e.kind ~= "raid" then return nil end
+  local title = " " .. TLN.Lower(e.title or "") .. " "
+  for _, raid in ipairs(EV.RAIDS) do
+    for _, p in ipairs(raid.patterns) do
+      if title:find(p) then return raid end
+    end
+  end
+  for _, raid in ipairs(EV.RAIDS) do
+    if raid.attune and e.attune == raid.attune then return raid end
+  end
+  return nil
+end
+
+-- The texture path of an event's raid picture (small for lists), or nil.
+function EV.RaidArt(e, small)
+  local raid = EV.RaidOf(e)
+  return raid and ("Interface\\AddOns\\" .. ADDON .. "\\Media\\raids\\" .. raid.id .. (small and "-small" or "")) or nil
+end
+
+-- WoW Forever's dungeons, for the event form's Dungeon picker and an event's page: its new ones
+-- first, then the classic ones, each by level.
+EV.DUNGEONS = {
+  { name = "Hall of Thanes", levels = "13–18/20", zone = "Ironforge" },
+  { name = "Ruins of Lordaeron", levels = "15–20/22", zone = "Tirisfal Glades" },
+  { name = "Excavation Site: Wetlands", levels = "24–33", zone = "Wetlands" },
+  { name = "City of Dalaran", levels = "28–35", zone = "Alterac Mountains" },
+  { name = "The Drowned City", levels = "35–40", zone = "Stranglethorn Vale" },
+  { name = "Krol'dok Stronghold", levels = "40–45", zone = "Riverglades" },
+  { name = "Alcaz Prison", levels = "48–53", zone = "Dustwallow Marsh" },
+  { name = "Blackmaw Hold", levels = "55–60", zone = "Azshara" },
+  { name = "Shaper's Terrace", levels = "58–60", zone = "Un'Goro Crater" },
+  { name = "Ragefire Chasm", levels = "13–18", zone = "Orgrimmar" },
+  { name = "Wailing Caverns", levels = "15–25", zone = "The Barrens" },
+  { name = "The Deadmines", levels = "17–26", zone = "Westfall" },
+  { name = "Shadowfang Keep", levels = "20–30", zone = "Silverpine Forest" },
+  { name = "The Stockade", levels = "22–32", zone = "Stormwind" },
+  { name = "Blackfathom Deeps", levels = "24–32", zone = "Ashenvale" },
+  { name = "Scarlet Monastery – Graveyard", levels = "28–38", zone = "Tirisfal Glades" },
+  { name = "Gnomeregan", levels = "29–38", zone = "Dun Morogh" },
+  { name = "Razorfen Kraul", levels = "29–40", zone = "The Barrens" },
+  { name = "Scarlet Monastery – Library", levels = "29–41", zone = "Tirisfal Glades" },
+  { name = "Scarlet Monastery – Armory", levels = "32–44", zone = "Tirisfal Glades" },
+  { name = "Scarlet Monastery – Cathedral", levels = "35–46", zone = "Tirisfal Glades" },
+  { name = "Razorfen Downs", levels = "37–50", zone = "The Barrens" },
+  { name = "Uldaman", levels = "41–52", zone = "Badlands" },
+  { name = "Zul'Farrak", levels = "44–54", zone = "Tanaris" },
+  { name = "Maraudon", levels = "46–55", zone = "Desolace" },
+  { name = "Sunken Temple", levels = "50–60", zone = "Swamp of Sorrows" },
+  { name = "Blackrock Depths", levels = "52–60", zone = "Blackrock Mountain" },
+  { name = "Dire Maul (East)", levels = "54–60", zone = "Feralas" },
+  { name = "Lower Blackrock Spire", levels = "55–60", zone = "Blackrock Mountain" },
+  { name = "Dire Maul (West)", levels = "56–60", zone = "Feralas" },
+  { name = "Dire Maul (North)", levels = "56–60", zone = "Feralas" },
+  { name = "Scholomance", levels = "58–60", zone = "Western Plaguelands" },
+  { name = "Stratholme (Main Gate)", levels = "58–60", zone = "Eastern Plaguelands" },
+  { name = "Stratholme (Service Gate)", levels = "58–60", zone = "Eastern Plaguelands" },
+  { name = "Upper Blackrock Spire", levels = "59–60", zone = "Blackrock Mountain" },
+}
+for i, d in ipairs(EV.DUNGEONS) do d.id = "d" .. i end
+
+-- The dungeon a Dungeon event is, or nil: the longest dungeon name its title contains, with or
+-- without a leading "The" ("Deadmines for the new folk" is The Deadmines).
+function EV.DungeonOf(e)
+  if not e or e.kind ~= "dungeon" then return nil end
+  local title = TLN.Lower(e.title or "")
+  local best
+  for _, d in ipairs(EV.DUNGEONS) do
+    local name = TLN.Lower(d.name):gsub("^the ", "")
+    if title:find(name, 1, true) and (not best or #d.name > #best.name) then best = d end
+  end
+  return best
+end
+
+-- The event's title for a list, after its raid's icon if it has one.
+function EV.TitleText(e, size)
+  local art = EV.RaidArt(e, true)
+  local s = size or 16
+  return art and ("|T" .. art .. ":" .. s .. ":" .. s .. "|t  " .. e.title) or e.title
+end
+
 ---------------------------------------------------------------------------
 -- Collections
 ---------------------------------------------------------------------------

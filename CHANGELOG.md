@@ -29,7 +29,17 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Raid pictures on events.** Raids to Onyxia's Lair, Hyjal Summit and the Barrow Deeps show the
+  raid's picture: a small one beside the name in the Events and Home lists, and a big one on the
+  event's page. It's picked from the event's name ("Onyxia's Lair", "Ony", "Hyjal", "Barrow Deeps"),
+  and a raid needing the Onyxia attunement gets Onyxia's picture whatever it's called.
+- **Pick the raid or dungeon when creating an event.** For a Raid or Dungeon event, the form has a
+  picker beside the type with WoW Forever's raids or all 35 of its dungeons, new and classic.
+  Choosing one fills in its name as the title (and Onyxia's Lair's attunement). Pick Something else
+  to name it yourself.
+- **Dungeon levels on events.** A dungeon event's page shows the dungeon's level range and zone.
 
 ## [2.14.0] - 2026-12-13
 ### Changed
