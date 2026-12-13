@@ -75,8 +75,8 @@ ClearSent()
 FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. EPIC .. ".", "Altylass Hart")
 local p = Loot.Pending()[1]
 check(#Loot.Pending() == 1 and p.player == "Altylass Hart" and p.source == "" and p.instance == "Molten Core"
-  and p.difficulty == "Normal" and p.event == mc.id,
-  "epic drop goes to pending, tagged with the instance, its difficulty and tonight's event")
+  and p.difficulty == nil and p.event == mc.id,
+  "epic drop goes to pending, tagged with the instance and tonight's event, but no difficulty")
 FireEvent("ENCOUNTER_END", 672, "Ragnaros", 9, 40, 1)
 FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. EPIC .. ".", "Memberlass Hart-Realm")
 check(#Loot.Pending() == 2 and Loot.Pending()[1].source == "Ragnaros" and Loot.Pending()[1].player == "Memberlass Hart"
@@ -107,7 +107,7 @@ local before = #Loot.List()
 local target = Loot.Pending()[3] -- Memberlass Hart, from Ragnaros
 local rec = Loot.ConfirmPending(target.pid, { note = "BiS" })
 check(rec and rec.player == "Memberlass Hart" and rec.source == "Ragnaros" and rec.note == "BiS" and rec.event == mc.id
-  and rec.instance == "Molten Core" and rec.difficulty == "Normal", "confirming records the drop with any changes")
+  and rec.instance == "Molten Core" and rec.difficulty == "", "confirming records the drop with any changes")
 check(#Loot.Pending() == 3 and #Loot.List() == before + 1, "and takes it off the pending list")
 Loot.DismissPending(Loot.Pending()[1].pid)
 check(#Loot.Pending() == 2, "dismissing removes it")
@@ -122,7 +122,7 @@ ClearPrints()
 SlashCmdList.THELORDNELSON("loot memberlass hart")
 check(Printed("Memberlass Hart: 4 item%(s%)"), "/tln loot lists a person's recent loot")
 
--- Where drops came from: boss, instance, difficulty, and mobs I loot myself
+-- Where drops came from: boss, instance, and mobs I loot myself
 Loot.ClearPending()
 TLN_DB.settings.lootQuality = 4
 GROUP = { "Memberlass Hart", "Altylass Hart" }
@@ -137,16 +137,16 @@ FireEvent("ENCOUNTER_END", 610, "Razorgore the Untamed", 14, 40, 1)
 FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. BOSSDROP .. ".", "Altylass Hart")
 local bossPending = Loot.Pending()[1]
 check(bossPending.source == "Razorgore the Untamed" and bossPending.instance == "Blackwing Lair"
-  and bossPending.difficulty == "Heroic", "boss, instance and difficulty are recorded together")
+  and bossPending.difficulty == nil, "boss and instance are recorded together, without the difficulty")
 check(Loot.PlaceText(bossPending) == "Razorgore the Untamed  ·  Blackwing Lair"
-  and Loot.PlaceText(bossPending, true) == "Razorgore the Untamed in Blackwing Lair (Heroic)",
+  and Loot.PlaceText(bossPending, true) == "Razorgore the Untamed in Blackwing Lair",
   "shown short in lists and in full in the detail")
 
 SetNow(T0 + 6 * 60)
 FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. TRASH .. ".", "Altylass Hart")
 p = Loot.Pending()[1]
 check(p.source == "" and p.instance == "Blackwing Lair" and Loot.PlaceText(p) == "Blackwing Lair"
-  and Loot.PlaceText(p, true) == "Blackwing Lair (Heroic)", "trash after the boss window gets just the instance")
+  and Loot.PlaceText(p, true) == "Blackwing Lair", "trash after the boss window gets just the instance")
 
 FireEvent("ENCOUNTER_END", 611, "Vaelastrasz the Corrupt", 14, 40, 1)
 FireEvent("ENCOUNTER_START", 612, "Broodlord Lashlayer", 14, 40)
@@ -185,9 +185,13 @@ for k in pairs(SECRETS) do SECRETS[k] = nil end
 
 -- Confirming keeps the place; editing without it keeps it too; search finds it
 local placed = Loot.ConfirmPending(bossPending.pid)
-check(placed and placed.instance == "Blackwing Lair" and placed.difficulty == "Heroic", "confirmed drop keeps instance and difficulty")
+check(placed and placed.instance == "Blackwing Lair" and placed.difficulty == "", "confirmed drop keeps the instance")
 local kept = Loot.Save(placed.id, { item = BOSSDROP, player = "Altylass Hart", source = "Razorgore the Untamed", note = "main spec" })
-check(kept.instance == "Blackwing Lair" and kept.difficulty == "Heroic", "an edit that leaves them out keeps them")
+check(kept.instance == "Blackwing Lair", "an edit that leaves it out keeps it")
+local older = Loot.Save(nil, { item = "Older record", player = "Altylass Hart", instance = "Blackwing Lair", difficulty = "Heroic" })
+check(older.difficulty == "Heroic" and Loot.PlaceText(older, true) == "Blackwing Lair",
+  "an older record's difficulty is kept but not shown: WoW Forever has none")
+Loot.Delete(older.id)
 check(#Loot.List("blackwing") == 1, "search matches the instance")
 Receive(ns, "loot", "x3", { item = "Old style", player = "Altylass Hart", source = "Onyxia", at = NOW, updated = NOW,
   updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
@@ -226,18 +230,17 @@ end
 local mc = Find("Molten Core", EVE)
 check(mc and #mc.items == 3 and mc.items[1].item == "Robe of Volatile Power" and mc.items[3].id == mc1.id,
   "a night's loot is grouped, newest first, and loot after midnight stays in the night before")
-check(mc and #mc.players == 3 and mc.difficulty == "Normal" and Loot.NightTitle(mc) == "Molten Core (Normal)",
-  "a night lists who got loot once each, and its title has the difficulty")
+check(mc and #mc.players == 3 and Loot.NightTitle(mc) == "Molten Core",
+  "a night lists who got loot once each, and its title is the raid")
 check(Find("Onyxia's Lair", EVE) and #Find("Onyxia's Lair", EVE).items == 1, "another raid the same evening is its own night")
 local mc2 = Find("Molten Core", EVE + DAY)
-check(mc2 and #mc2.items == 2 and mc2.difficulty == "" and Loot.NightTitle(mc2) == "Molten Core",
-  "the next evening is a new night, and mixed difficulties are left out of the title")
+check(mc2 and #mc2.items == 2 and Loot.NightTitle(mc2) == "Molten Core", "the next evening is a new night")
 check(Loot.Night(mc.key) and Loot.Night(mc.key).key == mc.key and Loot.Night("nope") == nil, "a night is found by its key")
 local nights = Loot.Nights()
 for i = 2, #nights do
   if nights[i].items[1].at > nights[i - 1].items[1].at then check(false, "nights are newest first") end
 end
-check(Loot.NightTitle({ instance = "", difficulty = "", event = "" }) == "Other loot", "loot from nowhere known is other loot")
+check(Loot.NightTitle({ instance = "", event = "" }) == "Other loot", "loot from nowhere known is other loot")
 
 -- Recording drops straight away (the default)
 Loot.ClearPending()
@@ -259,7 +262,7 @@ FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. EPIC .. ".", "Me
 check(Loot.Get(autoId) == nil, "a drop is written after a short wait")
 RunTimers()
 local auto = Loot.Get(autoId)
-check(auto and auto.player == "Memberlass Hart" and auto.instance == "Molten Core" and auto.difficulty == "Normal"
+check(auto and auto.player == "Memberlass Hart" and auto.instance == "Molten Core" and auto.difficulty == ""
   and auto.author == "Officerguy Steele" and auto.at == now, "an officer in a group records a good drop straight away")
 check(#Loot.Pending() == 0 and Printed("recorded in"), "it doesn't wait in the pending list, and says it's recorded")
 local sentAuto = SentRecords(ns)
@@ -296,3 +299,10 @@ RunTimers()
 check(AutoCount() == count, "members, and officers who turned collecting off, don't record drops")
 TLN_DB.settings.lootCapture = true
 GROUP, ZONE = {}, nil
+
+-- Raid nights show their raid's picture
+local ony = Find("Onyxia's Lair", EVE)
+check(Loot.NightArt(ony) and Loot.NightArt(ony):find("raids\\ony%-small$") and Loot.NightText(ony):find("^|T.-ony%-small:16:16|t  Onyxia's Lair$"),
+  "a night in a raid with a picture shows it")
+check(Loot.NightArt(Find("Molten Core", EVE)) == nil and Loot.NightText(Find("Molten Core", EVE)) == "Molten Core",
+  "a raid without a picture just has its name")

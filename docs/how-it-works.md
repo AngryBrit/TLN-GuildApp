@@ -241,8 +241,10 @@ capture might not fire in combat, but nothing errors.
   the day before) and `n` counts copies of that item to that player that night. Every officer in the
   raid works out the same id, waits 1 to 5 seconds at random, and writes it only if no record with
   that id has arrived (or been removed) by then, so two officers make one record between them. Each loot
-  record has `source` (boss or mob), plus the optional `instance` and `difficulty` fields, which come
-  from `GetInstanceInfo` in a dungeon, raid or scenario. Older versions ignore those two fields. The
+  record has `source` (boss or mob), plus the optional `instance` field, which comes from
+  `GetInstanceInfo` in a dungeon, raid or scenario. The optional `difficulty` field is still part of
+  the record but is left empty and never shown, because WoW Forever's dungeons and raids have no
+  difficulty settings. Older versions ignore both fields. The
   `source` is chosen in this order:
   1. The mob whose corpse the officer looted the item from. On `LOOT_OPENED`, each slot's
      `GetLootSourceInfo` GUID is matched against the target's or mouseover's GUID, and the match is

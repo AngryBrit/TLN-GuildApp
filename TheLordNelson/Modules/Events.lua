@@ -41,26 +41,35 @@ EV.RAIDS = {
   { id = "barrow", name = "The Barrow Deeps", patterns = { "%f[%w]barrow" } },
 }
 
+-- The raid some text names (an event's title, or the instance loot dropped in), or nil.
+function EV.RaidNamed(text)
+  local t = " " .. TLN.Lower(text or "") .. " "
+  for _, raid in ipairs(EV.RAIDS) do
+    for _, p in ipairs(raid.patterns) do
+      if t:find(p) then return raid end
+    end
+  end
+  return nil
+end
+
 -- The raid an event is, or nil: only for Raid events, by its title first, then its attunement.
 function EV.RaidOf(e)
   if not e or e.kind ~= "raid" then return nil end
-  local title = " " .. TLN.Lower(e.title or "") .. " "
-  for _, raid in ipairs(EV.RAIDS) do
-    for _, p in ipairs(raid.patterns) do
-      if title:find(p) then return raid end
-    end
-  end
+  local named = EV.RaidNamed(e.title)
+  if named then return named end
   for _, raid in ipairs(EV.RAIDS) do
     if raid.attune and e.attune == raid.attune then return raid end
   end
   return nil
 end
 
--- The texture path of an event's raid picture (small for lists), or nil.
-function EV.RaidArt(e, small)
-  local raid = EV.RaidOf(e)
+-- The texture path of a raid's picture (small for lists), or nil for no raid.
+function EV.RaidPicture(raid, small)
   return raid and ("Interface\\AddOns\\" .. ADDON .. "\\Media\\raids\\" .. raid.id .. (small and "-small" or "")) or nil
 end
+
+-- The texture path of an event's raid picture (small for lists), or nil.
+function EV.RaidArt(e, small) return EV.RaidPicture(EV.RaidOf(e), small) end
 
 -- WoW Forever's dungeons, for the event form's Dungeon picker and an event's page: its new ones
 -- first, then the classic ones, each by level.

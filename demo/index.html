@@ -604,9 +604,7 @@
             <div class="lbl" style="left:0;top:90px">From (boss or mob)</div>
             <input class="inp" id="lfSource" style="left:0;top:106px;width:240px" placeholder="e.g. Ragnaros" maxlength="60">
             <div class="lbl" style="left:256px;top:90px">Instance</div>
-            <input class="inp" id="lfInstance" style="left:256px;top:106px;width:240px" placeholder="e.g. Molten Core" maxlength="60">
-            <div class="lbl" style="left:512px;top:90px">Difficulty</div>
-            <input class="inp" id="lfDifficulty" style="left:512px;top:106px;width:146px" placeholder="e.g. Heroic" maxlength="30">
+            <input class="inp" id="lfInstance" style="left:256px;top:106px;width:402px" placeholder="e.g. Molten Core" maxlength="60">
             <div class="lbl" style="left:0;top:146px">Event</div>
             <button class="dd" id="lfEvent" style="left:0;top:162px;width:342px"></button>
             <div class="lbl" style="left:358px;top:146px">Day</div>
@@ -1026,7 +1024,7 @@ function seed() {
   const PLACE = { p1: "Onyxia's Lair", p2: "Molten Core", p3: "Zul'Gurub" };
   let nth = 0;
   const lo = (id, item, player, source, eventId, daysAgo, note, author) => loot[id] = { item, q: ITEMS[item][0], player, source, event: eventId,
-    instance: PLACE[eventId] || "", difficulty: eventId ? "Normal" : "",
+    instance: PLACE[eventId] || "",
     at: eventId ? events[eventId].start + 1800 + (nth++ % 4) * 1500 : NOW - daysAgo * DAY, note, author, updated: NOW - daysAgo * DAY, updatedBy: author };
   lo("l1", "Head of Onyxia", "Hardyy Blackmoor", "Onyxia", "p1", 5, "for the guild quest", "Hardyy Blackmoor");
   lo("l2", "Ring of Binding", "Hardyy Blackmoor", "Onyxia", "p1", 5, "", "Hardyy Blackmoor");
@@ -1612,14 +1610,14 @@ function rosterGear(k) {
   setView("roster", "gear");
 }
 const fmtShort = t => { const d = new Date(t * 1000); return `${pad(d.getDate())} ${MS[d.getMonth()]}`; };
-// Where it came from: short "Ragnaros  ·  Molten Core", long "Ragnaros in Molten Core (Heroic)".
+// Where it came from: short "Ragnaros  ·  Molten Core", long "Ragnaros in Molten Core". No difficulty:
+// WoW Forever's dungeons and raids have none.
 function placeText(r, long) {
-  const source = r.source || "", difficulty = r.difficulty || "";
+  const source = r.source || "";
   const instance = r.instance && r.instance !== source ? r.instance : "";
   if (!long) return source && instance ? `${source}  ·  ${instance}` : source || instance;
   let t = source;
   if (instance) t = t ? `${t} in ${instance}` : instance;
-  if (difficulty && t) t += ` (${difficulty})`;
   return t;
 }
 const LOOT = {
@@ -1637,18 +1635,22 @@ const LOOT = {
       const evening = r.at - 6 * 3600, dd = new Date(evening * 1000), inst = r.instance || "";
       const k = inst.toLowerCase() + "|" + dd.getFullYear() + pad(dd.getMonth() + 1) + pad(dd.getDate());
       let n = by[k];
-      if (!n) { n = by[k] = { key: k, instance: inst, difficulty: r.difficulty || "", event: "", night: evening, items: [], players: [], seen: new Set() }; out.push(n); }
+      if (!n) { n = by[k] = { key: k, instance: inst, event: "", night: evening, items: [], players: [], seen: new Set() }; out.push(n); }
       n.items.push(r);
       n.night = Math.min(n.night, evening);
-      if ((r.difficulty || "") !== n.difficulty) n.difficulty = "";
       if (!n.event && r.event) n.event = r.event;
       if (!n.seen.has(key(r.player))) { n.seen.add(key(r.player)); n.players.push(r.player); }
     });
     return out;
   },
   night: k => LOOT.nights().find(n => n.key === k),
+  // Mirrors Loot.NightText: the night's title after its raid's picture, if it has one.
+  nightHtml(n, size = 16) {
+    const r = raidNamed(n.instance) || (n.event && raidOf(EV.get(n.event))), art = r && RAID_ART[r.id];
+    return (art ? `<img class="raidico" alt="" src="${art}" style="width:${size}px;height:${size}px">` : "") + esc(LOOT.nightTitle(n));
+  },
   nightTitle(n) {
-    if (n.instance) return n.instance + (n.difficulty ? ` (${n.difficulty})` : "");
+    if (n.instance) return n.instance;
     const e = n.event && EV.get(n.event);
     return e ? e.title : "Other loot";
   },
@@ -1670,7 +1672,6 @@ const LOOT = {
     const r = db.loot[id] = { ...(ex || { author: ME }), item, q: ITEMS[item] ? ITEMS[item][0] : (ex && ex.item === item ? ex.q : 1), player,
       source: (f.source || "").trim().slice(0, 60),
       instance: f.instance !== undefined ? f.instance.trim().slice(0, 60) : (ex && ex.instance) || "",
-      difficulty: f.difficulty !== undefined ? f.difficulty.trim().slice(0, 30) : (ex && ex.difficulty) || "",
       event: f.event || "", at: f.at || (ex && ex.at) || now(), note: (f.note || "").trim().slice(0, 100) };
     touch(r);
     WL.onLoot(r);
@@ -1703,10 +1704,10 @@ const WL = {
   onLoot(r) { if (key(r.player) === MEK && WL.wants(ME, r.item)) { WL.remove(r.item); print(TAG + `Removed ${itemHtml(r)} from your wishlist.`); } },
 };
 
-function lootAddPending(item, player, source, instance, difficulty) {
+function lootAddPending(item, player, source, instance) {
   db.pendingLoot = db.pendingLoot || [];
   const cur = EV.list().find(e => EV.isNow(e));
-  const p = { pid: now() + "-" + Math.random().toString(16).slice(2, 6), item, q: itemQ(item), player, source, instance, difficulty,
+  const p = { pid: now() + "-" + Math.random().toString(16).slice(2, 6), item, q: itemQ(item), player, source, instance,
     event: cur ? cur.id : "", at: now() };
   db.pendingLoot.unshift(p); save();
   print(TAG + `${esc(player)} got ${itemHtml(p)}. It's waiting in <span class="c-tech">Loot</span> for you to record.`);
@@ -2257,10 +2258,10 @@ const RAIDS = [
   { id: "hyjal", name: "Hyjal Summit", patterns: [/(^|[^a-z0-9])hyjal/] },
   { id: "barrow", name: "The Barrow Deeps", patterns: [/(^|[^a-z0-9])barrow/] },
 ];
+const raidNamed = text => { const t = (text || "").toLowerCase(); return RAIDS.find(r => r.patterns.some(p => p.test(t))) || null; };
 function raidOf(e) {
   if (!e || e.kind !== "raid") return null;
-  const t = (e.title || "").toLowerCase();
-  return RAIDS.find(r => r.patterns.some(p => p.test(t))) || RAIDS.find(r => r.attune && e.attune === r.attune) || null;
+  return raidNamed(e.title) || RAIDS.find(r => r.attune && e.attune === r.attune) || null;
 }
 // WoW Forever's dungeons (mirrors EV.DUNGEONS): new ones first, then the classic ones, by level.
 const DUNGEONS = [
@@ -2906,7 +2907,7 @@ function lootNight(k) {
   if (!n) { lootView("list"); return; }
   tabState.lNight = k;
   const title = LOOT.nightTitle(n), ev = n.event && EV.get(n.event), dd = new Date(n.night * 1000);
-  $("lnTitle").textContent = title;
+  $("lnTitle").innerHTML = LOOT.nightHtml(n, 20);
   $("lnMeta").textContent = [`${DL[dd.getDay()]} ${pad(dd.getDate())} ${ML[dd.getMonth()]} ${dd.getFullYear()}`, ev && ev.title !== title && ev.title !== n.instance && ev.title,
     `${n.items.length} item(s)`, `${n.players.length} player(s)`].filter(Boolean).join("  ·  ");
   lnList.setItems(n.items, (c, r) => { c[0].textContent = hm(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = r.source || placeText(r); c[4].textContent = r.note; });
@@ -2942,7 +2943,7 @@ function lootView(v) {
   if (!s) {
     const nights = LOOT.nights();
     nightList.setItems(nights, (c, n) => { const dd = new Date(n.night * 1000); c[0].textContent = `${DS[dd.getDay()]} ${pad(dd.getDate())} ${MS[dd.getMonth()]}`;
-      c[1].textContent = LOOT.nightTitle(n); c[2].textContent = n.items.length; c[3].textContent = n.players.join(", "); });
+      c[1].innerHTML = LOOT.nightHtml(n); c[2].textContent = n.items.length; c[3].textContent = n.players.join(", "); });
     nightList.empty.textContent = officer ? "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid." : "No loot recorded yet. Officers record who gets what.";
     nightList.footer.textContent = `${nights.length} raid night(s), ${list.length} item(s)  ·  click one to see its loot` + nightList.pageText();
     return;
@@ -2985,7 +2986,7 @@ function lootForm(id, pid) {
   $("lfSave").textContent = r ? "Save changes" : "Record";
   $("lfItem").value = src ? src.item : ""; lfColour();
   $("lfPlayer").value = src ? src.player : ""; $("lfSource").value = src ? src.source : ""; $("lfNote").value = r ? r.note : "";
-  $("lfInstance").value = src ? src.instance || "" : ""; $("lfDifficulty").value = src ? src.difficulty || "" : "";
+  $("lfInstance").value = src ? src.instance || "" : "";
   $("lfDismiss").style.display = p ? "" : "none"; $("lfError").textContent = "";
   const wanted = src ? WL.wantedText(src.item) : "";
   $("lfWanted").innerHTML = wanted ? `<span class="tech">Wanted by</span>&nbsp; ${wanted}` : "";
@@ -3033,7 +3034,7 @@ $("ldWish").onclick = () => { const r = LOOT.get(tabState.lCurrent); if (!r) ret
   print(TAG + (err ? esc(err) : `${itemHtml(r)} is on your wishlist.`)); lootDetail(r.id); };
 $("lfSave").onclick = () => {
   const [r, err] = LOOT.save(lf.id, { item: $("lfItem").value, player: $("lfPlayer").value, source: $("lfSource").value,
-    instance: $("lfInstance").value, difficulty: $("lfDifficulty").value, event: lf.event, at: lf.at, note: $("lfNote").value });
+    instance: $("lfInstance").value, event: lf.event, at: lf.at, note: $("lfNote").value });
   if (!r) { $("lfError").textContent = err; return; }
   if (lf.pid) { LOOT.dismiss(lf.pid); lootView(LOOT.pending().length ? "pending" : "list"); }
   else lootDetail(r.id);
@@ -3707,8 +3708,8 @@ function exAttendance(fmt) {
   return exTable(fmt, ["Name", "Attended", "Events (last 60 days)", "Attendance"], people.map(p => [p.name, p.a, p.t, p.t ? Math.round(p.a / p.t * 100) + "%" : ""]));
 }
 function exLoot(fmt, search) {
-  return exTable(fmt, ["Date", "Item", "Who got it", "From", "Instance", "Difficulty", "Note"],
-    LOOT.list(search).map(r => [fmtDate(r.at), r.item, r.player, r.source, r.instance, r.difficulty, r.note]));
+  return exTable(fmt, ["Date", "Item", "Who got it", "From", "Instance", "Note"],
+    LOOT.list(search).map(r => [fmtDate(r.at), r.item, r.player, r.source, r.instance, r.note]));
 }
 function exLog(fmt, search) {
   return exTable(fmt, ["When", "Who", "What"], amOfficer() ? AU.list(search).map(e => [fmtWhen(e.at), e.who, AU.text(e)]) : []);
@@ -4038,11 +4039,11 @@ function simDrop(source, item, who) {
   if (!amOfficer()) { print("(Demo) Officers' copies of the addon record drops. Switch to officer to see it happen."); return; }
   if (!db.settings.lootCapture) { print("(Demo) Recording drops is turned off in Settings."); return; }
   if (itemQ(item) < db.settings.lootQuality) return;
-  if (!db.settings.lootAuto) { lootAddPending(item, who, source, "Molten Core", "Normal"); return; }
+  if (!db.settings.lootAuto) { lootAddPending(item, who, source, "Molten Core"); return; }
   // Recorded straight away (mirrors Loot.AutoRecord): after a short wait, in case another officer got there first
   const cur = EV.list().find(e => EV.isNow(e)), at = now();
   setTimeout(() => {
-    const [r] = LOOT.save(null, { item, player: who, source, instance: "Molten Core", difficulty: "Normal", event: cur ? cur.id : "", at });
+    const [r] = LOOT.save(null, { item, player: who, source, instance: "Molten Core", event: cur ? cur.id : "", at });
     if (r) { print(TAG + `${esc(who)} got ${itemHtml(r)}. It's recorded in <span class="c-tech">Loot</span>.`); refresh(); }
   }, 1000 + Math.random() * 2000);
 }

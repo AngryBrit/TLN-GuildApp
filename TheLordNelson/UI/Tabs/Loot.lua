@@ -75,7 +75,7 @@ function Tab:RefreshList()
     for _, n in ipairs(nights) do items = items + #n.items end
     self.nights:SetItems(nights, function(c, n)
       c[1]:SetText(date("%a %d %b", n.night))
-      c[2]:SetText(Loot.NightTitle(n))
+      c[2]:SetText(Loot.NightText(n))
       c[3]:SetText(#n.items)
       c[4]:SetText(table.concat(n.players, ", "))
     end)
@@ -122,10 +122,10 @@ function Tab:ShowNight(key)
   local n = key and Loot.Night(key)
   if not n then self:Show("list") return end
   self.night = key
-  self.nightTitle:SetText(Loot.NightTitle(n))
+  self.nightTitle:SetText(Loot.NightText(n, 20))
   local meta = { date("%A %d %B %Y", n.night), #n.items .. " item(s)", #n.players .. " player(s)" }
   local ev = EventTitle(n.event)
-  if ev and ev ~= n.instance and ev ~= self.nightTitle:GetText() then table.insert(meta, 2, ev) end
+  if ev and ev ~= n.instance and ev ~= Loot.NightTitle(n) then table.insert(meta, 2, ev) end
   self.nightMeta:SetText(table.concat(meta, "  ·  "))
   self.nightList:SetItems(n.items, function(c, r)
     c[1]:SetText(date("%H:%M", r.at))
@@ -379,11 +379,8 @@ local function BuildForm(v)
   f.source = W.Input(v, 240, "e.g. Ragnaros", 60)
   f.source:SetPoint("TOPLEFT", 0, -106)
   W.FieldLabel(v, "Instance", 256, -90)
-  f.instance = W.Input(v, 240, "e.g. Molten Core", 60)
+  f.instance = W.Input(v, 402, "e.g. Molten Core", 60)
   f.instance:SetPoint("TOPLEFT", 256, -106)
-  W.FieldLabel(v, "Difficulty", 512, -90)
-  f.difficulty = W.Input(v, 146, "e.g. Heroic", 30)
-  f.difficulty:SetPoint("TOPLEFT", 512, -106)
 
   W.FieldLabel(v, "Event", 0, -146)
   f.event = W.Dropdown(v, eventValues, eventLabels, 342)
@@ -404,7 +401,7 @@ local function BuildForm(v)
   f.error:SetPoint("BOTTOMLEFT", 300, 6)
   f.save = W.Button(v, "Record", 110, function()
     local fields = { item = f.item:GetText(), player = f.player:GetText(), source = f.source:GetText(),
-      instance = f.instance:GetText(), difficulty = f.difficulty:GetText(),
+      instance = f.instance:GetText(),
       event = f.event.value, at = f.at, note = f.note:GetText() }
     local r, err
     if f.pid then r, err = Loot.ConfirmPending(f.pid, fields)
@@ -436,7 +433,6 @@ function Tab:OpenForm(id, pid)
   f.player:SetText(src and src.player or "")
   f.source:SetText(src and src.source or "")
   f.instance:SetText(src and src.instance or "")
-  f.difficulty:SetText(src and src.difficulty or "")
   FillEvents(src and src.event)
   local current = TLN.Events.Current()
   f.event:SetValue(src and src.event or (current and current.id) or "")

@@ -112,18 +112,18 @@ Who in the guild can make what. Recipes are shared when a member opens one of th
 Quick version from chat: `/tln craft flask` lists recipes matching "flask" and who knows them.
 
 ## Loot
-A history of who got what, grouped into raid nights, newest first. Each row is one raid on one evening, such as "Molten Core (Normal)" on Tue 01 Dec, with how many items dropped and who got them. Loot after midnight counts as the night before, and loot with no instance is listed as "Other loot". Click a night to see its loot, with the time each item dropped. Search by item, name, boss or instance to list matching items from every night, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included. **Export** copies the history (or what matches your search) as text.
+A history of who got what, grouped into raid nights, newest first. Each row is one raid on one evening, such as "Onyxia's Lair" on Tue 08 Dec, with the raid's picture if it has one, with how many items dropped and who got them. Loot after midnight counts as the night before, and loot with no instance is listed as "Other loot". Click a night to see its loot, with the time each item dropped. Search by item, name, boss or instance to list matching items from every night, and hover an item to see its tooltip. Clicking a record shows that person's loot over the last 90 days, alts included. **Export** copies the history (or what matches your search) as text.
 
 **My wishlist** holds up to 40 items you're hoping for. Shift-click an item into the box and select **Add**, or use **Add to my wishlist** on a loot record. Click an item on your list to take it off. When you're given an item on your list, it comes off by itself. Wishlists are shared with the guild, and are cleared out if they haven't changed in six months.
 
 **Officers** record loot:
-- **Record loot**: shift-click the item into the Item box (from your bags, the loot window or chat), or type its name. Add who got it, the boss or mob, the instance and difficulty, the event and a note.
+- **Record loot**: shift-click the item into the Item box (from your bags, the loot window or chat), or type its name. Add who got it, the boss or mob, the instance, the event and a note.
 - **Recorded straight away**: while you're in a group, epic and better drops are recorded for the guild as they drop, and chat tells you each one. If several officers are in the raid, each drop is still recorded once. Edit or remove a record if it's wrong. Change the quality, or turn it off, in Settings.
 - **Waiting**: untick **Straight away** in Settings to check drops first. They're collected on your own computer instead: click one to check it and record it, or dismiss it. Nobody else sees this list. The **Wanted** column shows how many guildies have the item on their wishlist.
 - When recording an item, **Wanted by** lists who has it on their wishlist, best attendance first, with how many items each has had in the last 30 days.
 
 What gets filled in for a drop recorded this way:
-- **Instance and difficulty**: always, when you're in a dungeon, raid or scenario (for example "Molten Core", "Heroic").
+- **Instance**: always, when you're in a dungeon, raid or scenario (for example "Molten Core").
 - **Boss**: when a boss died in the last 5 minutes. Starting the next pull, or leaving the instance, clears it.
 - **Trash mob**: only for items you loot yourself from a corpse you have targeted. The game's loot messages don't say where an item came from, so trash that someone else loots is recorded with just the instance. Fill in the mob by hand if you know it.
 

@@ -40,12 +40,14 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ### Changed
 
-- The Loot tab groups loot into raid nights: each raid and evening is one row, with how many items
-  dropped and who got them. Click one to see its loot. Loot after midnight counts as the night
+- The Loot tab groups loot into raid nights: each raid and evening is one row, with the raid's
+  picture (for raids that have one), how many items dropped and who got them. Click one to see its loot. Loot after midnight counts as the night
   before. Searching still lists matching items from every night.
 - Officers' copies of the addon record good drops in their group straight away, instead of keeping
   them in Waiting to be checked. Two officers in the same raid still make one record for each drop.
   Untick **Straight away** under Loot in Settings to check each drop first, as before.
+- Loot no longer records or shows a difficulty, as WoW Forever's dungeons and raids don't have
+  difficulty settings. The loot form, the loot export and raid nights leave it out.
 - Games and Settings sit together at the foot of the tab list, with Sync now below them.
 
 ### Fixed

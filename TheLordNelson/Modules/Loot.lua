@@ -93,10 +93,11 @@ function Loot.ItemText(r)
   return "[" .. (r.item or "?") .. "]"
 end
 
--- Where it came from, for showing. Short: "Ragnaros · Molten Core".
--- Long: "Ragnaros in Molten Core (Heroic)". Empty if nothing is known.
+-- Where it came from, for showing. Short: "Ragnaros · Molten Core". Long: "Ragnaros in Molten Core".
+-- Empty if nothing is known. WoW Forever's dungeons and raids have no difficulty settings, so a
+-- record's difficulty (from older versions) isn't shown.
 function Loot.PlaceText(r, long)
-  local source, instance, difficulty = r.source or "", r.instance or "", r.difficulty or ""
+  local source, instance = r.source or "", r.instance or ""
   if instance == source then instance = "" end
   if not long then
     if source ~= "" and instance ~= "" then return source .. "  ·  " .. instance end
@@ -104,7 +105,6 @@ function Loot.PlaceText(r, long)
   end
   local text = source
   if instance ~= "" then text = text ~= "" and (text .. " in " .. instance) or instance end
-  if difficulty ~= "" and text ~= "" then text = text .. " (" .. difficulty .. ")" end
   return text
 end
 
@@ -137,8 +137,8 @@ end
 
 -- Raid nights: loot grouped by instance and evening, newest night first. Loot before 6 in the morning
 -- counts as the night before, so a raid that runs past midnight stays together. Each night is
--- { key, instance, difficulty, event, night (its evening, for the date), items (newest first), players }.
--- difficulty is "" when the night's loot doesn't agree; event is the first one any of its loot names.
+-- { key, instance, event, night (its evening, for the date), items (newest first), players }.
+-- event is the first one any of its loot names.
 Loot.NIGHT_HOURS = 6
 
 function Loot.Nights()
@@ -149,14 +149,13 @@ function Loot.Nights()
     local key = strlower(instance) .. "|" .. date("%Y%m%d", evening)
     local n = byKey[key]
     if not n then
-      n = { key = key, instance = instance, difficulty = r.difficulty or "", event = "", night = evening, items = {},
+      n = { key = key, instance = instance, event = "", night = evening, items = {},
         players = {}, seen = {} }
       byKey[key] = n
       nights[#nights + 1] = n
     end
     n.items[#n.items + 1] = r
     n.night = math.min(n.night, evening)
-    if (r.difficulty or "") ~= n.difficulty then n.difficulty = "" end
     if n.event == "" and (r.event or "") ~= "" then n.event = r.event end
     local pk = TLN.Key(r.player)
     if pk and not n.seen[pk] then
@@ -174,13 +173,25 @@ function Loot.Night(key)
   end
 end
 
--- A night's heading: "Molten Core (Heroic)", or its event's title, or "Other loot" when neither is known.
+-- A night's heading: "Molten Core", or its event's title, or "Other loot" when neither is known.
 function Loot.NightTitle(n)
-  if n.instance ~= "" then
-    return n.instance .. (n.difficulty ~= "" and (" (" .. n.difficulty .. ")") or "")
-  end
+  if n.instance ~= "" then return n.instance end
   local e = n.event ~= "" and TLN.Events and TLN.Events.Get(n.event)
   return e and e.title or "Other loot"
+end
+
+-- A night's raid picture (small, for lists), or nil: by the instance's name, or else by its event.
+function Loot.NightArt(n)
+  local EV = TLN.Events
+  if not EV then return nil end
+  local raid = EV.RaidNamed(n.instance) or (n.event ~= "" and EV.RaidOf(EV.Get(n.event))) or nil
+  return EV.RaidPicture(raid, true)
+end
+
+-- A night's title after its raid's picture, if it has one.
+function Loot.NightText(n, size)
+  local art, s = Loot.NightArt(n), size or 16
+  return art and ("|T" .. art .. ":" .. s .. ":" .. s .. "|t  " .. Loot.NightTitle(n)) or Loot.NightTitle(n)
 end
 
 ---------------------------------------------------------------------------
@@ -188,8 +199,8 @@ end
 ---------------------------------------------------------------------------
 
 -- Records (id nil) or edits loot.
--- fields: item (link or name), player, source, instance, difficulty, event, at, note.
--- instance and difficulty are kept as they were when left out.
+-- fields: item (link or name), player, source, instance, event, at, note.
+-- instance is kept as it was when left out. difficulty is only kept from older records (see PlaceText).
 function Loot.Save(id, fields)
   if not TLN.IAmOfficer() then return nil, "Only officers can record loot." end
   local link, itemId, name = Loot.ParseLink(fields.item)
@@ -257,18 +268,17 @@ local function Text(v, max)
   return TLN.Clean(v, max)
 end
 
--- The dungeon, raid or scenario we're in, and its difficulty: "Molten Core", "Heroic".
--- Both are "" outside one.
+-- The dungeon, raid or scenario we're in: "Molten Core". "" outside one.
 function Loot.CurrentPlace()
   if GetInstanceInfo then
-    local name, kind, _, difficulty = TLN.Safe(GetInstanceInfo)
-    if type(kind) ~= "string" or TLN.IsSecret(kind) or not PLACE_TYPES[kind] then return "", "" end
-    return Text(name, 60), Text(difficulty, 30)
+    local name, kind = TLN.Safe(GetInstanceInfo)
+    if type(kind) ~= "string" or TLN.IsSecret(kind) or not PLACE_TYPES[kind] then return "" end
+    return Text(name, 60)
   end
   if IsInInstance and TLN.Safe(IsInInstance) and GetRealZoneText then
-    return Text(TLN.Safe(GetRealZoneText), 60), ""
+    return Text(TLN.Safe(GetRealZoneText), 60)
   end
-  return "", ""
+  return ""
 end
 
 -- Who dropped an item: the mob whose corpse I looted it from, otherwise a boss killed in the last
@@ -292,10 +302,10 @@ function Loot.AddPending(link, player)
   end
   pendingCounter = pendingCounter + 1
   local current = TLN.Events and TLN.Events.Current()
-  local instance, difficulty = Loot.CurrentPlace()
+  local instance = Loot.CurrentPlace()
   local p = {
     pid = now .. "-" .. pendingCounter, link = parsed, item = name, itemId = itemId, quality = Loot.Quality(parsed),
-    player = who, source = Loot.CurrentSource(itemId, who), instance = instance, difficulty = difficulty,
+    player = who, source = Loot.CurrentSource(itemId, who), instance = instance,
     event = current and current.id or "", at = now,
   }
   table.insert(list, 1, p)
@@ -328,7 +338,7 @@ function Loot.ConfirmPending(pid, fields)
   local p = Loot.GetPending(pid)
   if not p then return nil, "That drop is no longer waiting." end
   local merged = { item = p.link, player = p.player, source = p.source, instance = p.instance or "",
-    difficulty = p.difficulty or "", event = p.event, at = p.at }
+    event = p.event, at = p.at }
   for k, v in pairs(fields or {}) do merged[k] = v end
   local r, err = Loot.Save(nil, merged)
   if r then Loot.DismissPending(pid) end
@@ -374,9 +384,8 @@ function Loot.AutoRecord(link, player)
   seen[base] = { n = n, at = now }
   local id = Loot.AutoId(itemId, who, now, n)
   local current = TLN.Events and TLN.Events.Current()
-  local instance, difficulty = Loot.CurrentPlace()
-  local fields = { item = parsed, player = who, source = Loot.CurrentSource(itemId, who), instance = instance,
-    difficulty = difficulty, event = current and current.id or "", at = now, note = "" }
+  local fields = { item = parsed, player = who, source = Loot.CurrentSource(itemId, who), instance = Loot.CurrentPlace(),
+    event = current and current.id or "", at = now, note = "" }
   C_Timer.After(math.random(1, Loot.AUTO_WAIT), function()
     if not TLN.Active() or Store.All(COL)[id] then return end
     if Loot.Save(id, fields) then

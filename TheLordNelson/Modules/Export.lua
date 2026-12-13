@@ -94,9 +94,9 @@ function EX.Loot(fmt, search)
   local Loot = TLN.Loot
   local rows = {}
   for _, r in ipairs(Loot.List(search)) do
-    rows[#rows + 1] = { TLN.FormatDate(r.at), r.item, r.player, r.source, r.instance, r.difficulty, r.note }
+    rows[#rows + 1] = { TLN.FormatDate(r.at), r.item, r.player, r.source, r.instance, r.note }
   end
-  return EX.Table(fmt, { "Date", "Item", "Who got it", "From", "Instance", "Difficulty", "Note" }, rows)
+  return EX.Table(fmt, { "Date", "Item", "Who got it", "From", "Instance", "Note" }, rows)
 end
 
 -- An event's line-up: everyone who replied, Coming first, and whether they attended.
