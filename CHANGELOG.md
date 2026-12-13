@@ -29,6 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.16.0] - 2026-12-13
 ### Added
 
 - Games: challenge a guildie to noughts and crosses, Connect four or Battleships from the new Games
@@ -326,7 +329,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.15.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.16.0...HEAD
+[2.16.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.12.0...v2.13.0
