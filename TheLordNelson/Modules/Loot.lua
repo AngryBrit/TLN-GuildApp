@@ -180,12 +180,13 @@ function Loot.NightTitle(n)
   return e and e.title or "Other loot"
 end
 
--- A night's raid picture (small, for lists), or nil: by the instance's name, or else by its event.
-function Loot.NightArt(n)
+-- A night's raid picture, or nil: by the instance's name, or else by its event. Small (for lists)
+-- unless large is true.
+function Loot.NightArt(n, large)
   local EV = TLN.Events
   if not EV then return nil end
   local raid = EV.RaidNamed(n.instance) or (n.event ~= "" and EV.RaidOf(EV.Get(n.event))) or nil
-  return EV.RaidPicture(raid, true)
+  return EV.RaidPicture(raid, not large)
 end
 
 -- A night's title after its raid's picture, if it has one.

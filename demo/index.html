@@ -561,8 +561,9 @@
             <div class="plist" id="lootList" style="top:38px"></div>
           </div>
           <div class="view" id="loot-night">
+            <img class="abs" id="lnArt" alt="" style="left:0;top:0;width:38px;height:38px;display:none">
             <div class="abs tech" id="lnTitle" style="left:0;top:0;font-size:16px"></div>
-            <div class="abs muted" id="lnMeta" style="left:0;top:24px;width:560px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs muted" id="lnMeta" style="left:0;top:24px;width:520px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
             <button class="btn" id="lnBack" style="right:0;top:0;width:70px">Back</button>
             <div class="plist" id="lnList" style="top:50px"></div>
           </div>
@@ -2907,7 +2908,11 @@ function lootNight(k) {
   if (!n) { lootView("list"); return; }
   tabState.lNight = k;
   const title = LOOT.nightTitle(n), ev = n.event && EV.get(n.event), dd = new Date(n.night * 1000);
-  $("lnTitle").innerHTML = LOOT.nightHtml(n, 20);
+  // The picture sits on its own beside the title and date (mirrors the Lua), not inline in the title.
+  const r = raidNamed(n.instance) || (n.event && raidOf(EV.get(n.event))), art = r && RAID_ART[r.id], x = art ? 46 : 0;
+  $("lnArt").style.display = art ? "" : "none"; if (art) $("lnArt").src = art;
+  $("lnTitle").style.left = $("lnMeta").style.left = x + "px";
+  $("lnTitle").textContent = title;
   $("lnMeta").textContent = [`${DL[dd.getDay()]} ${pad(dd.getDate())} ${ML[dd.getMonth()]} ${dd.getFullYear()}`, ev && ev.title !== title && ev.title !== n.instance && ev.title,
     `${n.items.length} item(s)`, `${n.players.length} player(s)`].filter(Boolean).join("  ·  ");
   lnList.setItems(n.items, (c, r) => { c[0].textContent = hm(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = r.source || placeText(r); c[4].textContent = r.note; });

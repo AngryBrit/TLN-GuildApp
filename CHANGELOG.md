@@ -29,7 +29,10 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- On a raid night's page in Loot, the raid's picture sits beside the title and date instead of
+  running into the date.
 
 ## [2.16.0] - 2026-12-13
 ### Added

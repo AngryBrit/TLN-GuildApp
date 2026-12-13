@@ -101,11 +101,15 @@ end
 -- One raid night
 ---------------------------------------------------------------------------
 
+local NIGHT_ART = 38 -- the raid's picture beside a night's title and date
+
 local function BuildNight(v)
+  -- The picture is its own texture on the left: inline in the title it would run into the date below.
+  Tab.nightArt = v:CreateTexture(nil, "ARTWORK")
+  Tab.nightArt:SetSize(NIGHT_ART, NIGHT_ART)
+  Tab.nightArt:SetPoint("TOPLEFT", 0, 0)
   Tab.nightTitle = W.Label(v, 16, W.TECH)
-  Tab.nightTitle:SetPoint("TOPLEFT", 0, -2)
-  Tab.nightMeta = W.Cell(v, 11, W.MUTED, 560)
-  Tab.nightMeta:SetPoint("TOPLEFT", 0, -24)
+  Tab.nightMeta = W.Cell(v, 11, W.MUTED, 520)
   local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
   back:SetPoint("TOPRIGHT", 0, 0)
   Tab.nightList = W.PagedList(v, {
@@ -122,7 +126,15 @@ function Tab:ShowNight(key)
   local n = key and Loot.Night(key)
   if not n then self:Show("list") return end
   self.night = key
-  self.nightTitle:SetText(Loot.NightText(n, 20))
+  local art = Loot.NightArt(n, true)
+  self.nightArt:SetTexture(art)
+  self.nightArt:SetShown(art ~= nil)
+  local x = art and (NIGHT_ART + 8) or 0
+  self.nightTitle:ClearAllPoints()
+  self.nightTitle:SetPoint("TOPLEFT", x, -2)
+  self.nightMeta:ClearAllPoints()
+  self.nightMeta:SetPoint("TOPLEFT", x, -24)
+  self.nightTitle:SetText(Loot.NightTitle(n))
   local meta = { date("%A %d %B %Y", n.night), #n.items .. " item(s)", #n.players .. " player(s)" }
   local ev = EventTitle(n.event)
   if ev and ev ~= n.instance and ev ~= Loot.NightTitle(n) then table.insert(meta, 2, ev) end

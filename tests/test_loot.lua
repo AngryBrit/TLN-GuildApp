@@ -306,3 +306,4 @@ check(Loot.NightArt(ony) and Loot.NightArt(ony):find("raids\\ony%-small$") and L
   "a night in a raid with a picture shows it")
 check(Loot.NightArt(Find("Molten Core", EVE)) == nil and Loot.NightText(Find("Molten Core", EVE)) == "Molten Core",
   "a raid without a picture just has its name")
+check(Loot.NightArt(ony, true):find("raids\\ony$"), "a night's page uses the large picture")
