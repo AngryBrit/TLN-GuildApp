@@ -49,13 +49,18 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - `demo/index.html` - a self-contained JavaScript copy of the window for previewing. It mirrors the
   Lua by hand; it doesn't run it.
 - `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon), and
-  `raids/<id>.tga` and `<id>-small.tga`, each raid's picture for its events (`EV.RAIDS` in Events.lua).
+  `raids/<id>.tga` and `<id>-small.tga`, each raid's picture for its events (`EV.RAIDS` in Events.lua),
+  and `sounds/<name>.ogg`, the games' sounds (`TLN.GAME_SOUNDS` in Init.lua).
 - `tests/` - `run.cjs` (runner), `stubs.lua` (WoW API fakes), `test_*.lua`.
 - `tools/make_icon.py` - copies the icon from `docs/images/anchor-64.png` (64x64, the "TLN"
   anchor on a transparent background) to the game's TGA and the demo's embedded copy. Replace the PNG and run it to change the
   icon. It also makes the raid pictures from `docs/images/raids/<id>.png` (256x256, transparent outside
   the frame). To add a raid, add its picture there and an entry to `EV.RAIDS`, then run it; the tests
   fail if a raid has no picture. The CurseForge logo, `docs/images/curseforge-logo.png`, is separate artwork.
+- `tools/make_sounds.py` - makes the games' sounds from sine waves and noise, so they're ours (MIT),
+  and the demo's embedded copies (`GAME_SOUNDS`). To change one, edit its recipe and run it; to add one,
+  add a recipe and its name to `TLN.GAME_SOUNDS`. The tests fail if a name has no file. Needs
+  `pip install numpy soundfile`. Never add sound files from the game or elsewhere.
 
 ## Things that will bite you
 
@@ -111,7 +116,7 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - **Wording players see**: plain English, UK spelling, sentence case, contractions, no jargon.
   Prefer "You're not in a group" to error codes.
 - **Colours and themes**: the default theme is dark blue `#1D252C` and tech blue `#32A0B1`, with white
-  text. The **Game default** theme swaps in the game's own frame, buttons, tick boxes and gold. The
+  text. The **Blizzard UI** theme swaps in the game's own frame, buttons, tick boxes and gold. The
   **EllesmereUI** theme is offered only when that addon hands over its skinning API (`EllesmereUI.RegisterSkin`,
   documented in its repo's `SKINNING_API.md`): our widgets pass their frames to it (`W.SkinFrame`) and take
   its accent, panel colour and font. Its licence reserves all rights, so call the API, never copy its art or

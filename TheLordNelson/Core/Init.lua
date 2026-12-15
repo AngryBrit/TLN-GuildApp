@@ -24,6 +24,7 @@ TLN.DEFAULTS = {
   theme = "nelson", minimap = true, -- "nelson" (the guild's colours), "game" (the game's own look) or "ellesmere" (EllesmereUI's)
   -- which sound each kind of alert plays (keys of TLN.SOUNDS); "sound" above turns them all off
   soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck", soundGame = "invite",
+  gameSounds = true, -- the games' own sounds: moves, hits, wins (TLN.PlayGameSound)
   -- quiet hours: no sounds or screen alerts between these hours (local time), in combat or instances
   quietHours = false, quietFrom = 23, quietTo = 8, quietCombat = false, quietInstance = false,
   -- loot (officers)
@@ -115,6 +116,28 @@ function TLN.PlayAlertSound(kind)
     end
   end
   return false
+end
+
+-- The games' own sounds, in Media/sounds, made by tools/make_sounds.py.
+TLN.GAME_SOUNDS = { "move", "turn", "miss", "hit", "sunk", "win", "lose", "draw", "accepted", "declined" }
+local GAME_SOUND = {}
+for _, name in ipairs(TLN.GAME_SOUNDS) do GAME_SOUND[name] = true end
+local gameSoundAt = {}
+
+-- Plays one of the games' sounds, if sounds and game sounds are on. Quiet hours silence them, except
+-- while the Games tab is open: you're playing. The same sound won't play twice within 0.3 seconds, so
+-- moves resent after a /reload don't stutter. Returns true if it played.
+function TLN.PlayGameSound(name)
+  local s = TLN_DB and TLN_DB.settings
+  if not s or not s.sound or not s.gameSounds or not GAME_SOUND[name] or not PlaySoundFile then return false end
+  local UI = ns.UI
+  local looking = UI and UI.frame and UI.frame:IsShown() and UI.current == "games"
+  if TLN.Quiet() and not looking then return false end
+  local now = GetTime()
+  if gameSoundAt[name] and now - gameSoundAt[name] < 0.3 then return false end
+  gameSoundAt[name] = now
+  PlaySoundFile("Interface\\AddOns\\TheLordNelson\\Media\\sounds\\" .. name .. ".ogg", "Master")
+  return true
 end
 
 function TLN.Print(msg)

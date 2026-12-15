@@ -68,6 +68,16 @@ for (const f of luaFiles.map(rel)) {
   else if (!missing.length) console.log(`Art OK       pictures for ${ids.length} raid(s)`);
 }
 
+// 3c. Every game sound in TLN.GAME_SOUNDS has its file (tools/make_sounds.py makes them).
+{
+  const init = fs.readFileSync(path.join(addonDir, 'Core/Init.lua'), 'utf8');
+  const names = [...((init.match(/TLN\.GAME_SOUNDS = \{([^}]*)\}/) || [])[1] || '').matchAll(/"(\w+)"/g)].map(m => m[1]);
+  const missing = names.filter(n => !fs.existsSync(path.join(addonDir, 'Media', 'sounds', n + '.ogg')));
+  missing.forEach(n => { failed++; console.log(`SOUND FAIL   Media/sounds/${n}.ogg is missing: run tools/make_sounds.py`); });
+  if (!names.length) { failed++; console.log('SOUND FAIL   couldn\'t read TLN.GAME_SOUNDS from Core/Init.lua'); }
+  else if (!missing.length) console.log(`Sounds OK    ${names.length} game sounds`);
+}
+
 // 4. Logic tests
 const logicFiles = toc.filter(f => !f.startsWith('UI/')).map(f => path.join(addonDir, f).replace(/\\/g, '/'));
 const tests = fs.readdirSync(__dirname).filter(f => /^test_.*\.lua$/.test(f));

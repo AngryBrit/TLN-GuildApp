@@ -227,6 +227,18 @@ local function CheckReveal(s)
   return ok
 end
 
+-- The result's sound. Straight after a shot's sound (sinking the last ship) it waits a moment.
+local shotSoundAt
+local function ResultSound(result)
+  local name = result == "win" and "win" or result == "loss" and "lose" or result == "draw" and "draw"
+  if not name then return end
+  if shotSoundAt and GetTime() - shotSoundAt < 0.5 then
+    C_Timer.After(0.8, function() if TLN.Active() then TLN.PlayGameSound(name) end end)
+  else
+    TLN.PlayGameSound(name)
+  end
+end
+
 local function Finish(s, result, why)
   if not Live(s) then return end
   s.state, s.result, s.why, s.ended, s.t = "over", result, why, Now(), Now()
@@ -248,6 +260,7 @@ local function Finish(s, result, why)
     or s.result == "draw" and ("Your game of " .. label .. " with " .. s.oppName .. " is a draw.")
     or ("Your game of " .. label .. " with " .. s.oppName .. " ended with no result.")
   TLN.Print(text .. (s.why and (" " .. s.why .. ".") or ""))
+  ResultSound(s.result)
   TLN.Changed()
 end
 
@@ -366,6 +379,7 @@ function GM.Move(id, move)
   s.moves[#s.moves + 1] = move
   s.t = Now()
   Send(s, "m" .. s.id .. ":" .. #s.moves .. ":" .. move)
+  TLN.PlayGameSound("move")
   if s.game ~= "bs" then CheckEnd(s) end
   TLN.Changed()
   return true
@@ -465,6 +479,7 @@ function H.a(s)
   if not s or s.state ~= "invite" then return end
   Begin(s)
   TLN.Print(s.oppName .. " accepted your challenge to " .. Rules.LABEL[s.game] .. ".")
+  TLN.PlayGameSound("accepted")
   TLN.Changed()
 end
 
@@ -472,6 +487,7 @@ function H.d(s)
   if not s then return end
   if s.state == "invite" then
     TLN.Print(s.oppName .. " turned down your challenge to " .. Rules.LABEL[s.game] .. ".")
+    TLN.PlayGameSound("declined")
     Mine()[s.id] = nil
   elseif s.state == "asked" then
     Mine()[s.id] = nil
@@ -485,7 +501,10 @@ function H.y(s)
   if not s or s.game ~= "bs" or not Live(s) then return end
   Accepted(s)
   s.oppReady, s.t = true, Now()
-  if s.ready and s.state == "setup" then s.state = "play" end
+  if s.ready and s.state == "setup" then
+    s.state = "play"
+    if GM.MyTurn(s) then TLN.PlayGameSound("turn") end
+  end
   TLN.Changed()
 end
 
@@ -513,6 +532,7 @@ function H.m(s, id, rest)
   end
   s.t = Now()
   CheckEnd(s)
+  if Live(s) and GM.MyTurn(s) then TLN.PlayGameSound("turn") end
   TLN.Changed()
 end
 
@@ -523,6 +543,7 @@ function H.r(s, id, rest)
   if not n or not s.moves[n] or not MyMove(s, n) or s.answers[n] then return end
   if not (ans == "h" or ans == "m" or ans:match("^s[2-5]$")) then return end
   s.answers[n], s.t = ans, Now()
+  shotSoundAt = TLN.PlayGameSound(ans == "h" and "hit" or ans == "m" and "miss" or "sunk") and GetTime() or shotSoundAt
   if ans:sub(1, 1) == "s" then
     TLN.Print("You sank " .. s.oppName .. "'s " .. BS.NAMES[tonumber(ans:sub(2))] .. ".")
   end
@@ -589,7 +610,10 @@ function GM.Tidy()
   local now, changed = Now(), false
   for id, s in pairs(Mine()) do
     if (s.state == "invite" or s.state == "asked") and now - (s.created or 0) > INVITE_MINUTES * 60 then
-      if s.state == "invite" then TLN.Print(s.oppName .. " didn't answer your challenge to " .. Rules.LABEL[s.game] .. ".") end
+      if s.state == "invite" then
+        TLN.Print(s.oppName .. " didn't answer your challenge to " .. Rules.LABEL[s.game] .. ".")
+        TLN.PlayGameSound("declined")
+      end
       Mine()[id], changed = nil, true
     elseif s.state == "over" then
       if not s.recorded and s.result ~= "void" and not (s.game == "bs" and s.result == "loss" and not s.resigned and not s.theirBoard) then

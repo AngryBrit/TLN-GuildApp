@@ -38,7 +38,7 @@ check(TLN_DB.settings.theme == "nelson" and W.theme == "nelson" and TLN.TECH == 
 RunTimers() -- the rebuild is skipped when the window hasn't been built (and isn't loaded in tests)
 ClearPrints()
 SlashCmdList.THELORDNELSON("theme")
-check(W.theme == "game" and TLN_DB.settings.theme == "game" and Printed("Theme: Game default"), "/tln theme swaps themes")
+check(W.theme == "game" and TLN_DB.settings.theme == "game" and Printed("Theme: Blizzard UI"), "/tln theme swaps themes")
 SlashCmdList.THELORDNELSON("theme guild")
 check(W.theme == "nelson" and Printed("Theme: The Lord Nelson"), "/tln theme guild picks the guild's look")
 SlashCmdList.THELORDNELSON("theme purple")

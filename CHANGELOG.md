@@ -29,7 +29,17 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- The roster's attunement filter can show who's attuned to a raid ("Attuned: Ony"), as well as who isn't.
+- Games have sounds: a click when you move, a chime when it's your move, a splash, thud or boom for
+  Battleships shots, a fanfare when you win, and sounds when your challenge is accepted or turned down.
+  They're our own. Untick **Play sounds in games** in Settings to turn them off.
+
+### Changed
+
+- The **Game default** theme is now called **Blizzard UI**. Your choice is kept. `/tln theme blizzard`
+  picks it, and `/tln theme game` still works.
 
 ## [2.16.1] - 2026-12-13
 ### Fixed

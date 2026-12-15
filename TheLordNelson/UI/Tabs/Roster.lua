@@ -11,7 +11,8 @@ local PR, AT
 
 local ROLE_FILTERS = { "all", "tank", "healer", "dps" }
 local ROLE_FILTER_LABEL = { all = "All roles", tank = "Tanks", healer = "Healers", dps = "DPS" }
--- "Not attuned to" filter: filled in from the attunements in use each time the list is drawn.
+-- Attunement filter: "has:<id>" shows who's attuned, "<id>" who isn't (or isn't known yet). Filled in
+-- from the attunements in use each time the list is drawn.
 local ATT_FILTERS, ATT_FILTER_LABEL = { "any" }, { any = "Any attunement" }
 
 -- Sorting: click a column's heading to sort by it, click again to reverse. Each column, by its
@@ -125,15 +126,24 @@ local function Matches(m, p, q)
     or (p and (has(p.spec) or has(p.main) or has(PR.ProfsText(p))))
 end
 
--- Fills the "Not attuned to" choices from the attunements in use (they can change at any time).
+-- The attunement a filter value names, and whether it wants those who have it.
+local function AttFilter(value)
+  local id = value and value:match("^has:(.+)$")
+  if id then return id, true end
+  return value, false
+end
+
+-- Fills the attunement choices from the attunements in use (they can change at any time).
 local function FillAttFilter()
   wipe(ATT_FILTERS)
   ATT_FILTERS[1] = "any"
   for _, a in ipairs(AT.List()) do
+    ATT_FILTERS[#ATT_FILTERS + 1] = "has:" .. a.id
+    ATT_FILTER_LABEL["has:" .. a.id] = "Attuned: " .. a.short
     ATT_FILTERS[#ATT_FILTERS + 1] = a.id
     ATT_FILTER_LABEL[a.id] = "Not attuned: " .. a.short
   end
-  if not AT.Get(Tab.att.value) then Tab.att:SetValue("any") else Tab.att:SetValue(Tab.att.value) end
+  if not AT.Get((AttFilter(Tab.att.value))) then Tab.att:SetValue("any") else Tab.att:SetValue(Tab.att.value) end
 end
 
 -- A dot after the name of someone online with the addon: green, or yellow for an older version.
@@ -180,7 +190,8 @@ end
 function Tab:RefreshMain()
   FillAttFilter()
   local q = strlower(self.search:GetText() or "")
-  local role, onlineOnly, att = self.role.value, self.online:GetChecked(), self.att.value
+  local role, onlineOnly = self.role.value, self.online:GetChecked()
+  local att, wantAttuned = AttFilter(self.att.value)
 
   -- Group alts under their main when the main is in the guild.
   local byKey, groups, order = {}, {}, {}
@@ -231,7 +242,10 @@ function Tab:RefreshMain()
     local p = PR.Get(m.name)
     if onlineOnly and not m.online then return false end
     if role ~= "all" and not (p and p.role == role) then return false end
-    if att ~= "any" and AT.Status(m.name, att) == true then return false end -- shows no and unknown
+    if att ~= "any" then
+      local has = AT.Status(m.name, att) == true
+      if has ~= wantAttuned then return false end -- "not attuned" also shows anyone not known yet
+    end
     return Matches(m, p, q)
   end
   for _, k in ipairs(order) do

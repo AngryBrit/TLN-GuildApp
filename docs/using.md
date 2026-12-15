@@ -69,6 +69,7 @@ Play a guildie at **noughts and crosses**, **Connect four** or **Battleships**. 
 - **Who goes first:** whoever challenged. In noughts and crosses they're X; in Connect four they're blue and the other player is gold.
 - **Battleships:** your fleet (5, 4, 3, 3 and 2 squares) is placed at random. Press **Shuffle ships** until you like it, then **Ready**. Take turns firing at their waters. Each player's copy answers the shots at its own fleet, and when the game ends both fleets are shown so each copy can check the answers it got. If they don't match, the game isn't counted.
 - **Leaving:** a game carries on after a `/reload` or logging out, as long as you both come back. **Resign** counts as a loss. If nobody's moved for 30 minutes, either of you can **close** it with no result.
+- **Sounds:** a click when you move, a chime when it's your move (even with the window shut), a splash, a thud or a boom for your shots in Battleships, a fanfare when you win, and a sound when someone accepts or turns down your challenge. Untick **Play sounds in games** in Settings to turn them off. Quiet hours silence them too, except while you've got the Games tab open.
 - **Leaderboard:** wins, losses and draws from the last year, for one game or all of them. Each result is written by the player who lost (for a draw, by one of the two), so nobody can give themselves a win.
 
 You both need version 2.16.0 or later, and the list only offers guildies who are online with it. Moves are whispered between your two copies of the addon, and the game sometimes hides who sent a message in dungeons and raids, so play in the open world or a city.
@@ -83,7 +84,7 @@ A green dot after a name means that person is online and running the addon; a ye
 
 ### Raid attunements
 
-Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, with an icon for each raid. A character's column stays empty until its player logs in with the addon; hover over it to see which attunements aren't known yet. The **Not attuned** filter lists everyone who isn't attuned to a raid (or isn't known to be).
+Each member's addon checks their own character and shares the result, so the **Attuned** column fills in by itself, with an icon for each raid. A character's column stays empty until its player logs in with the addon; hover over it to see which attunements aren't known yet. The attunement filter shows who's **Attuned** to a raid, or who's **Not attuned** to it (including anyone not known yet).
 
 A character counts as attuned if any one of the raid's checks passes: a completed quest, an item carried in their bags, or an achievement. Of WoW Forever's launch raids, only Onyxia's Lair needs an attunement, so it's the one built in: a character counts as attuned once they've finished the quest chain (its last quest, for the Alliance or the Horde) or while they carry a Drakefire Amulet in their bags (it doesn't need to be equipped). The entrance looks for the amulet in your bags, not your bank, and `/tln attune` tells you if yours is in the bank. The Barrow Deeps and Hyjal Summit need nothing to enter.
 
@@ -174,9 +175,9 @@ Members of a listed guild are flagged when they join your group, appear nearby, 
 Turn each warning on or off, choose whether to hear about new announcements at login, new group finder posts and craft requests you can make, and auto-decline invites from listed players. Officers can also choose which drops are collected for recording.
 
 Under **Appearance**:
-- **Theme**: **The Lord Nelson** (the guild's dark blue look, the default) or **Game default**, which matches the game's own windows, with its frame, red buttons, tick boxes and gold headings. If you use EllesmereUI, there's also **EllesmereUI**, which gives the window EllesmereUI's look in your own accent colour and font. It's offered while EllesmereUI is running with its skinning on for The Lord Nelson (EllesmereUI's options, under Blizzard Skins+, Window Skins, Third-Party Addons). The theme changes straight away. You can also type `/tln theme` to swap between the first two, or `/tln theme guild`, `/tln theme game` or `/tln theme ellesmere`.
+- **Theme**: **The Lord Nelson** (the guild's dark blue look, the default) or **Blizzard UI**, which matches the game's own windows, with its frame, red buttons, tick boxes and gold headings. If you use EllesmereUI, there's also **EllesmereUI**, which gives the window EllesmereUI's look in your own accent colour and font. It's offered while EllesmereUI is running with its skinning on for The Lord Nelson (EllesmereUI's options, under Blizzard Skins+, Window Skins, Third-Party Addons). The theme changes straight away. You can also type `/tln theme` to swap between the first two, or `/tln theme guild`, `/tln theme blizzard` or `/tln theme ellesmere`.
 - **Quiet hours**: no sounds or on-screen alerts between two times every day, in combat, or in dungeons and raids, whichever you tick. Chat messages still show, so you can catch up afterwards.
-- **Sounds**: pick a sound for each kind of alert: blacklist warnings, event reminders and finished crafts, and someone asking to join your group. Each kind has a choice of the game's own sounds, such as raid warning, ready check, alarm clock or boss emote, or no sound. **Play** lets you hear one first. **Play alert sounds** under Blacklist warnings turns them all off at once.
+- **Sounds**: pick a sound for each kind of alert: blacklist warnings, event reminders and finished crafts, and someone asking to join your group. Each kind has a choice of the game's own sounds, such as raid warning, ready check, alarm clock or boss emote, or no sound. **Play** lets you hear one first. **Play sounds in games** turns the games' own sounds on or off. **Play alert sounds** under Blacklist warnings turns them all off at once.
 - **Show the minimap button**: turn it off if you'd rather open the window with `/tln` or the AddOns button. `/tln minimap` does the same.
 
 ## Commands
@@ -201,7 +202,7 @@ Under **Appearance**:
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0–1) |
-| `/tln theme [guild\|game\|ellesmere]` | Change the window's look: the guild's, the game's own or EllesmereUI's (on its own, it swaps between the first two) |
+| `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own or EllesmereUI's (on its own, it swaps between the first two) |
 | `/tln minimap` | Show or hide the minimap button |
 
 ## Good to know

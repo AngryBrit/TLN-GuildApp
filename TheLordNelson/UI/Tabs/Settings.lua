@@ -84,7 +84,7 @@ UI.RegisterTab("settings", {
     -- Sounds, in the same column: one choice per kind of alert, with a button to hear it
     local snd = CreateFrame("Frame", nil, frame)
     snd:SetPoint("TOPLEFT", 430, -100)
-    snd:SetSize(228, 184)
+    snd:SetSize(228, 210)
     Section(snd, "Sounds", 0)
     Tab.sounds = {}
     local choices = TLN.SoundChoices()
@@ -102,11 +102,14 @@ UI.RegisterTab("settings", {
       play:SetPoint("LEFT", c, "RIGHT", 4, 0)
       Tab.sounds[kind.setting] = c
     end
+    local gs = W.Toggle(snd, "Play sounds in games", function(on) TLN_DB.settings.gameSounds = on end)
+    gs:SetPoint("TOPLEFT", 0, -24 - #TLN.SOUND_KINDS * 40)
+    Tab.toggles.gameSounds = gs
 
     -- Quiet hours, under Sounds: no sounds or screen alerts at these times
     local q = CreateFrame("Frame", nil, frame)
-    q:SetPoint("TOPLEFT", 430, -288)
-    q:SetSize(228, 150)
+    q:SetPoint("TOPLEFT", 430, -312)
+    q:SetSize(228, 130)
     Section(q, "Quiet hours", 0)
     local function QuietToggle(key, label, y)
       local t = W.Toggle(q, label, function(on) TLN_DB.settings[key] = on end)
@@ -126,9 +129,10 @@ UI.RegisterTab("settings", {
     QuietToggle("quietCombat", "In combat", -78)
     QuietToggle("quietInstance", "In dungeons and raids", -104)
     local note = W.Label(q, 11, W.MUTED)
-    note:SetPoint("TOPLEFT", 0, -132)
-    note:SetText("Chat messages still show.")
-    Tab.quietBottom = -288 - 150
+    note:SetPoint("TOPRIGHT", 0, -2)
+    note:SetJustifyH("RIGHT")
+    note:SetText("Chat still shows")
+    Tab.quietBottom = -312 - 130
 
     y = Section(frame, "Blacklist warnings", y)
     y = AddToggles(frame, TLN.Blacklist.SETTINGS, y) - 10

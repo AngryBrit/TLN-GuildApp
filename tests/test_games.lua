@@ -320,3 +320,99 @@ SlashCmdList.THELORDNELSON("challenge Memberlass Hart chess")
 check(Printed("Usage: /tln challenge"), "/tln challenge explains itself")
 SlashCmdList.THELORDNELSON("challenge Memberlass Hart c4")
 check(Printed("Challenged Memberlass Hart to Connect four"), "/tln challenge starts a game")
+
+---------------------------------------------------------------------------
+-- Sounds
+---------------------------------------------------------------------------
+
+-- The game sounds played since last asked, in order.
+local function Heard()
+  RunTimers()
+  local out = table.concat(PLAYED_FILES, " ")
+  PLAYED_FILES = {}
+  ClearSent()
+  return out
+end
+local function Tick() SetNow(NOW + 1) end -- past the repeat guard
+wipe(TLN_DB.games["officerguy steele"]) -- room for new games
+Heard()
+
+-- They challenge me to noughts and crosses; I win.
+SetNow(NOW + 60)
+From(OPP, "ifa001:ttt")
+GM.Accept("fa001")
+Heard()
+From(OPP, "mfa001:1:1")
+local h1 = Heard()
+check(h1 == "turn", "sounds: their move means it's my turn")
+Tick() GM.Move("fa001", 4)
+check(Heard() == "move", "sounds: my move clicks")
+Tick() From(OPP, "mfa001:3:2")
+Tick() GM.Move("fa001", 5)
+Tick() From(OPP, "mfa001:5:9")
+Heard()
+Tick() GM.Move("fa001", 6)
+check(Heard() == "move win", "sounds: a fanfare when I win")
+
+-- And lose the next one.
+SetNow(NOW + 60)
+From(OPP, "ifa002:ttt")
+GM.Accept("fa002")
+From(OPP, "mfa002:1:1") Tick() GM.Move("fa002", 4)
+Tick() From(OPP, "mfa002:3:2") Tick() GM.Move("fa002", 5)
+Heard()
+Tick() From(OPP, "mfa002:5:3")
+check(Heard() == "lose", "sounds: losing plays its own sound, and no 'your move'")
+
+-- My challenges answered.
+SetNow(NOW + 60)
+local c = GM.Challenge(OPP, "c4")
+Heard()
+From(OPP, "a" .. c.id)
+check(Heard() == "accepted", "sounds: my challenge accepted")
+SetNow(NOW + 60)
+c = GM.Challenge(OPP, "ttt")
+From(OPP, "d" .. c.id)
+check(Heard() == "declined", "sounds: my challenge turned down")
+
+-- Battleships: a miss, hits, and the last ship sunk, then the win.
+SetNow(NOW + 60)
+local b = GM.Challenge(OPP, "bs")
+From(OPP, "a" .. b.id)
+b.board = FB
+GM.Ready(b.id)
+Heard()
+From(OPP, "y" .. b.id)
+check(Heard() == "turn", "sounds: both ready and I fire first")
+Tick() GM.Move(b.id, 100)
+Tick() From(OPP, "r" .. b.id .. ":1:m")
+check(Heard() == "move miss", "sounds: a miss splashes")
+Tick() From(OPP, "m" .. b.id .. ":2:60") Heard()
+local shots, heard = {}, {}
+for i, cell in ipairs(SHIPS) do
+  local n = 2 * i + 1
+  Tick() GM.Move(b.id, cell)
+  Tick() From(OPP, "r" .. b.id .. ":" .. n .. ":" .. BS.Answer(FB, shots, cell))
+  shots[cell] = true
+  heard[i] = Heard()
+  if i < #SHIPS then Tick() From(OPP, "m" .. b.id .. ":" .. (n + 1) .. ":" .. (100 - i)) Heard() end
+end
+check(heard[1] == "move hit", "sounds: a hit")
+check(heard[5] == "move sunk", "sounds: a ship sunk")
+check(heard[#SHIPS] == "move sunk win" and b.result == "win", "sounds: the last ship sunk, then the win")
+
+-- Settings and quiet hours
+local set = TLN_DB.settings
+Tick()
+set.gameSounds = false
+check(not TLN.PlayGameSound("move") and Heard() == "", "sounds: off when game sounds are unticked")
+set.gameSounds, set.sound = true, false
+check(not TLN.PlayGameSound("move") and Heard() == "", "sounds: off when all sounds are off")
+set.sound, set.quietCombat, IN_COMBAT = true, true, true
+check(not TLN.PlayGameSound("move"), "sounds: quiet in combat when that's ticked")
+ns.UI = { frame = { IsShown = function() return true end }, current = "games" }
+check(TLN.PlayGameSound("move") and Heard() == "move", "sounds: but not while I'm looking at the Games tab")
+ns.UI, set.quietCombat, IN_COMBAT = nil, false, false
+Tick()
+check(TLN.PlayGameSound("turn") and not TLN.PlayGameSound("turn") and Heard() == "turn", "sounds: the same sound won't play twice at once")
+check(not TLN.PlayGameSound("nonsense"), "sounds: only the games' own")

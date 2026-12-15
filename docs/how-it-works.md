@@ -305,6 +305,10 @@ capture might not fire in combat, but nothing errors.
   catch-up brings in, so a new officer's log isn't filled with history. It keeps 90 days and at most
   1,000 entries.
 - **Quiet hours** only stop sounds and on-screen alerts (`TLN.Quiet()`); chat lines always print.
+- **Game sounds** are our own `.ogg` files in `Media/sounds`, played with `TLN.PlayGameSound(name)`
+  (Core/Init.lua). They need both the `sound` and `gameSounds` settings, quiet hours silence them
+  unless the Games tab is open, and the same sound won't play twice within 0.3 seconds.
+  [tools/make_sounds.py](../tools/make_sounds.py) makes them from sine waves and noise.
 - **Export** builds plain text in [Export.lua](../TheLordNelson/Modules/Export.lua): tab-separated
   with a header row for spreadsheets, or one line per row for Discord. The copy box is
   `W.CopyBox`.

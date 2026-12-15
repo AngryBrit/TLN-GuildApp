@@ -27,7 +27,7 @@ local DARK, DARK2, TECH, EDGE, WHITE = W.DARK, W.DARK2, W.TECH, W.EDGE, W.WHITE
 
 -- The choices offered. "ellesmere" joins them only once EllesmereUI hands over its skinning (below).
 W.THEMES = { "nelson", "game" }
-W.THEME_LABEL = { nelson = "The Lord Nelson", game = "Game default", ellesmere = "EllesmereUI" }
+W.THEME_LABEL = { nelson = "The Lord Nelson", game = "Blizzard UI", ellesmere = "EllesmereUI" }
 
 local PALETTES = {
   -- The guild's own look: dark blue and tech blue, flat.
@@ -111,14 +111,14 @@ function W.SwitchTheme(key)
   RebuildSoon()
 end
 
-TLN.AddCommand({ "theme" }, "theme [guild|game|ellesmere]", "change the window's look", function(arg)
+TLN.AddCommand({ "theme" }, "theme [guild|blizzard|ellesmere]", "change the window's look", function(arg)
   arg = strlower(arg or "")
   local key = (arg == "game" or arg == "default" or arg == "blizzard") and "game"
     or (arg == "guild" or arg == "nelson") and "nelson"
     or (arg == "ellesmere" or arg == "ellesmereui" or arg == "eui") and "ellesmere"
     or (arg == "" and (W.theme == "nelson" and "game" or "nelson"))
   if not key then
-    TLN.Print("Usage: /tln theme guild, /tln theme game or /tln theme ellesmere. On its own, it swaps "
+    TLN.Print("Usage: /tln theme guild, /tln theme blizzard or /tln theme ellesmere. On its own, it swaps "
       .. "between the guild's look and the game's.")
     return
   end

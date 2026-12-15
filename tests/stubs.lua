@@ -155,6 +155,9 @@ SOUNDKIT = { RAID_WARNING = 8959, READY_CHECK = 8960, ALARM_CLOCK_WARNING_3 = 12
   TELL_MESSAGE = 3081, IG_PLAYER_INVITE = 880 }
 PLAYED = {}
 function PlaySound(id, channel) PLAYED[#PLAYED + 1] = id end
+-- Sound files: PLAYED_FILES lists the names played ("move" for ...\sounds\move.ogg).
+PLAYED_FILES = {}
+function PlaySoundFile(path, channel) PLAYED_FILES[#PLAYED_FILES + 1] = path:match("([%w_]+)%.ogg$") or path end
 
 -- Attunements: add ids to QUESTS_DONE, ITEMS_HELD (bags), ITEMS_BANKED and ACHIEVEMENTS_DONE. QUEST_LOG lists
 -- { questID, title } in the quest log.
