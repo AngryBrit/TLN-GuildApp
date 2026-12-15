@@ -96,6 +96,7 @@ Each module registers its collections with `Store.Register`:
 | `recruits` | `rr` | Officer | Officers | 365 days once accepted or declined |
 | `votes` | `rv` | Officer | Each officer, only their own vote (`recruit:officer`) | 365 days |
 | `gameresults` | `gm` | Guild | The player who lost (for a draw, the one whose name sorts first) | 365 days |
+| `bounties` | `bt` | Guild | See below: officers write bounties, each hunter their own claim | Open ones a week after they end; collected ones 365 days |
 | `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
 
 The write rules are `"officer"`, `"owner"`, `"member"`, or a function for anything finer:
@@ -164,8 +165,8 @@ messages and lets a record be cut into chunks anywhere.
 Modules can add their own one-letter kinds with `Sync.Handle`, and send them with `Sync.Whisper`.
 
 **The `Q` request has to fit in one message.** The game limits an addon message to 255 bytes, and
-`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 16 guild
-collections it's about 224 bytes, so there's room for two more. `test_store.lua` checks it with
+`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 17 guild
+collections it's about 238 bytes, so there's room for one more. `test_store.lua` checks it with
 every collection at its longest. Past that, the request would need splitting.
 
 **Games** are whispered between the two players with the `G` kind. Each message is `G`, a sub-kind,
@@ -186,6 +187,16 @@ the game's id, and any fields after colons:
 A receiver takes a message only from its opponent in that game, and a move only if it's the next one,
 it's that player's turn and it's legal. Every message can be sent twice safely, so `p` repairs a lost
 whisper. Games are saved in `TLN_DB.games`, per character, and finished ones are cleared after a day.
+
+**Bounties** keep two kinds of record in the `bounties` collection, so the catch-up request has room:
+a `bounty` (target, gold, points, note, `at`, `ends`, status `open` or `done`, and once collected
+`hunter`, `doneAt`, `confirmedBy` and `paid`) and a `claim` (`bounty` id, `hunter`, note, `at`,
+status `pending`, `confirmed` or `rejected`). The write rule is a function: officers write anything,
+and a member only a claim in their own name while it's pending. So a hunter never edits an officer's
+bounty, and nobody confirms their own claim. Confirming sets the bounty to `done` and settles every
+pending claim on it. Clearing or removing a player calls off their open bounties
+([Blacklist.lua](../TheLordNelson/Modules/Blacklist.lua)). The addon can't see kills, so confirming is
+the officer's judgement.
 
 Results go in the `gameresults` collection, written by the loser, so the `"owner"` write rule and
 `sanitize` (the owner must be the loser, or for a draw the player whose key sorts first) stop anyone

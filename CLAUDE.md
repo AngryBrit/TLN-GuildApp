@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 An **in-game** World of Warcraft addon for the WoW Forever guild The Lord Nelson. Not a website: it
 runs inside the game client. It has announcements, events with sign-ups and attendance, a group
 finder, loot history, a roster with profiles, a professions directory with crafting requests,
-officer-only recruitment, and a shared blacklist. Every player's copy syncs with the others over
+officer-only recruitment, and a shared blacklist with bounties. Every player's copy syncs with the others over
 hidden addon messages; there's no server.
 
 WoW Forever runs the **Retail Midnight client, interface 16001**.
@@ -96,8 +96,8 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
 - **The catch-up request is one message.** `Q` lists every guild collection's `code:time` (about 14
-  bytes each) and addon messages stop at 255 bytes. 16 guild collections use about 224, so there's
-  room for about two more; `test_store.lua` fails if it no longer fits. Officer collections go in
+  bytes each) and addon messages stop at 255 bytes. 17 guild collections use about 238, so there's
+  room for one more; `test_store.lua` fails if it no longer fits. Officer collections go in
   `R` instead. Past that, the request needs splitting, which changes the protocol.
 - **Tests: call `RunTimers()` before `ClearSent()`.** Otherwise messages queued on a timer arrive
   after the clear and break the next assertion.
@@ -129,8 +129,8 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - **No real player data** in the repo: the demo and tests use made-up names. Give every character a
   first name and surname ("Collingwud Ashford"), as WoW Forever does, so surname bugs show up in
   tests. Only the tests of what happens with a bare first name use one on its own.
-- **Permissions model**: officers create events, announcements, loot and recruitment records;
-  members sign up, post groups, ask for crafts, report players and edit their own profile.
+- **Permissions model**: officers create events, announcements, loot, recruitment records and bounties;
+  members sign up, post groups, ask for crafts, report players, claim bounties and edit their own profile.
 
 ## Testing
 

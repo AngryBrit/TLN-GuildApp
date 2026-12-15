@@ -38,6 +38,13 @@ AU.KINDS = {
   blacklist = { "blacklist entry", function(r) return r.kind == "guild" and ("<" .. r.name .. ">") or r.name end },
   requests = { "crafting request", function(r) return r.item .. " for " .. r.name end },
   attunements = { "attunement", function(r) return r.name end },
+  bounties = { "bounty", function(r)
+    if r.kind == "claim" then
+      local b = TLN.Bounties and TLN.Bounties.Get(r.bounty)
+      return "claim by " .. r.hunter .. (b and (" on " .. b.target) or "") .. " (" .. r.status .. ")"
+    end
+    return r.target .. ", " .. TLN.Bounties.RewardText(r) .. (r.status == "done" and (", collected by " .. r.hunter) or "")
+  end },
   bank = { "guild bank tab shown to members", function(r) return r.name ~= "" and r.name or ("Tab " .. r.tab) end,
     addOnly = true, skip = function(id) return id == "gold" end },
 }

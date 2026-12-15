@@ -18,6 +18,7 @@ Core\Sync.lua
 Core\Slash.lua
 
 Modules\Blacklist.lua
+Modules\Bounties.lua
 Modules\Announcements.lua
 Modules\Profiles.lua
 Modules\Attunements.lua

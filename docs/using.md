@@ -169,6 +169,18 @@ You get a chat message, an on-screen alert and a sound when a listed player:
 
 Their tooltip shows a blacklist line, and their chat messages get a **[Blacklist]** tag. **Warn my group** posts a one-line heads-up to group chat.
 
+### Bounties
+Officers can put a bounty on a player who's confirmed on the blacklist: open their entry and press **Post a bounty**. A bounty has points for the bounty hunters' board, and can have gold too, which the officer pays by hand. It lasts from a day to a month. Players with a bounty out have a gold coin beside their name on the list, and the bounty shows on their tooltip and in the warnings when you meet them.
+
+Press **Bounties** on the blacklist (or type `/tln bounties`) to see every bounty and the **Bounty hunters** board: points, bounties collected and gold earned over the last year.
+
+- **Claiming:** got them? Open the bounty, say where and when, and press **Claim it**. You can withdraw your claim while it's waiting.
+- **Confirming (officers):** you're told when a claim comes in, and the Blacklist tab's count includes claims waiting. Click a claim, then **Confirm claim** or **Turn down**. Confirming gives the hunter the bounty and turns down any other claims on it.
+- **Gold (officers):** send the hunter the gold by mail or trade, then press **Mark the gold paid**. The hunter's told.
+- **Ending:** an officer can change a bounty or call it off. Clearing or removing the player from the blacklist calls it off too. Once a bounty ends it can't be claimed, but claims made in time can still be confirmed for a week.
+
+The addon can't see who killed whom, so claims are on trust: a screenshot in Discord helps the officer check.
+
 Members of a listed guild are flagged when they join your group, appear nearby, become your target or open a trade, and their tooltip says their guild is listed. You get one nearby alert per guild, not one per member. Whispers, invites, duels and chat tags only work for players listed by name, because the game doesn't say which guild those come from.
 
 ## Settings
@@ -188,6 +200,7 @@ Under **Appearance**:
 | `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
 | `/tln check <name>` | Look a player or guild up on the blacklist |
 | `/tln list` | List every player and guild currently on the blacklist |
+| `/tln bounties` | See the bounties on blacklisted players |
 | `/tln events` | List upcoming events and your replies |
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |

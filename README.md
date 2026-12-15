@@ -54,7 +54,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Guild bank | What's in the guild vault and the guild's gold, as an officer last saw it, with a search across every tab | Officers' visits to the vault update it; officers choose which tabs members see |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Officer log | Who added, changed or removed what, as your copy of the addon saw it | Officers only |
-| Blacklist | Players and whole guilds to avoid, with on-screen and chat warnings when they're near, in your group or whisper you | Members report, officers confirm |
+| Blacklist | Players and whole guilds to avoid, with on-screen and chat warnings when they're near, in your group or whisper you, and bounties on the worst of them | Members report and claim bounties, officers confirm and post bounties |
 | Settings | Turn each alert on or off, set quiet hours, choose the guild's look or the game's own, and show or hide the minimap button | Everyone |
 
 The roster, attendance, loot history, an event's line-up, poll results and the officer log can be
@@ -70,6 +70,7 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
 | `/tln check <name>` | Look a player or guild up on the blacklist |
 | `/tln list` | List every player and guild currently on the blacklist |
+| `/tln bounties` | See the bounties on blacklisted players |
 | `/tln events` | List upcoming events and your replies |
 | `/tln groups` | List guild groups looking for people |
 | `/tln lfg <activity>` | Post a group for an hour (`/tln lfg off` closes it) |

@@ -1,5 +1,6 @@
 -- The Lord Nelson – guild addon
--- Blacklist tab: list, player or guild detail with officer controls, and the report form.
+-- Blacklist tab: list, player or guild detail with officer controls, the report form, and bounties
+-- (the list with the hunters' board, one bounty with its claims, and the officers' bounty form).
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -7,7 +8,9 @@ local W = ns.W
 local UI = ns.UI
 
 local Tab = {}
-local BL
+local BL, BT
+
+local COIN = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12|t"
 
 local FILTERS = { "current", "active", "review", "cleared", "all" }
 local FILTER_LABEL = {
@@ -30,7 +33,7 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildList(v)
-  Tab.search = W.Search(v, 230, "Search name, guild or report", 40)
+  Tab.search = W.Search(v, 160, "Search the blacklist", 40)
   Tab.search:SetPoint("TOPLEFT", 0, 0)
   Tab.search.onChange = function() Tab.list.offset = 0 Tab:RefreshList() end
   Tab.filter = W.Dropdown(v, FILTERS, FILTER_LABEL, 150, nil, function()
@@ -42,6 +45,8 @@ local function BuildList(v)
   add:SetPoint("TOPRIGHT", 0, 0)
   local addGuild = W.Button(v, "Report a guild", 110, function() Tab:OpenForm(nil, "guild") end)
   addGuild:SetPoint("RIGHT", add, "LEFT", -8, 0)
+  local bounties = W.Button(v, "Bounties", 84, function() Tab:Show("bounties") end)
+  bounties:SetPoint("RIGHT", addGuild, "LEFT", -8, 0)
 
   Tab.list = W.PagedList(v, {
     top = -38, rows = 15,
@@ -87,7 +92,7 @@ function Tab:RefreshList()
   end)
   self.list:SetItems(items, function(cells, it)
     local e = it.e
-    cells[1]:SetText(BL.Label(e))
+    cells[1]:SetText(BL.Label(e) .. (not BL.IsGuild(e) and BT.ForTarget(e.name) and (" " .. COIN) or ""))
     cells[2]:SetText(BL.ReasonsText(e.reasons))
     cells[3]:SetText(SeverityText(e.severity))
     local c = e.status == "review" and W.TECH or (e.status == "cleared" and W.MUTED or W.WHITE)
@@ -134,6 +139,14 @@ local function BuildDetail(v)
   add:SetPoint("LEFT", back, "RIGHT", 8, 0)
   local warn = W.Button(v, "Warn my group", 120, function() BL.WarnGroup(Tab.current) end)
   warn:SetPoint("LEFT", add, "RIGHT", 8, 0)
+  -- "See the bounty" when there's one out; "Post a bounty" for officers on a confirmed player.
+  d.bounty = W.Button(v, "Post a bounty", 120, function()
+    local e = BL.All()[Tab.current]
+    if not e then return end
+    local b = BT.ForTarget(e.name)
+    if b then Tab:ShowBounty(b.id) else Tab:OpenBountyForm(nil, e.name) end
+  end)
+  d.bounty:SetPoint("LEFT", warn, "RIGHT", 8, 0)
 
   d.officer = CreateFrame("Frame", nil, v)
   d.officer:SetPoint("BOTTOMLEFT", 0, 0)
@@ -186,8 +199,12 @@ function Tab:ShowDetail(k)
   bits[#bits + 1] = "First reported by " .. (e.addedBy or "?") .. " on " .. TLN.FormatDate(e.added)
   d.meta:SetText(table.concat(bits, "  ·  "))
   d.offences:SetText(TLN.TECH .. "Offences:|r " .. BL.ReasonsText(e.reasons))
+  local b = not BL.IsGuild(e) and BT.ForTarget(e.name)
   d.severity:SetText(TLN.TECH .. "Severity:|r " .. SeverityText(e.severity)
-    .. "   " .. TLN.TECH .. "Last change:|r " .. (e.updatedBy or "?") .. ", " .. TLN.FormatDate(e.updated))
+    .. "   " .. TLN.TECH .. "Last change:|r " .. (e.updatedBy or "?") .. ", " .. TLN.FormatDate(e.updated)
+    .. (b and ("   " .. TLN.TECH .. "Bounty:|r " .. COIN .. " " .. BT.RewardText(b)) or ""))
+  d.bounty:SetLabel(b and "See the bounty" or "Post a bounty")
+  d.bounty:SetShown(b and true or (TLN.IAmOfficer() and not BL.IsGuild(e) and e.status == "active"))
 
   local parts = {}
   local reports = e.reports or {}
@@ -341,24 +358,341 @@ function Tab:OpenForm(name, kind)
 end
 
 ---------------------------------------------------------------------------
+-- Bounties: every bounty, and the bounty hunters' board
+---------------------------------------------------------------------------
+
+local BOUNTY_FILTERS = { "open", "done", "all" }
+local BOUNTY_FILTER_LABEL = { open = "To collect", done = "Collected", all = "All bounties" }
+
+local function BuildBounties(v)
+  local title = W.Label(v, 16, W.TECH)
+  title:SetPoint("TOPLEFT", 0, -2)
+  title:SetText("Bounties")
+  local back = W.Button(v, "Back to the blacklist", 150, function() Tab:Show("list") end)
+  back:SetPoint("TOPRIGHT", 0, 0)
+  Tab.bFilter = W.Dropdown(v, BOUNTY_FILTERS, BOUNTY_FILTER_LABEL, 140, nil, function()
+    Tab.bList.offset = 0
+    Tab:RefreshBounties()
+  end)
+  Tab.bFilter:SetPoint("RIGHT", back, "LEFT", -8, 0)
+  local intro = W.Label(v, 12, W.MUTED)
+  intro:SetPoint("TOPLEFT", 0, -30)
+  intro:SetWidth(650)
+  intro:SetText("Officers put bounties on players confirmed on the blacklist. Get one, then claim it, saying where"
+    .. " and when, and an officer confirms it. Every bounty scores points; any gold is paid by the officer by mail or trade.")
+
+  local top = CreateFrame("Frame", nil, v)
+  top:SetPoint("TOPLEFT", 0, -66)
+  top:SetPoint("RIGHT", v, "RIGHT")
+  top:SetHeight(194)
+  Tab.bList = W.PagedList(top, {
+    rows = 6, emptyY = -70,
+    columns = { { "Wanted", 8, 150 }, { "Reward", 166, 150 }, { "Where it's got to", 324, 230 }, { "Claims", 562, 88, true } },
+    onClick = function(b) Tab:ShowBounty(b.id) end,
+    onScroll = function() Tab:RefreshBounties() end,
+  })
+
+  local head = W.Label(v, 13, W.TECH)
+  head:SetPoint("TOPLEFT", 0, -272)
+  head:SetText("Bounty hunters")
+  local lb = CreateFrame("Frame", nil, v)
+  lb:SetPoint("TOPLEFT", 0, -296)
+  lb:SetPoint("BOTTOMRIGHT")
+  Tab.hunters = W.PagedList(lb, {
+    rows = 5, emptyY = -56,
+    columns = { { "", 8, 24, true }, { "Name", 36, 240 }, { "Points", 290, 90 }, { "Bounties", 390, 90 }, { "Gold", 490, 160 } },
+    onScroll = function() Tab:RefreshBounties() end,
+  })
+end
+
+function Tab:RefreshBounties()
+  local filter = self.bFilter.value ~= "all" and self.bFilter.value or nil
+  local officer = TLN.IAmOfficer()
+  self.bList:SetItems(BT.List(filter), function(c, b)
+    c[1]:SetText(b.target)
+    c[2]:SetText(BT.RewardText(b))
+    c[3]:SetText(BT.StatusText(b))
+    local waiting = b.status == "open" and BT.PendingCount(b.id) or 0
+    c[4]:SetText(waiting > 0 and ((officer and TLN.TECH or "") .. waiting .. " waiting|r") or "")
+  end)
+  self.bList.empty:SetText(filter == "open" and "No bounties to collect. Officers post them from a blacklisted player's page."
+    or "No bounties yet.")
+  local waiting = officer and BT.Waiting() or 0
+  self.bList.footer:SetText((waiting > 0 and (waiting .. " claim(s) waiting for an officer") or "") .. self.bList:PageText())
+
+  local rows, me = BT.Hunters(), TLN.MyKey()
+  self.hunters:SetItems(rows, function(c, r)
+    local place
+    for i, x in ipairs(rows) do if x == r then place = i break end end
+    c[1]:SetText(place)
+    c[2]:SetText(r.key == me and (TLN.TECH .. r.name .. " (you)|r") or r.name)
+    c[3]:SetText(r.points)
+    c[4]:SetText(r.bounties)
+    c[5]:SetText(r.gold > 0 and BT.GoldText(r.gold) or "")
+  end)
+  self.hunters.empty:SetText("Nobody's collected a bounty yet.")
+  self.hunters.footer:SetText("Bounties collected in the last year" .. self.hunters:PageText())
+end
+
+---------------------------------------------------------------------------
+-- One bounty, with its claims
+---------------------------------------------------------------------------
+
+local CLAIM_LABEL = { pending = "Waiting", confirmed = "Confirmed", rejected = "Not accepted" }
+
+local function BuildBounty(v)
+  local d = {}
+  Tab.bd = d
+  d.name = W.Label(v, 20)
+  d.name:SetPoint("TOPLEFT", 0, -2)
+  d.status = W.Label(v, 12, W.TECH)
+  d.status:SetPoint("LEFT", d.name, "RIGHT", 12, -1)
+  d.meta = W.Cell(v, 12, W.MUTED, 650)
+  d.meta:SetPoint("TOPLEFT", 0, -32)
+  d.reward = W.Cell(v, 12, W.WHITE, 650)
+  d.reward:SetPoint("TOPLEFT", 0, -52)
+  d.note = W.Cell(v, 12, W.WHITE, 650)
+  d.note:SetPoint("TOPLEFT", 0, -72)
+
+  local head = W.Label(v, 13, W.TECH)
+  head:SetPoint("TOPLEFT", 0, -100)
+  head:SetText("Claims")
+  local box = CreateFrame("Frame", nil, v)
+  box:SetPoint("TOPLEFT", 0, -122)
+  box:SetPoint("RIGHT", v, "RIGHT")
+  box:SetHeight(168)
+  d.claims = W.PagedList(box, {
+    rows = 5, emptyY = -50,
+    columns = { { "Hunter", 8, 150 }, { "When", 166, 110, true }, { "Where and when they got them", 284, 270 },
+      { "", 562, 88 } },
+    onClick = function(c)
+      if not TLN.IAmOfficer() or c.status ~= "pending" then return end
+      Tab.claim = c.id
+      Tab:ShowBounty(Tab.bounty)
+    end,
+    onScroll = function() Tab:ShowBounty(Tab.bounty) end,
+  })
+
+  -- Members: claim it, or take a claim back.
+  d.claimBox = CreateFrame("Frame", nil, v)
+  d.claimBox:SetPoint("TOPLEFT", 0, -300)
+  d.claimBox:SetSize(658, 50)
+  W.FieldLabel(d.claimBox, "Got them? Say where and when, and claim it", 0, 0)
+  d.claimNote = W.Input(d.claimBox, 540, "e.g. Westfall, by the farm, about 8pm", 150)
+  d.claimNote:SetPoint("TOPLEFT", 0, -16)
+  local claim = W.Button(d.claimBox, "Claim it", 110, function()
+    local c, err = BT.Claim(Tab.bounty, d.claimNote:GetText())
+    d.error:SetText(c and "" or (err or ""))
+    if c then
+      d.claimNote:SetText("")
+      TLN.Print("Claim sent. An officer will check it and confirm it.")
+      Tab:ShowBounty(Tab.bounty)
+    end
+  end, true)
+  claim:SetPoint("LEFT", d.claimNote, "RIGHT", 8, 0)
+  d.error = W.Label(v, 12)
+  d.error:SetPoint("TOPLEFT", 0, -356)
+  d.error:SetWidth(650)
+
+  local back = W.Button(v, "Back", 70, function() Tab:Show("bounties") end)
+  back:SetPoint("BOTTOMLEFT", 0, 34)
+  d.entry = W.Button(v, "Their blacklist entry", 150, function()
+    local b = BT.Get(Tab.bounty)
+    local _, k = b and BL.Find(b.target)
+    if k then Tab:ShowDetail(k) end
+  end)
+  d.entry:SetPoint("LEFT", back, "RIGHT", 8, 0)
+  d.withdraw = W.Button(v, "Withdraw my claim", 140, function()
+    local c = BT.MyClaim(Tab.bounty)
+    if c then BT.Withdraw(c.id) Tab:ShowBounty(Tab.bounty) end
+  end)
+  d.withdraw:SetPoint("LEFT", d.entry, "RIGHT", 8, 0)
+
+  -- Officers: settle a claim, change or call off the bounty, and mark the gold paid.
+  d.officer = CreateFrame("Frame", nil, v)
+  d.officer:SetPoint("BOTTOMLEFT", 0, 0)
+  d.officer:SetSize(658, 24)
+  d.confirm = W.Button(d.officer, "Confirm claim", 120, function()
+    local c = BT.GetClaim(Tab.claim)
+    if not c then return end
+    W.Confirm("Confirm " .. c.hunter .. "'s claim? They collect the bounty, and any other claims are turned down.", function()
+      local ok, err = BT.Confirm(c.id)
+      d.error:SetText(ok and "" or (err or ""))
+      Tab.claim = nil
+      Tab:ShowBounty(Tab.bounty)
+    end)
+  end, true)
+  d.confirm:SetPoint("LEFT", 0, 0)
+  d.reject = W.Button(d.officer, "Turn down", 90, function()
+    if Tab.claim then BT.Reject(Tab.claim) end
+    Tab.claim = nil
+    Tab:ShowBounty(Tab.bounty)
+  end)
+  d.reject:SetPoint("LEFT", d.confirm, "RIGHT", 8, 0)
+  d.edit = W.Button(d.officer, "Change it", 90, function() Tab:OpenBountyForm(Tab.bounty) end)
+  d.paid = W.Button(d.officer, "Mark the gold paid", 140, function() BT.MarkPaid(Tab.bounty) Tab:ShowBounty(Tab.bounty) end)
+  d.cancel = W.Button(d.officer, "Call it off", 90, function()
+    local b = BT.Get(Tab.bounty)
+    if not b then return end
+    W.Confirm("Call off the bounty on " .. b.target .. " for everyone?", function()
+      BT.Cancel(b.id)
+      Tab:Show("bounties")
+    end)
+  end)
+  d.hint = W.Label(v, 11, W.MUTED)
+  d.hint:SetPoint("BOTTOMLEFT", 0, 6)
+end
+
+function Tab:ShowBounty(id)
+  local b = id and BT.Get(id)
+  if not b then self:Show("bounties") return end
+  if self.bounty ~= id then self.claim = nil; self.bd.error:SetText("") end
+  self.bounty = id
+  local d = self.bd
+  d.name:SetText(b.target)
+  d.status:SetText(BT.StatusText(b))
+  local e = BL.Find(b.target)
+  d.meta:SetText("Posted by " .. (b.createdBy or "?") .. " on " .. TLN.FormatDate(b.at)
+    .. (b.status == "open" and ("  ·  ends " .. TLN.FormatDate(b.ends)) or "")
+    .. (b.status == "done" and ("  ·  confirmed by " .. (b.confirmedBy or "?") .. " on " .. TLN.FormatDate(b.doneAt)) or "")
+    .. (e and ("  ·  " .. BL.SEVERITY_LABEL[e.severity]) or ""))
+  d.reward:SetText(TLN.TECH .. "Reward:|r " .. COIN .. " " .. BT.RewardText(b))
+  d.note:SetText(b.note ~= "" and (TLN.TECH .. "Note:|r " .. b.note) or "")
+
+  local officer = TLN.IAmOfficer()
+  local claims = BT.Claims(id)
+  if self.claim and not BT.GetClaim(self.claim) then self.claim = nil end
+  d.claims:SetItems(claims, function(c, cl)
+    local picked = cl.id == self.claim
+    c[1]:SetText(picked and (TLN.TECH .. "> " .. cl.hunter .. "|r") or cl.hunter)
+    c[2]:SetText(TLN.FormatDate(cl.at))
+    c[3]:SetText(cl.note)
+    local colour = cl.status == "pending" and TLN.TECH or (cl.status == "confirmed" and "|cffffffff" or "|cff8a97a3")
+    c[4]:SetText(colour .. CLAIM_LABEL[cl.status] .. "|r")
+  end)
+  d.claims.empty:SetText(b.status == "open" and "No claims yet." or "Nobody claimed it.")
+  d.claims.footer:SetText((officer and b.status == "open" and BT.PendingCount(id) > 0 and "Click a waiting claim to settle it" or "")
+    .. d.claims:PageText())
+
+  local mine = BT.MyClaim(id)
+  d.claimBox:SetShown(BT.IsOpen(b) and not mine)
+  d.withdraw:SetShown(mine ~= nil)
+  d.entry:SetShown(e ~= nil)
+
+  d.officer:SetShown(officer)
+  local picked = self.claim and b.status == "open"
+  d.confirm:SetEnabled(picked and true or false)
+  d.reject:SetEnabled(picked and true or false)
+  local prev = d.reject
+  for _, pair in ipairs({ { d.edit, b.status == "open" }, { d.paid, b.status == "done" and (b.gold or 0) > 0 and not b.paid },
+    { d.cancel, b.status == "open" } }) do
+    local btn, show = pair[1], pair[2]
+    btn:SetShown(show)
+    if show then
+      btn:ClearAllPoints()
+      btn:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+      prev = btn
+    end
+  end
+  d.hint:SetShown(not officer)
+  d.hint:SetText(mine and "Your claim is waiting for an officer." or "Officers confirm claims and pay any gold.")
+  self:Show("bounty")
+end
+
+---------------------------------------------------------------------------
+-- Officers' bounty form
+---------------------------------------------------------------------------
+
+local KEEP = 0 -- "Keep the end date" when changing a bounty
+
+local function BuildBountyForm(v)
+  local f = {}
+  Tab.bf = f
+  f.title = W.Label(v, 16, W.TECH)
+  f.title:SetPoint("TOPLEFT", 0, -2)
+
+  W.FieldLabel(v, "Gold (you pay it yourself)", 0, -34)
+  f.gold = W.Input(v, 150, "None", 9)
+  f.gold:SetPoint("TOPLEFT", 0, -50)
+  W.FieldLabel(v, "Points", 166, -34)
+  f.points = W.Dropdown(v, BT.POINTS, BT.POINTS_LABEL, 120)
+  f.points:SetPoint("TOPLEFT", 166, -50)
+  W.FieldLabel(v, "Lasts", 302, -34)
+  f.dayValues, f.dayLabels = {}, { [KEEP] = "Keep the end date" }
+  for _, d in ipairs(BT.DAYS) do f.dayLabels[d] = BT.DAYS_LABEL[d] end
+  f.days = W.Dropdown(v, f.dayValues, f.dayLabels, 170)
+  f.days:SetPoint("TOPLEFT", 302, -50)
+
+  W.FieldLabel(v, "Note", 0, -88)
+  f.note = W.Input(v, 658, "Optional: where they're usually seen, or what to look out for", 150)
+  f.note:SetPoint("TOPLEFT", 0, -104)
+
+  f.hint = W.Label(v, 11, W.MUTED)
+  f.hint:SetPoint("TOPLEFT", 0, -140)
+  f.hint:SetWidth(658)
+  f.hint:SetText("Members claim it once they've got them, saying where and when. You confirm the claim, which gives"
+    .. " them the points; then send any gold by mail or trade and mark it paid. Clearing or removing the player"
+    .. " from the blacklist calls the bounty off.")
+
+  f.error = W.Label(v, 12)
+  f.error:SetPoint("BOTTOMLEFT", 220, 6)
+  f.save = W.Button(v, "Post the bounty", 130, function()
+    local b, err = BT.Post({ id = f.id, target = f.target, gold = f.gold:GetText(), points = f.points.value,
+      days = f.days.value ~= KEEP and f.days.value or nil, note = f.note:GetText() })
+    if not b then f.error:SetText(err or "") return end
+    Tab:ShowBounty(b.id)
+  end, true)
+  f.save:SetPoint("BOTTOMLEFT", 0, 0)
+  local cancel = W.Button(v, "Cancel", 80, function()
+    if f.id then Tab:ShowBounty(f.id) else Tab:Show(Tab.current and "detail" or "bounties") end
+  end)
+  cancel:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
+end
+
+-- id changes a bounty; otherwise it posts a new one on target.
+function Tab:OpenBountyForm(id, target)
+  local f = self.bf
+  local b = id and BT.Get(id)
+  f.id, f.target = b and b.id or nil, b and b.target or target
+  local e = f.target and BL.Find(f.target)
+  f.title:SetText(b and ("Change the bounty on " .. b.target) or ("Post a bounty on " .. (e and e.name or f.target or "?")))
+  f.gold:SetText(b and b.gold > 0 and tostring(b.gold) or "")
+  f.points:SetValue(b and b.points or (e and BT.DEFAULT_POINTS[e.severity]) or 1)
+  wipe(f.dayValues)
+  if b then f.dayValues[1] = KEEP end
+  for _, d in ipairs(BT.DAYS) do f.dayValues[#f.dayValues + 1] = d end
+  f.days:SetValue(b and KEEP or 7)
+  f.note:SetText(b and b.note or "")
+  f.save:SetLabel(b and "Save" or "Post the bounty")
+  f.error:SetText("")
+  self:Show("bountyForm")
+end
+
+---------------------------------------------------------------------------
 
 function Tab:Show(view)
   self.view = view
   W.ShowOnly(self.views, view)
-  if view == "list" then self:RefreshList() end
+  if view == "list" then self:RefreshList()
+  elseif view == "bounties" then self:RefreshBounties() end
 end
 
--- UI.Show("blacklist", "form", name) opens the report form; "guildform" opens it for a guild.
+-- UI.Show("blacklist", "form", name) opens the report form; "guildform" opens it for a guild;
+-- "bounties" the bounties, and "bounty" one of them by id.
 function Tab:OnShow(view, arg)
   if view == "form" then self:OpenForm(arg)
   elseif view == "guildform" then self:OpenForm(arg, "guild")
   elseif view == "detail" and arg then self:ShowDetail(arg)
+  elseif view == "bounties" then self:Show("bounties")
+  elseif view == "bounty" and arg then self:ShowBounty(arg)
   else self:Show(self.view or "list") end
 end
 
 function Tab:Refresh()
   if self.view == "list" then self:RefreshList()
-  elseif self.view == "detail" then self:ShowDetail(self.current) end
+  elseif self.view == "detail" then self:ShowDetail(self.current)
+  elseif self.view == "bounties" then self:RefreshBounties()
+  elseif self.view == "bounty" then self:ShowBounty(self.bounty) end
 end
 
 UI.RegisterTab("blacklist", {
@@ -366,14 +700,18 @@ UI.RegisterTab("blacklist", {
   badge = function()
     if not TLN.IAmOfficer() then return 0 end
     local _, reviewing = TLN.Blacklist.Counts()
-    return reviewing
+    return reviewing + TLN.Bounties.Waiting()
   end,
   build = function(frame)
-    BL = TLN.Blacklist
-    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame) }
+    BL, BT = TLN.Blacklist, TLN.Bounties
+    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame),
+      bounties = W.View(frame), bounty = W.View(frame), bountyForm = W.View(frame) }
     BuildList(Tab.views.list)
     BuildDetail(Tab.views.detail)
     BuildForm(Tab.views.form)
+    BuildBounties(Tab.views.bounties)
+    BuildBounty(Tab.views.bounty)
+    BuildBountyForm(Tab.views.bountyForm)
     Tab:Show("list")
     return Tab
   end,

@@ -29,7 +29,13 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Bounties on the blacklist. Officers put a bounty on a confirmed player, with points and, if they like,
+  gold they pay by hand. Members who get them claim it, saying where and when, and an officer confirms
+  it. Press **Bounties** on the blacklist, or type `/tln bounties`, to see them and the bounty hunters'
+  board. A player with a bounty out shows a gold coin on the list, and the bounty shows on their
+  tooltip and in blacklist warnings.
 
 ## [2.17.0] - 2026-12-15
 ### Added

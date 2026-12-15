@@ -330,11 +330,17 @@ local function OfficerOnly()
   return false
 end
 
+-- A player who's cleared or taken off the list has any open bounty on them called off.
+local function CancelBounties(e)
+  if not BL.IsGuild(e) and TLN.Bounties then TLN.Bounties.CancelFor(e.name) end
+end
+
 function BL.SetStatus(k, status)
   local e = BL.All()[k]
   if not e or not BL.STATUS_LABEL[status] or not OfficerOnly() then return end
   e.status = status
   Store.Put(COL, k, e)
+  if status == "cleared" then CancelBounties(e) end
 end
 
 function BL.SetSeverity(k, severity)
@@ -348,6 +354,7 @@ function BL.Delete(k)
   local e = BL.All()[k]
   if not e or not OfficerOnly() then return end
   Store.Delete(COL, k)
+  CancelBounties(e)
   TLN.Print(BL.Label(e) .. " has been removed from the blacklist.")
 end
 
@@ -397,8 +404,10 @@ function BL.Alert(name, what, force, unit)
       icon .. TLN.TECH .. "Blacklist:|r " .. who .. " " .. BL.Label(e) .. " " .. what)
     return
   end
-  TLN.Notify(icon .. "|cffffffff" .. e.name .. "|r " .. what .. ". " .. BL.Describe(e),
-    icon .. TLN.TECH .. "Blacklist:|r " .. e.name .. " " .. what)
+  local b = TLN.Bounties and TLN.Bounties.ForTarget(e.name)
+  local bounty = b and (" Bounty: " .. TLN.Bounties.RewardText(b) .. ".") or ""
+  TLN.Notify(icon .. "|cffffffff" .. e.name .. "|r " .. what .. ". " .. BL.Describe(e) .. bounty,
+    icon .. TLN.TECH .. "Blacklist:|r " .. e.name .. " " .. what .. (b and (" (bounty: " .. TLN.Bounties.RewardText(b) .. ")") or ""))
 end
 
 -- Sends a chat message to the current group. Returns false if not in a group.
@@ -465,6 +474,8 @@ local function OnTooltip(tooltip)
   tooltip:AddLine(" ")
   tooltip:AddLine(BL.SEVERITY_ICON[e.severity] .. head .. ": " .. BL.SEVERITY_LABEL[e.severity], 50/255, 160/255, 177/255)
   tooltip:AddLine(BL.ReasonsText(e.reasons), 1, 1, 1, true)
+  local b = not BL.IsGuild(e) and TLN.Bounties and TLN.Bounties.ForTarget(e.name)
+  if b then tooltip:AddLine("Bounty: " .. TLN.Bounties.RewardText(b), 1, 0.82, 0) end
 end
 
 local CHAT_EVENTS = {

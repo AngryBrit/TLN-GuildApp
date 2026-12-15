@@ -127,6 +127,10 @@
     cursor: pointer; padding: 0 6px; white-space: nowrap; }
   .btn:hover { background: var(--dark2); border-color: #fff; }
   .btn.primary { background: var(--tech); color: var(--dark); font-weight: 500; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  /* the game's gold coin (Interface\MoneyFrame\UI-GoldIcon), beside players with a bounty out */
+  .coin { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px;
+    background: radial-gradient(circle at 35% 35%, #ffe680, #d4a017 60%, #8a6a10); }
   .btn.primary:hover { border-color: #fff; background: var(--tech); }
   .inp, textarea.inp { position: absolute; height: 24px; background: var(--dark2); border: 1px solid rgba(50,160,177,.45); color: #fff;
     font-family: var(--font); font-size: 12px; padding: 0 7px; outline: none; }
@@ -734,8 +738,9 @@
         <!-- BLACKLIST -->
         <div class="tab" id="tab-blacklist">
           <div class="view" id="bl-list">
-            <input class="inp srch" id="bSearch" style="left:0;top:0;width:230px" placeholder="Search name, guild or report" maxlength="40">
-            <button class="dd" id="bFilter" style="left:238px;top:0;width:150px"></button>
+            <input class="inp srch" id="bSearch" style="left:0;top:0;width:160px" placeholder="Search the blacklist" maxlength="40">
+            <button class="dd" id="bFilter" style="left:168px;top:0;width:150px"></button>
+            <button class="btn" id="bBounties" style="right:246px;top:0;width:84px">Bounties</button>
             <button class="btn" id="bAddGuild" style="right:128px;top:0;width:110px">Report a guild</button>
             <button class="btn primary" id="bAdd" style="right:0;top:0;width:120px">Report a player</button>
             <div class="plist" id="blList" style="top:38px"></div>
@@ -751,6 +756,7 @@
             <button class="btn" id="dBack" style="left:0;bottom:34px;width:70px">Back</button>
             <button class="btn primary" id="dAdd" style="left:78px;bottom:34px;width:110px">Add a report</button>
             <button class="btn" id="dWarn" style="left:196px;bottom:34px;width:120px">Warn my group</button>
+            <button class="btn" id="dBounty" style="left:324px;bottom:34px;width:120px">Post a bounty</button>
             <div class="abs" id="dOfficer" style="left:0;bottom:0;width:650px;height:24px"></div>
             <div class="abs muted" id="dMemberNote" style="left:0;bottom:6px;font-size:11px">Officers confirm, clear or remove entries and set severity.</div>
           </div>
@@ -775,6 +781,50 @@
             <button class="btn primary" id="fSubmit" style="left:0;bottom:0;width:120px">Submit report</button>
             <button class="btn" id="fCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
             <div class="abs" id="fError" style="left:220px;bottom:6px"></div>
+          </div>
+          <!-- Bounties (mirrors the bounty views in UI/Tabs/Blacklist.lua) -->
+          <div class="view" id="bl-bounties">
+            <div class="abs tech" style="left:0;top:0;font-size:16px">Bounties</div>
+            <button class="dd" id="btFilter" style="right:158px;top:0;width:140px"></button>
+            <button class="btn" id="btBack" style="right:0;top:0;width:150px">Back to the blacklist</button>
+            <div class="abs muted" style="left:0;top:30px;width:650px;font-size:12px;line-height:1.4">Officers put bounties on players confirmed on the blacklist. Get one, then claim it, saying where and when, and an officer confirms it. Every bounty scores points; any gold is paid by the officer by mail or trade.</div>
+            <div class="plist gmlist" id="btList" style="top:66px;bottom:auto;height:194px"></div>
+            <div class="abs tech" style="left:0;top:272px;font-size:13px">Bounty hunters</div>
+            <div class="plist gmlist" id="btHunters" style="top:296px"></div>
+          </div>
+          <div class="view" id="bl-bounty">
+            <div class="abs" style="left:0;top:0;font-size:20px"><span id="bdName"></span><span class="tech" id="bdStatus" style="font-size:12px;margin-left:12px"></span></div>
+            <div class="abs muted" id="bdMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs" id="bdReward" style="left:0;top:52px;width:650px"></div>
+            <div class="abs" id="bdNote" style="left:0;top:72px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs tech" style="left:0;top:100px;font-size:13px">Claims</div>
+            <div class="plist gmlist" id="bdClaims" style="top:122px;bottom:auto;height:168px"></div>
+            <div class="abs" id="bdClaimBox" style="left:0;top:300px;width:658px;height:50px">
+              <div class="lbl" style="left:0;top:0">Got them? Say where and when, and claim it</div>
+              <input class="inp" id="bdClaimNote" style="left:0;top:16px;width:540px" placeholder="e.g. Westfall, by the farm, about 8pm" maxlength="150">
+              <button class="btn primary" id="bdClaim" style="left:548px;top:16px;width:110px">Claim it</button>
+            </div>
+            <div class="abs" id="bdError" style="left:0;top:356px;width:650px"></div>
+            <button class="btn" id="bdBack" style="left:0;bottom:34px;width:70px">Back</button>
+            <button class="btn" id="bdEntry" style="left:78px;bottom:34px;width:150px">Their blacklist entry</button>
+            <button class="btn" id="bdWithdraw" style="left:236px;bottom:34px;width:140px">Withdraw my claim</button>
+            <div class="abs" id="bdOfficer" style="left:0;bottom:0;width:658px;height:24px"></div>
+            <div class="abs muted" id="bdHint" style="left:0;bottom:6px;font-size:11px"></div>
+          </div>
+          <div class="view" id="bl-bform">
+            <div class="abs tech" id="bfTitle" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Gold (you pay it yourself)</div>
+            <input class="inp" id="bfGold" style="left:0;top:50px;width:150px" placeholder="None" maxlength="9">
+            <div class="lbl" style="left:166px;top:34px">Points</div>
+            <button class="dd" id="bfPoints" style="left:166px;top:50px;width:120px"></button>
+            <div class="lbl" style="left:302px;top:34px">Lasts</div>
+            <button class="dd" id="bfDays" style="left:302px;top:50px;width:170px"></button>
+            <div class="lbl" style="left:0;top:88px">Note</div>
+            <input class="inp" id="bfNote" style="left:0;top:104px;width:658px" placeholder="Optional: where they're usually seen, or what to look out for" maxlength="150">
+            <div class="abs muted" style="left:0;top:140px;width:658px;font-size:11px;line-height:1.4">Members claim it once they've got them, saying where and when. You confirm the claim, which gives them the points; then send any gold by mail or trade and mark it paid. Clearing or removing the player from the blacklist calls the bounty off.</div>
+            <button class="btn primary" id="bfSave" style="left:0;bottom:0;width:130px">Post the bounty</button>
+            <button class="btn" id="bfCancel" style="left:138px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="bfError" style="left:230px;bottom:6px"></div>
           </div>
         </div>
 
@@ -806,6 +856,7 @@
         <button class="wide" id="simOnline">A guildie comes online</button>
         <button class="wide" id="simPollVote">A guildie votes in a poll</button>
         <button class="wide" id="simChallenge">A guildie challenges you to a game</button>
+        <button class="wide" id="simBounty">A guildie claims a bounty</button>
       </div>
     </section>
     <section>
@@ -1119,6 +1170,21 @@ function seed() {
     gameresults["g" + (i + 1)] = { id: "g" + (i + 1), game, winner, loser, draw, at: NOW - ago * DAY, owner: writer.toLowerCase(), updated: NOW - ago * DAY, updatedBy: writer };
   });
 
+  // Bounties: one out on Gankmaster Vex with a claim waiting, and three collected (one not paid yet).
+  const bounties = {};
+  const bnt = (id, target, gold, points, ago, extra) => bounties[id] = { id, kind: "bounty", target, gold, points, note: "", at: NOW - ago * DAY,
+    ends: NOW - ago * DAY + 7 * DAY, status: "open", createdBy: "Hardyy Blackmoor", updated: NOW - ago * DAY, updatedBy: "Hardyy Blackmoor", ...extra };
+  const clm = (id, bounty, hunter, note, hoursAgo, status) => bounties[id] = { id, kind: "claim", bounty, hunter, note, at: NOW - hoursAgo * 3600, status,
+    createdBy: hunter, updated: NOW - hoursAgo * 3600, updatedBy: hunter };
+  bnt("b1", "Gankmaster Vex", 1500, 3, 2, { note: "Usually camping Southshore or the Grom'gol flight point." });
+  bnt("b2", "Goldspamz Quill", 500, 2, 12, { status: "done", hunter: "Pellew Thorne", doneAt: NOW - 10 * DAY, confirmedBy: "Hardyy Blackmoor", paid: true });
+  bnt("b3", "Lootgoblin Pike", 0, 2, 20, { status: "done", hunter: "Emmaham Lyons", doneAt: NOW - 18 * DAY, confirmedBy: "Collingwud Ashford", createdBy: "Collingwud Ashford" });
+  bnt("b4", "Gankmaster Vex", 250, 3, 30, { status: "done", hunter: "Pellew Thorne", doneAt: NOW - 27 * DAY, confirmedBy: "Hardyy Blackmoor" });
+  clm("c1", "b1", "Victorybell Drake", "Southshore graveyard, last night about 10pm", 3, "pending");
+  clm("c2", "b2", "Pellew Thorne", "Ironforge, outside the bank", 250, "confirmed");
+  clm("c3", "b3", "Emmaham Lyons", "Deadmines entrance, Westfall", 440, "confirmed");
+  clm("c4", "b4", "Pellew Thorne", "Tarren Mill inn", 650, "confirmed");
+
   // Officer log (kept by each officer's own copy; not synced).
   let seq = 0;
   const au = (hoursAgo, who, col, action, label) => ({ n: ++seq, at: NOW - Math.round(hoursAgo * 3600), who, col, action, label });
@@ -1129,7 +1195,7 @@ function seed() {
     au(2, "Duckworth Grey", "signups", "added", "Duckworth Grey for Onyxia's Lair (Coming)")];
 
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
-    polls, pollvotes, audit, gameresults, games: {}, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
+    polls, pollvotes, audit, gameresults, games: {}, bounties, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "nelson", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite" },
@@ -1144,8 +1210,9 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v18") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v18", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v19") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v19", JSON.stringify(db));
+db.bounties = db.bounties || {};
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {};
@@ -1260,8 +1327,9 @@ function alertPlayer(name, what, force, unit) {
     print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(pretty(name)) + "</span> of " + esc(BL.label(e)) + " " + esc(what) + ". Their guild is on the blacklist: " + esc(BL.describe(e)));
     raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(pretty(name)) + " " + esc(BL.label(e)) + " " + esc(what));
   } else {
-    print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(e.name) + "</span> " + esc(what) + ". " + esc(BL.describe(e)));
-    raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(e.name) + " " + esc(what));
+    const b = BT.forTarget(e.name);
+    print(TAG + SEV_ICON[e.severity] + '<span style="color:#fff">' + esc(e.name) + "</span> " + esc(what) + ". " + esc(BL.describe(e)) + (b ? ` Bounty: ${BT.rewardText(b)}.` : ""));
+    raidWarning(SEV_ICON[e.severity] + '<span class="c-tech">Blacklist:</span> ' + esc(e.name) + " " + esc(what) + (b ? ` (bounty: ${BT.rewardText(b)})` : ""));
   }
   beep();
 }
@@ -2012,6 +2080,8 @@ const AU_KINDS = {
   recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
   blacklist: ["blacklist entry", r => r.kind === "guild" ? `<${r.name}>` : r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
   attunements: ["attunement", r => r.name], bank: ["guild bank tab shown to members", r => r.name],
+  bounties: ["bounty", r => r.kind === "claim" ? `claim by ${r.hunter}${BT.get(r.bounty) ? " on " + BT.get(r.bounty).target : ""} (${r.status})`
+    : `${r.target}, ${BT.rewardText(r)}${r.status === "done" ? ", collected by " + r.hunter : ""}`],
 };
 const AU_ACTION = { added: "Added", changed: "Changed", removed: "Removed" };
 const AU = {
@@ -2043,7 +2113,7 @@ const TABS = [
   { key: "bank", label: "Guild bank" },
   { key: "recruitment", label: "Recruitment", visible: amOfficer, badge: () => RC.appliedCount() },
   { key: "log", label: "Officer log", visible: amOfficer },
-  { key: "blacklist", label: "Blacklist", badge: () => amOfficer() ? BL.counts()[1] : 0 },
+  { key: "blacklist", label: "Blacklist", badge: () => amOfficer() ? BL.counts()[1] + BT.waiting() : 0 },
   { key: "games", label: "Games", badge: () => GMS.badge(), bottom: 60 },
   { key: "settings", label: "Settings", bottom: 30 },
 ];
@@ -2116,7 +2186,9 @@ function showTab(k, view, arg) {
   if (k === "bank") { if (view === "search") { $("gbSearch").value = arg || ""; $("gbSearch").syncClear(); bankJump = true; } bankView(); }
   if (k === "roster") { if (view === "detail") rosterDetail(arg); else if (view === "gear") rosterGear(arg); else if (view === "attune" || tabState.views.roster === "attune" || tabState.views.roster === "attuneForm") attuneView();
     else rosterView(tabState.views.roster === "form" ? "main" : tabState.views.roster); }
-  if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "guildform") blForm(arg, "guild"); else if (view === "detail") blDetail(arg); else blView(tabState.views.blacklist === "form" ? "list" : tabState.views.blacklist); }
+  if (k === "blacklist") { if (view === "form") blForm(arg); else if (view === "guildform") blForm(arg, "guild"); else if (view === "detail") blDetail(arg);
+    else if (view === "bounties") btView(); else if (view === "bounty") btDetail(arg);
+    else { const v = tabState.views.blacklist; if (v === "bounties") btView(); else if (v === "bounty") btDetail(tabState.btCurrent); else blView(v === "form" || v === "bform" ? "list" : v); } }
   if (k === "settings") renderSettings();
   updateRail();
   tln.classList.add("open");
@@ -2152,6 +2224,8 @@ function refresh() {
   if (t === "roster" && v === "detail") rosterDetail(tabState.rCurrent);
   if (t === "blacklist" && v === "list") blView("list");
   if (t === "blacklist" && v === "detail") blDetail(tabState.blCurrent);
+  if (t === "blacklist" && v === "bounties") btView();
+  if (t === "blacklist" && v === "bounty") btDetail(tabState.btCurrent);
   updateRail(); fillSimPlayers();
 }
 function toggleWindow() { if (!inGuild()) { print(TAG + NOT_MEMBER); return; } if (tln.classList.contains("open")) tln.classList.remove("open"); else showTab(tabState.current); }
@@ -3612,7 +3686,7 @@ function blView(v) {
     .map(([k, e]) => ({ k, e }))
     .sort((a, b) => (STATUS_ORDER[a.e.status] - STATUS_ORDER[b.e.status]) || (SEV_RANK[b.e.severity] - SEV_RANK[a.e.severity]) || (a.k < b.k ? -1 : 1));
   blList.setItems(items, (c, { e }) => {
-    c[0].textContent = BL.label(e); c[1].textContent = BL.reasonsText(e.reasons); c[2].innerHTML = SEV_ICON[e.severity] + SEV_LABEL[e.severity];
+    c[0].innerHTML = esc(BL.label(e)) + (!BL.isGuild(e) && BT.forTarget(e.name) ? " " + COIN : ""); c[1].textContent = BL.reasonsText(e.reasons); c[2].innerHTML = SEV_ICON[e.severity] + SEV_LABEL[e.severity];
     c[3].textContent = STATUS_LABEL[e.status]; c[3].style.color = e.status === "review" ? "var(--tech)" : e.status === "cleared" ? "var(--muted)" : "#fff";
     c[4].textContent = e.reports.length;
   });
@@ -3633,7 +3707,11 @@ function blDetail(k) {
     $("dMeta").textContent = [e.class, e.guild ? `<${e.guild}>` + (listed ? ", also on the blacklist" : "") : "No guild recorded", first].filter(Boolean).join("  ·  ");
   }
   $("dOff").innerHTML = '<span class="tech">Offences:</span> ' + esc(BL.reasonsText(e.reasons));
-  $("dSev").innerHTML = '<span class="tech">Severity:</span> ' + SEV_ICON[e.severity] + SEV_LABEL[e.severity] + '&nbsp;&nbsp; <span class="tech">Last change:</span> ' + esc(e.updatedBy) + ", " + fmtDate(e.updated);
+  const bounty = !BL.isGuild(e) && BT.forTarget(e.name);
+  $("dSev").innerHTML = '<span class="tech">Severity:</span> ' + SEV_ICON[e.severity] + SEV_LABEL[e.severity] + '&nbsp;&nbsp; <span class="tech">Last change:</span> ' + esc(e.updatedBy) + ", " + fmtDate(e.updated)
+    + (bounty ? `&nbsp;&nbsp; <span class="tech">Bounty:</span> ${COIN} ${BT.rewardText(bounty)}` : "");
+  $("dBounty").textContent = bounty ? "See the bounty" : "Post a bounty";
+  $("dBounty").style.display = bounty || (amOfficer() && !BL.isGuild(e) && e.status === "active") ? "" : "none";
   $("dReports").innerHTML = [...e.reports].reverse().map(r => `<div style="margin-bottom:14px"><span class="tech">${fmtDate(r.at)}</span>  ·  ${esc(r.by)}  ·  ${esc(BL.reasonsText(BL.parse(r.r)))}<br>${esc(r.text)}</div>`).join("") || "No reports yet.";
   const officer = amOfficer();
   $("dOfficer").style.display = officer ? "" : "none"; $("dMemberNote").style.display = officer ? "none" : "";
@@ -3650,8 +3728,8 @@ $("dOfficer").onclick = ev => {
   if (!a || !e || !officerOnly()) return;
   if (a === "sev") { openDropdown(ev.target, SEVS, SEV_LABEL, e.severity, v => { e.severity = v; touch(e); }); return; }
   if (a === "confirm") { e.status = "active"; touch(e); }
-  if (a === "clear") { e.status = "cleared"; touch(e); }
-  if (a === "remove") confirmPopup(`Remove ${esc(BL.label(e))} from The Lord Nelson blacklist for everyone?`, () => { e.deleted = true; touch(e); print(TAG + esc(BL.label(e)) + " has been removed from the blacklist."); blView("list"); });
+  if (a === "clear") { e.status = "cleared"; touch(e); if (!BL.isGuild(e)) BT.cancelFor(e.name); }
+  if (a === "remove") confirmPopup(`Remove ${esc(BL.label(e))} from The Lord Nelson blacklist for everyone?`, () => { e.deleted = true; touch(e); if (!BL.isGuild(e)) BT.cancelFor(e.name); print(TAG + esc(BL.label(e)) + " has been removed from the blacklist."); blView("list"); });
 };
 const reasonToggles = {};
 OFFENCES.forEach(([k, label], i) => {
@@ -3713,6 +3791,222 @@ $("fSubmit").onclick = () => {
   print(TAG + "Report on " + esc(BL.label(e)) + " saved and shared with the guild.");
   blDetail(k);
 };
+
+// ============ Bounties (mirrors Modules/Bounties.lua and the bounty views in UI/Tabs/Blacklist.lua) ============
+const BT_POINTS = [1, 2, 3, 5, 10], BT_POINTS_LABEL = Object.fromEntries(BT_POINTS.map(p => [p, p === 1 ? "1 point" : p + " points"]));
+const BT_DEFAULT_POINTS = { watch: 1, avoid: 2, kos: 3 };
+const BT_DAYS = [1, 3, 7, 14, 30], BT_DAYS_LABEL = { 0: "Keep the end date", 1: "1 day", 3: "3 days", 7: "1 week", 14: "2 weeks", 30: "1 month" };
+const BT_MAX_GOLD = 100000, COIN = '<span class="coin"></span>';
+const btId = () => MEK.replace(/ /g, "_") + "-" + Date.now().toString(16) + "-" + Math.floor(Math.random() * 4096).toString(16);
+const btClean = t => String(t || "").replace(/\|/g, "").trim().slice(0, 150);
+const BT = {
+  goldText: g => (g = Math.floor(Number(g) || 0)) > 0 ? g.toLocaleString("en-GB") + "g" : "",
+  rewardText(b) { const g = BT.goldText(b.gold), p = BT_POINTS_LABEL[b.points] || b.points + " points"; return g ? `${g} and ${p}` : p; },
+  all: () => live(db.bounties).map(([, r]) => r),
+  get: id => { const r = db.bounties[id]; return r && !r.deleted && r.kind === "bounty" ? r : null; },
+  getClaim: id => { const r = db.bounties[id]; return r && !r.deleted && r.kind === "claim" ? r : null; },
+  isOpen: b => !!b && b.status === "open" && !b.deleted && b.ends > now(),
+  list: filter => BT.all().filter(r => r.kind === "bounty" && (!filter || r.status === filter)).sort((a, b) => (b.at - a.at) || (a.id < b.id ? -1 : 1)),
+  forTarget: name => BT.all().find(b => b.kind === "bounty" && BT.isOpen(b) && key(b.target) === key(name)) || null,
+  claims: id => BT.all().filter(c => c.kind === "claim" && c.bounty === id).sort((a, b) => (a.at - b.at) || (a.id < b.id ? -1 : 1)),
+  pendingCount: id => BT.claims(id).filter(c => c.status === "pending").length,
+  myClaim: id => BT.claims(id).find(c => c.status === "pending" && key(c.hunter) === MEK) || null,
+  waiting: () => BT.list("open").reduce((n, b) => n + BT.pendingCount(b.id), 0),
+  statusText(b) {
+    if (b.status === "done") return `Collected by ${b.hunter}` + (b.gold > 0 ? (b.paid ? ", paid" : ", not paid yet") : "");
+    const left = b.ends - now();
+    if (left <= 0) return "Ended";
+    if (left < 3600) return "Open, under an hour left";
+    if (left < DAY) { const h = Math.floor(left / 3600); return `Open, ${h} hour${h === 1 ? "" : "s"} left`; }
+    const d = Math.floor(left / DAY); return `Open, ${d} day${d === 1 ? "" : "s"} left`;
+  },
+  hunters() {
+    const rows = {};
+    BT.list("done").forEach(b => { const k = key(b.hunter), r = rows[k] = rows[k] || { key: k, name: b.hunter, bounties: 0, points: 0, gold: 0 };
+      r.bounties++; r.points += b.points || 0; r.gold += b.gold || 0; });
+    return Object.values(rows).sort((a, b) => (b.points - a.points) || (b.bounties - a.bounties) || (a.key < b.key ? -1 : 1));
+  },
+  parseGold(t) { t = String(t || "").replace(/[\s,]/g, "").replace(/[gG]$/, ""); if (!t) return 0; const n = Number(t); return Number.isInteger(n) && n >= 0 ? n : null; },
+  post(f) {
+    if (!amOfficer()) return [null, "Only officers can post bounties."];
+    const ex = f.id && BT.get(f.id);
+    if (f.id && !ex) return [null, "That bounty has gone."];
+    if (ex && ex.status !== "open") return [null, "That bounty has already been collected."];
+    const target = ex ? ex.target : pretty(f.target || ""), e = BL.find(target);
+    if (!ex) {
+      if (!e || BL.isGuild(e) || e.status !== "active") return [null, "Bounties are for players confirmed on the blacklist."];
+      if (BT.forTarget(target)) return [null, `There's already a bounty out on ${esc(target)}. Change that one instead.`];
+    }
+    const gold = BT.parseGold(f.gold);
+    if (gold === null) return [null, "Enter the gold as a whole number, or leave it empty."];
+    if (gold > BT_MAX_GOLD) return [null, `That's more gold than a bounty can be (${BT.goldText(BT_MAX_GOLD)}).`];
+    const t = now(), b = ex || { id: btId(), kind: "bounty", target: e.name, status: "open", at: t, createdBy: ME };
+    Object.assign(b, { gold, points: BT_POINTS_LABEL[f.points] ? Number(f.points) : 1, note: btClean(f.note) });
+    if (BT_DAYS.includes(Number(f.days))) b.ends = t + Number(f.days) * DAY; else if (!ex) b.ends = t + 7 * DAY;
+    db.bounties[b.id] = b; touch(b);
+    return [b];
+  },
+  cancel(id) { const b = BT.get(id); if (!b || !amOfficer()) return false; b.deleted = true; touch(b); return true; },
+  cancelFor(name) { if (amOfficer()) BT.list("open").filter(b => key(b.target) === key(name)).forEach(b => BT.cancel(b.id)); },
+  // by: the officer confirming it (the demo's simulated officer when you're a member).
+  confirm(cid, by = ME) {
+    const c = BT.getClaim(cid), b = c && BT.get(c.bounty);
+    if (!c || c.status !== "pending") return [null, "That claim has already been dealt with."];
+    if (!b || b.status !== "open") return [null, "That bounty has already been collected."];
+    Object.assign(b, { status: "done", hunter: c.hunter, doneAt: now(), confirmedBy: by }); delete b.paid;
+    const settled = BT.claims(b.id).filter(x => x.status === "pending");
+    settled.forEach(x => x.status = x.id === cid ? "confirmed" : "rejected");
+    if (by === ME) { touch(b); settled.forEach(touch); }
+    else { [b, ...settled].forEach(r => { r.updated = now(); r.updatedBy = by; }); save(); refresh(); }
+    return [b];
+  },
+  reject(cid) { const c = BT.getClaim(cid); if (!c || c.status !== "pending" || !amOfficer()) return false; c.status = "rejected"; touch(c); return true; },
+  markPaid(id) { const b = BT.get(id); if (!b || !amOfficer() || b.status !== "done" || !(b.gold > 0) || b.paid) return false; b.paid = true; touch(b); return true; },
+  claim(id, note) {
+    const b = BT.get(id);
+    if (!b) return [null, "That bounty has gone."];
+    if (b.status === "done") return [null, "That bounty has already been collected."];
+    if (!BT.isOpen(b)) return [null, "That bounty has ended."];
+    if (key(b.target) === MEK) return [null, "You can't claim a bounty on yourself."];
+    if (BT.myClaim(id)) return [null, "You've already claimed it. An officer will check it soon."];
+    note = btClean(note);
+    if (!note) return [null, "Say where and when you got them, so an officer can check."];
+    const c = { id: btId(), kind: "claim", bounty: id, hunter: ME, note, at: now(), status: "pending", createdBy: ME };
+    db.bounties[c.id] = c; touch(c);
+    return [c];
+  },
+  withdraw(cid) { const c = BT.getClaim(cid); if (!c || c.status !== "pending" || key(c.hunter) !== MEK) return false; c.deleted = true; touch(c); return true; },
+};
+// (Demo) As a member, an officer confirms your claim a few seconds later.
+function btSimConfirm(cid) {
+  if (amOfficer()) return;
+  setTimeout(() => {
+    const c = BT.getClaim(cid), b = c && BT.get(c.bounty);
+    if (!c || c.status !== "pending" || !b || amOfficer()) return;
+    BT.confirm(cid, "Hardyy Blackmoor");
+    const g = BT.goldText(b.gold);
+    print(TAG + `Your bounty on ${esc(b.target)} is confirmed: ${BT_POINTS_LABEL[b.points]}${g ? `, and ${g} to come from Hardyy Blackmoor` : ""}.`);
+    beep("reminder");
+  }, 4000);
+}
+
+const BT_FILTER_LABEL = { open: "To collect", done: "Collected", all: "All bounties" };
+let btFilter = "open";
+const btList = pagedList($("btList"), { rows: 6, columns: [["Wanted", 8, 150], ["Reward", 166, 150], ["Where it's got to", 324, 230], ["Claims", 562, 88, true]],
+  onClick: b => btDetail(b.id), onScroll: () => btView() });
+const btHunters = pagedList($("btHunters"), { rows: 5, columns: [["", 8, 24, true], ["Name", 36, 240], ["Points", 290, 90], ["Bounties", 390, 90], ["Gold", 490, 160]],
+  onClick: () => {}, onScroll: () => btView() });
+function btView() {
+  setView("blacklist", "bounties");
+  $("btFilter").textContent = BT_FILTER_LABEL[btFilter];
+  const filter = btFilter === "all" ? null : btFilter, officer = amOfficer();
+  btList.setItems(BT.list(filter), (c, b) => {
+    c[0].textContent = b.target; c[1].textContent = BT.rewardText(b); c[2].textContent = BT.statusText(b);
+    const w = b.status === "open" ? BT.pendingCount(b.id) : 0;
+    c[3].innerHTML = w ? `<span class="${officer ? "tech" : ""}">${w} waiting</span>` : "";
+  });
+  btList.empty.textContent = filter === "open" ? "No bounties to collect. Officers post them from a blacklisted player's page." : "No bounties yet.";
+  const w = officer ? BT.waiting() : 0;
+  btList.footer.textContent = (w ? `${w} claim(s) waiting for an officer` : "") + btList.pageText();
+  const rows = BT.hunters();
+  btHunters.setItems(rows, (c, r) => {
+    c[0].textContent = rows.indexOf(r) + 1;
+    c[1].innerHTML = r.key === MEK ? `<span class="tech">${esc(r.name)} (you)</span>` : esc(r.name);
+    c[2].textContent = r.points; c[3].textContent = r.bounties; c[4].textContent = r.gold ? BT.goldText(r.gold) : "";
+  });
+  btHunters.empty.textContent = "Nobody's collected a bounty yet.";
+  btHunters.footer.textContent = "Bounties collected in the last year" + btHunters.pageText();
+}
+const CLAIM_LABEL = { pending: "Waiting", confirmed: "Confirmed", rejected: "Not accepted" };
+const bdClaims = pagedList($("bdClaims"), { rows: 5,
+  columns: [["Hunter", 8, 150], ["When", 166, 110, true], ["Where and when they got them", 284, 270], ["", 562, 88]],
+  onClick: c => { if (!amOfficer() || c.status !== "pending") return; tabState.btClaim = c.id; btDetail(tabState.btCurrent); },
+  onScroll: () => btDetail(tabState.btCurrent) });
+function btDetail(id) {
+  const b = BT.get(id);
+  if (!b) { btView(); return; }
+  if (tabState.btCurrent !== id) { tabState.btClaim = null; $("bdError").textContent = ""; }
+  tabState.btCurrent = id;
+  $("bdName").textContent = b.target; $("bdStatus").textContent = BT.statusText(b);
+  const e = BL.find(b.target);
+  $("bdMeta").textContent = `Posted by ${b.createdBy} on ${fmtDate(b.at)}` + (b.status === "open" ? `  ·  ends ${fmtDate(b.ends)}` : "")
+    + (b.status === "done" ? `  ·  confirmed by ${b.confirmedBy} on ${fmtDate(b.doneAt)}` : "") + (e ? "  ·  " + SEV_LABEL[e.severity] : "");
+  $("bdReward").innerHTML = `<span class="tech">Reward:</span> ${COIN} ${BT.rewardText(b)}`;
+  $("bdNote").innerHTML = b.note ? `<span class="tech">Note:</span> ${esc(b.note)}` : "";
+  const officer = amOfficer();
+  if (tabState.btClaim && !BT.getClaim(tabState.btClaim)) tabState.btClaim = null;
+  bdClaims.setItems(BT.claims(id), (c, cl) => {
+    c[0].innerHTML = cl.id === tabState.btClaim ? `<span class="tech">&gt; ${esc(cl.hunter)}</span>` : esc(cl.hunter);
+    c[1].textContent = fmtDate(cl.at); c[2].textContent = cl.note;
+    c[3].textContent = CLAIM_LABEL[cl.status]; c[3].style.color = cl.status === "pending" ? "var(--tech)" : cl.status === "confirmed" ? "#fff" : "var(--muted)";
+  });
+  bdClaims.empty.textContent = b.status === "open" ? "No claims yet." : "Nobody claimed it.";
+  bdClaims.footer.textContent = (officer && b.status === "open" && BT.pendingCount(id) ? "Click a waiting claim to settle it" : "") + bdClaims.pageText();
+  const mine = BT.myClaim(id), show = (el, on) => $(el).style.display = on ? "" : "none";
+  show("bdClaimBox", BT.isOpen(b) && !mine); show("bdWithdraw", !!mine); show("bdEntry", !!e);
+  show("bdOfficer", officer); show("bdHint", !officer);
+  $("bdHint").textContent = mine ? "Your claim is waiting for an officer." : "Officers confirm claims and pay any gold.";
+  const picked = tabState.btClaim && b.status === "open";
+  const btns = [`<button class="btn primary" data-a="confirm" style="width:120px"${picked ? "" : " disabled"}>Confirm claim</button>`,
+    `<button class="btn" data-a="reject" style="width:90px"${picked ? "" : " disabled"}>Turn down</button>`];
+  if (b.status === "open") btns.push('<button class="btn" data-a="edit" style="width:90px">Change it</button>');
+  if (b.status === "done" && b.gold > 0 && !b.paid) btns.push('<button class="btn" data-a="paid" style="width:140px">Mark the gold paid</button>');
+  if (b.status === "open") btns.push('<button class="btn" data-a="cancel" style="width:90px">Call it off</button>');
+  $("bdOfficer").innerHTML = btns.join("");
+  let x = 0; [...$("bdOfficer").children].forEach(el => { el.style.left = x + "px"; el.style.bottom = "0"; x += parseInt(el.style.width) + 8; });
+  setView("blacklist", "bounty");
+}
+$("bdOfficer").onclick = ev => {
+  const a = ev.target.dataset.a, b = BT.get(tabState.btCurrent);
+  if (!a || !b || ev.target.disabled || !officerOnly()) return;
+  if (a === "confirm") {
+    const c = BT.getClaim(tabState.btClaim);
+    if (c) confirmPopup(`Confirm ${esc(c.hunter)}'s claim? They collect the bounty, and any other claims are turned down.`, () => {
+      const [ok, err] = BT.confirm(c.id);
+      $("bdError").textContent = ok ? "" : err;
+      if (ok) { const g = BT.goldText(ok.gold); print(TAG + `Confirmed: ${esc(c.hunter)} collects the bounty on ${esc(ok.target)} (${BT.rewardText(ok)}).` + (g ? ` Send them ${g}, then mark it paid.` : "")); }
+      tabState.btClaim = null; btDetail(b.id);
+    });
+  }
+  if (a === "reject") { BT.reject(tabState.btClaim); tabState.btClaim = null; btDetail(b.id); }
+  if (a === "edit") btForm(b.id);
+  if (a === "paid") { BT.markPaid(b.id); btDetail(b.id); }
+  if (a === "cancel") confirmPopup(`Call off the bounty on ${esc(b.target)} for everyone?`, () => { BT.cancel(b.id); btView(); });
+};
+let bfState = { id: null, target: null, points: 1, days: 7 };
+function btForm(id, target) {
+  const b = id && BT.get(id), e = BL.find(b ? b.target : target);
+  bfState = { id: b ? b.id : null, target: b ? b.target : target, points: b ? b.points : (e && BT_DEFAULT_POINTS[e.severity]) || 1, days: b ? 0 : 7 };
+  $("bfTitle").textContent = b ? "Change the bounty on " + b.target : "Post a bounty on " + (e ? e.name : target);
+  $("bfGold").value = b && b.gold > 0 ? b.gold : ""; $("bfNote").value = b ? b.note : "";
+  $("bfPoints").textContent = BT_POINTS_LABEL[bfState.points]; $("bfDays").textContent = BT_DAYS_LABEL[bfState.days];
+  $("bfSave").textContent = b ? "Save" : "Post the bounty"; $("bfError").textContent = "";
+  setView("blacklist", "bform");
+}
+$("bfPoints").onclick = () => openDropdown($("bfPoints"), BT_POINTS, BT_POINTS_LABEL, bfState.points, v => { bfState.points = Number(v); $("bfPoints").textContent = BT_POINTS_LABEL[v]; });
+$("bfDays").onclick = () => openDropdown($("bfDays"), bfState.id ? [0, ...BT_DAYS] : BT_DAYS, BT_DAYS_LABEL, bfState.days, v => { bfState.days = Number(v); $("bfDays").textContent = BT_DAYS_LABEL[v]; });
+$("bfSave").onclick = () => {
+  const [b, err] = BT.post({ id: bfState.id, target: bfState.target, gold: $("bfGold").value, points: bfState.points, days: bfState.days || null, note: $("bfNote").value });
+  if (!b) { $("bfError").innerHTML = err; return; }
+  btDetail(b.id);
+};
+$("bfCancel").onclick = () => bfState.id ? btDetail(bfState.id) : tabState.blCurrent ? blDetail(tabState.blCurrent) : btView();
+$("bBounties").onclick = () => btView();
+$("btBack").onclick = () => blView("list");
+$("btFilter").onclick = () => openDropdown($("btFilter"), ["open", "done", "all"], BT_FILTER_LABEL, btFilter, v => { btFilter = v; btList.offset = 0; btView(); });
+$("bdBack").onclick = () => btView();
+$("bdEntry").onclick = () => { const b = BT.get(tabState.btCurrent), e = b && BL.find(b.target); if (e) blDetail(key(e.name)); };
+$("bdWithdraw").onclick = () => { const c = BT.myClaim(tabState.btCurrent); if (c) BT.withdraw(c.id); btDetail(tabState.btCurrent); };
+$("bdClaim").onclick = () => {
+  const [c, err] = BT.claim(tabState.btCurrent, $("bdClaimNote").value);
+  $("bdError").textContent = c ? "" : err;
+  if (!c) return;
+  $("bdClaimNote").value = "";
+  print(TAG + "Claim sent. An officer will check it and confirm it.");
+  btSimConfirm(c.id);
+  btDetail(tabState.btCurrent);
+};
+$("dBounty").onclick = () => { const e = db.blacklist[tabState.blCurrent]; if (!e) return; const b = BT.forTarget(e.name); if (b) btDetail(b.id); else btForm(null, e.name); };
 
 // ============ Export (mirrors Modules/Export.lua and W.CopyBox) ============
 const EX_FORMAT_LABEL = { sheet: "For a spreadsheet", chat: "For Discord" };
@@ -3976,7 +4270,11 @@ function showTooltip(u) {
     head = e && e.status === "review" ? "Their guild was reported to The Lord Nelson" : "Their guild is on The Lord Nelson blacklist";
   }
   if (db.settings.tooltip && inGuild() && e && e.status !== "cleared")
+  {
     html += `<div class="gap"></div><div class="c-tech">${SEV_ICON[e.severity]}${head}: ${SEV_LABEL[e.severity]}</div><div>${esc(BL.reasonsText(e.reasons))}</div>`;
+    const b = !BL.isGuild(e) && BT.forTarget(e.name);
+    if (b) html += `<div style="color:#ffd100">Bounty: ${BT.rewardText(b)}</div>`;
+  }
   $("tooltip").innerHTML = html; $("tooltip").style.display = "block";
 }
 let spawned = false, inGroup = false;
@@ -4045,6 +4343,19 @@ $("simJoin").onclick = () => {
     chat(`You have invited ${esc(m.name)} to join your group.`, "c-system");
     setTimeout(() => { group.push(m.name); inGroup = true; chat(`${esc(m.name)} joins the party.`, "c-system"); }, 1500);
   });
+};
+$("simBounty").onclick = () => {
+  if (!inGuild()) return;
+  const open = BT.list("open").filter(BT.isOpen);
+  if (!open.length) { print(TAG + "(Demo) There's no bounty out to claim. As an officer, post one from a blacklisted player's page."); return; }
+  const b = pick(open), who = pick(db.roster.filter(m => m.key !== MEK && !BT.claims(b.id).some(c => c.status === "pending" && key(c.hunter) === m.key)));
+  if (!who) return;
+  const t = now(), c = { id: "sim-" + Date.now().toString(16), kind: "claim", bounty: b.id, hunter: who.name, at: t, status: "pending",
+    note: pick(["Southshore graveyard, just now", "Stranglethorn, by the Grom'gol zeppelin, about 9pm", "Tarren Mill, an hour ago"]),
+    createdBy: who.name, updated: t, updatedBy: who.name };
+  db.bounties[c.id] = c; save(); refresh();
+  print(TAG + (amOfficer() ? `${esc(who.name)} claims the bounty on ${esc(b.target)}. Type <span class="c-tech">/tln bounties</span> to check it.`
+    : `(Demo) ${esc(who.name)} claimed the bounty on ${esc(b.target)}. Officers are told.`));
 };
 $("simChallenge").onclick = () => {
   const m = pick(GMS.candidates()), game = pick(GM_GAMES), id = Date.now().toString(16);
@@ -4237,7 +4548,8 @@ $("chatInput").addEventListener("keydown", ev => {
     const n = arg || tabState.target;
     if (!n) return print(TAG + "Usage: /tln check &lt;name&gt;");
     const e = BL.find(n) || BL.findGuild(n); e ? printEntry(e) : print(TAG + esc(pretty(n)) + " isn't on the blacklist.");
-  } else if (cmd === "list") {
+  } else if (cmd === "bounties" || cmd === "bounty") showTab("blacklist", "bounties");
+  else if (cmd === "list") {
     const l = live(db.blacklist).map(([, e]) => e).filter(e => e.status !== "cleared"); l.forEach(printEntry);
     if (!l.length) print(TAG + "Nobody is on the blacklist.");
   } else if (cmd === "groups") {
@@ -4322,7 +4634,7 @@ $("chatInput").addEventListener("keydown", ev => {
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
      ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|blizzard|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
      ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look a player or guild up on the blacklist"],
-     ["/tln list", "list every player and guild currently on the blacklist"], ["/tln events", "list upcoming events and your replies"],
+     ["/tln list", "list every player and guild currently on the blacklist"], ["/tln bounties", "see the bounties on blacklisted players"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
      ["/tln games", "play noughts and crosses, Connect four or Battleships with a guildie"], ["/tln challenge &lt;name&gt; &lt;ttt|c4|bs&gt;", "challenge a guildie to a game"],
      ["/tln loot [name]", "open the loot history, or list what someone has had recently"],
