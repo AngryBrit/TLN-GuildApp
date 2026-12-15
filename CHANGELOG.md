@@ -29,6 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.17.0] - 2026-12-15
 ### Added
 
 - The roster's attunement filter can show who's attuned to a raid ("Attuned: Ony"), as well as who isn't.
@@ -345,7 +348,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.16.1...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.17.0...HEAD
+[2.17.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.16.1...v2.17.0
 [2.16.1]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.16.0...v2.16.1
 [2.16.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.14.0...v2.15.0
