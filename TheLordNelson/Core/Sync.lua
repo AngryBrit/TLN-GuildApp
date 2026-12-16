@@ -246,6 +246,9 @@ function Sync.Handle(kind, fn)
 end
 
 local awaiting = {}
+local reportUntil = 0 -- after a sync someone asked for, say how many updates came in until then
+local REPORT_WINDOW = 120
+
 function Sync.Request(manual)
   if not TLN.Active() then
     if manual then TLN.Print(TLN.InactiveMessage()) end
@@ -257,7 +260,10 @@ function Sync.Request(manual)
     awaiting.R = true
     Enqueue("R" .. Marks(true), "OFFICER")
   end
-  if manual then TLN.Print("Asking online guild members for the latest updates...") end
+  if manual then
+    reportUntil = GetTime() + REPORT_WINDOW
+    TLN.Print("Asking online guild members for the latest updates...")
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -275,7 +281,10 @@ local function NoteReceived()
   received = received + 1
   if reportTimer then reportTimer:Cancel() end
   reportTimer = C_Timer.NewTimer(5, function()
-    TLN.Print("Synced " .. received .. " update(s) from the guild.")
+    -- Quiet unless asked: login catch-up and live changes would otherwise fill the chat.
+    if GetTime() < reportUntil then
+      TLN.Print("Synced " .. received .. " update(s) from the guild.")
+    end
     received, reportTimer = 0, nil
   end)
 end

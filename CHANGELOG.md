@@ -28,8 +28,10 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Changed
 
-Nothing yet.
+- No more "Synced N update(s) from the guild" lines filling the chat at login. Updates are still
+  applied as they arrive, quietly; the count only shows after you press **Sync now** or type `/tln sync`.
 
 ## [2.18.0] - 2026-12-15
 ### Added

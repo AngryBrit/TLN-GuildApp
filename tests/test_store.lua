@@ -229,3 +229,23 @@ SECRETS["secret line"] = true
 check(Sync.OnNotFound("secret line") == false and Sync.OnNotFound("Someone has gone offline.") == false,
   "secret and other system lines are left alone")
 SECRETS["secret line"] = nil
+
+-- "Synced N update(s)" only after a sync someone asked for
+local function Relay(id)
+  Receive(ns, "announcements", id, { title = "Relayed " .. id, posted = NOW, updated = NOW, updatedBy = "Otherofficer Quayle" },
+    "WHISPER", "Otherofficer Quayle-")
+end
+RunTimers()
+ClearPrints()
+Relay("sync1")
+RunTimers()
+check(AN.Get("sync1") and not Printed("Synced"), "catch-up at login is applied quietly")
+ns.Sync.Request(true)
+Relay("sync2")
+RunTimers()
+check(Printed("Synced 1 update%(s%) from the guild"), "after Sync now, it says how many arrived")
+SetNow(NOW + 600)
+ClearPrints()
+Relay("sync3")
+RunTimers()
+check(AN.Get("sync3") and not Printed("Synced"), "and goes quiet again a while later")

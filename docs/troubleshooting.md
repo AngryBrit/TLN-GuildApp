@@ -52,9 +52,11 @@ Note the file and line in the error, and the version from **Settings**. Then:
   your addon refuses changes from people it doesn't think are officers. Everyone should use the same
   value. Check yours with `/tln officerrank`.
 
-### "Synced 0 update(s)" after `/tln sync`
+### No "Synced" line after `/tln sync`
 
-That's fine if you were already up to date. If you know you're missing something, check that someone
+The addon only says how many updates arrived after you press **Sync now** or type `/tln sync`, and
+says nothing if none did. That's fine if you were already up to date. Updates that arrive at login or
+while you play are applied quietly. If you know you're missing something, check that someone
 who has it is online and on the same version, then try again in a minute. If the first person to
 answer had nothing newer either, so do you.
 
