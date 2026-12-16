@@ -28,6 +28,10 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+
+Nothing yet.
+
+## [2.18.1] - 2026-12-16
 ### Changed
 
 - No more "Synced N update(s) from the guild" lines filling the chat at login. Updates are still
@@ -359,7 +363,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.18.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.18.1...HEAD
+[2.18.1]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.18.0...v2.18.1
 [2.18.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.17.0...v2.18.0
 [2.17.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.16.1...v2.17.0
 [2.16.1]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.16.0...v2.16.1
