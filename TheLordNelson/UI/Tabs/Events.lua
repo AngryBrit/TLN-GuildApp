@@ -111,7 +111,14 @@ local function BuildDetail(v)
   d.desc:SetWidth(650)
   if d.desc.SetMaxLines then d.desc:SetMaxLines(3) end
   W.Line(v, -104)
-  d.lineup = W.ScrollText(v, 650)
+  d.lineup = W.ScrollArea(v, 650)
+  d.counts = W.Label(d.lineup.child, 12)
+  d.counts:SetPoint("TOPLEFT", 0, 0)
+  d.rows = {} -- the line-up's headings and people, made as they're needed (see LineUpRow)
+  d.rest = W.Label(d.lineup.child, 12)
+  d.rest:SetWidth(650)
+  d.rest:SetJustifyV("TOP")
+  d.rest:SetSpacing(5)
   d.lineup:SetPoint("TOPLEFT", 0, -114)
   d.lineup:SetPoint("BOTTOMRIGHT", 0, 72)
 
@@ -172,19 +179,142 @@ local function BuildDetail(v)
   remove:SetPoint("LEFT", d.cancel, "RIGHT", 8, 0)
 end
 
-local function Names(list, e)
+---------------------------------------------------------------------------
+-- The line-up: blocks in three columns (tanks, healers, then the DPS by class), each with a heading
+-- and a row per person: their spec's icon, the order they first replied in and their name.
+---------------------------------------------------------------------------
+
+local GREY = "|cffb8c4ce"
+local COLUMNS, COLUMN_WIDTH, ROW_HEIGHT, ICON = 3, 216, 19, 16
+
+local function Icon(path) return "|T" .. path .. ":14:14:0:0:64:64:5:59:5:59|t" end
+
+-- What an officer should know about a reply: late, not attuned, and their note.
+local function Remarks(e, su)
+  local t = {}
+  if EV.IsLate(e, su) then t[#t + 1] = "late" end
+  if su.status ~= "decline" and EV.NotAttuned(e, su.name) then t[#t + 1] = "not attuned" end
+  if su.note ~= "" then t[#t + 1] = su.note end
+  return table.concat(t, ", ")
+end
+
+local function Coloured(su)
+  local _, file = TLN.Specs.Class(su.name)
+  return TLN.Specs.Colour(file, su.name)
+end
+
+local function PersonTooltip(row)
+  local su, e = row.su, EV.Get(Tab.current)
+  if not (su and e) then return end
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(su.name, 1, 1, 1)
+  local about = TLN.Specs.Text(su.name)
+  if about ~= "" then GameTooltip:AddLine(about, 1, 1, 1) end
+  GameTooltip:AddLine("Replied as " .. TLN.Profiles.ROLE_LABEL[su.role] .. ", " .. TLN.FormatDateTime(EV.FirstReply(su)), 0.72, 0.77, 0.81)
+  if su.updated > EV.FirstReply(su) then
+    GameTooltip:AddLine("Last changed " .. TLN.FormatDateTime(su.updated), 0.72, 0.77, 0.81)
+  end
+  local remarks = Remarks(e, su)
+  if remarks ~= "" then GameTooltip:AddLine(remarks, 0.72, 0.77, 0.81, true) end
+  GameTooltip:Show()
+end
+
+-- The nth row of the line-up, made the first time it's needed.
+local function LineUpRow(n)
+  local d = Tab.d
+  local row = d.rows[n]
+  if row then return row end
+  row = CreateFrame("Frame", nil, d.lineup.child)
+  row:SetSize(COLUMN_WIDTH - 8, ROW_HEIGHT)
+  row.icon = row:CreateTexture(nil, "ARTWORK")
+  row.icon:SetSize(ICON, ICON)
+  row.icon:SetPoint("LEFT", 0, 0)
+  row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- trims the icon's own border
+  row.text = W.Cell(row, 12, nil, COLUMN_WIDTH - 8 - ICON - 6)
+  row.text:SetPoint("LEFT", ICON + 6, 0)
+  row:EnableMouse(true)
+  row:SetScript("OnEnter", PersonTooltip)
+  row:SetScript("OnLeave", W.HideTooltip)
+  d.rows[n] = row
+  return row
+end
+
+-- A group on one wrapped line: "Maybe (2)  [icon] 4 Name (DPS), ...". withRole adds each one's role.
+local function Group(label, list, number, withRole)
   local t = {}
   for _, su in ipairs(list) do
-    local late = e and EV.IsLate(e, su) and " |cffb8c4ce(late)|r" or ""
-    local att = e and su.status ~= "decline" and EV.NotAttuned(e, su.name) and " |cffb8c4ce(not attuned)|r" or ""
-    t[#t + 1] = su.name .. (su.note ~= "" and (" |cffb8c4ce(" .. su.note .. ")|r") or "") .. late .. att
+    t[#t + 1] = Icon(TLN.Specs.Icon(su.name, su.role)) .. " " .. GREY .. number[su.owner] .. "|r " .. Coloured(su)
+      .. (withRole and (" " .. GREY .. "(" .. TLN.Profiles.ROLE_LABEL[su.role] .. ")|r") or "")
   end
-  return #t > 0 and table.concat(t, ", ") or "|cffb8c4ceNobody yet|r"
+  return TLN.TECH .. label .. " (" .. #list .. ")|r   " .. (#t > 0 and table.concat(t, ",  ") or (GREY .. "Nobody|r"))
+end
+
+-- Draws an event's line-up. updating: the same event again, so don't scroll back to the top.
+local function ShowLineUp(e, updating)
+  local d = Tab.d
+  local s = EV.Summary(e.id)
+  local lineup = EV.LineUp(e.id, s)
+
+  local raid = EV.RaidOf(e)
+  local counts = { TLN.TECH .. s.accept .. (raid and (" of " .. raid.size) or "") .. " coming|r" }
+  for _, role in ipairs(EV.ROLES) do
+    local need = e.need[role] or 0
+    counts[#counts + 1] = EV.ROLE_PLURAL[role] .. " " .. s.roles[role] .. (need > 0 and (" of " .. need) or "")
+  end
+  d.counts:SetText(table.concat(counts, "  ·  "))
+
+  local used = 0
+  local function Place(x, y, icon, text, su)
+    used = used + 1
+    local row = LineUpRow(used)
+    row:SetPoint("TOPLEFT", x, y)
+    row.icon:SetTexture(icon)
+    row.icon:SetShown(icon ~= nil)
+    row.text:SetText(text)
+    row.su = su
+    row:Show()
+  end
+  local y, tallest = -24, 0
+  for i, b in ipairs(lineup.blocks) do
+    local column = (i - 1) % COLUMNS
+    if column == 0 and i > 1 then y, tallest = y - tallest * ROW_HEIGHT - 10, 0 end
+    local x = column * COLUMN_WIDTH
+    Place(x, y, b.icon, TLN.TECH .. b.title .. " (" .. b.count .. ")|r")
+    for n, su in ipairs(b.people) do
+      Place(x, y - n * ROW_HEIGHT, TLN.Specs.Icon(su.name, su.role), GREY .. lineup.number[su.owner] .. "|r  " .. Coloured(su), su)
+    end
+    if #b.people == 0 then Place(x, y - ROW_HEIGHT, nil, GREY .. "Nobody yet|r") end
+    tallest = math.max(tallest, 1 + math.max(1, #b.people))
+  end
+  for i = used + 1, #d.rows do d.rows[i]:Hide() end
+  y = y - tallest * ROW_HEIGHT - 12
+
+  local lines = {}
+  if #s.standby > 0 then lines[#lines + 1] = Group("Standby", s.standby, lineup.number, true) end
+  lines[#lines + 1] = Group("Maybe", s.byStatus.tentative, lineup.number, true)
+  lines[#lines + 1] = Group("Can't come", s.byStatus.decline, lineup.number)
+  local notes = {}
+  for _, su in ipairs(EV.SignUps(e.id)) do
+    local remarks = Remarks(e, su)
+    if remarks ~= "" then notes[#notes + 1] = su.name .. " " .. GREY .. "(" .. remarks .. ")|r" end
+  end
+  if #notes > 0 then
+    table.sort(notes)
+    lines[#lines + 1] = TLN.TECH .. "Notes|r   " .. table.concat(notes, ", ")
+  end
+  if e.attendanceAt then
+    lines[#lines + 1] = TLN.TECH .. "Attended (" .. #e.attended .. ")|r  " .. GREY .. "taken by " .. (e.attendanceBy or "?")
+      .. " at " .. date("%H:%M", e.attendanceAt) .. "|r\n" .. table.concat(e.attended, ", ")
+  end
+  d.rest:SetPoint("TOPLEFT", 0, y)
+  d.rest:SetText(table.concat(lines, "\n"))
+  d.lineup:SetContentHeight(-y + d.rest:GetStringHeight() + 8, updating)
 end
 
 function Tab:ShowDetail(id)
   local e = id and EV.Get(id)
   if not e then self:Show("list") return end
+  local updating = self.view == "detail" and self.current == id
   self.current = id
   local d = self.d
   -- A raid's picture pushes the title, details and description to the right of it.
@@ -212,27 +342,7 @@ function Tab:ShowDetail(id)
     .. "  ·  Posted by " .. (e.author or "?"))
   d.desc:SetText(e.desc ~= "" and e.desc or "|cffb8c4ceNo description.|r")
 
-  local s = EV.Summary(id)
-  local lines = {}
-  for _, role in ipairs(EV.ROLES) do
-    local list = {}
-    for _, su in ipairs(s.byStatus.accept) do if su.role == role then list[#list + 1] = su end end
-    local need = e.need[role] or 0
-    local count = need > 0 and (#list .. " of " .. need) or tostring(#list)
-    lines[#lines + 1] = TLN.TECH .. EV.ROLE_PLURAL[role] .. "  " .. count .. "|r   " .. Names(list, e)
-  end
-  if #s.standby > 0 then
-    lines[#lines + 1] = TLN.TECH .. "Standby (" .. #s.standby .. ")|r   " .. Names(s.standby, e)
-  end
-  lines[#lines + 1] = ""
-  lines[#lines + 1] = TLN.TECH .. "Maybe (" .. s.tentative .. ")|r   " .. Names(s.byStatus.tentative, e)
-  lines[#lines + 1] = TLN.TECH .. "Can't come (" .. s.decline .. ")|r   " .. Names(s.byStatus.decline, e)
-  if e.attendanceAt then
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = TLN.TECH .. "Attended (" .. #e.attended .. ")|r  |cffb8c4cetaken by " .. (e.attendanceBy or "?")
-      .. " at " .. date("%H:%M", e.attendanceAt) .. "|r\n" .. table.concat(e.attended, ", ")
-  end
-  d.lineup:SetText(table.concat(lines, "\n"))
+  ShowLineUp(e, updating)
 
   local mine = EV.MySignUp(id)
   local p = TLN.Profiles.Mine()
@@ -325,7 +435,7 @@ local function BuildForm(v)
   f.heading:SetPoint("TOPLEFT", 0, -2)
 
   -- Type, then (for a raid or a dungeon) which one, then the title: picking one fills in the title,
-  -- and a raid's attunement if it has one. Typing a title the picker knows moves the picker to match.
+  -- and a raid's attunement and numbers. Typing a title the picker knows moves the picker to match.
   W.FieldLabel(v, "Type", 0, -34)
   f.kind = W.Dropdown(v, EV.KINDS, EV.KIND_LABEL, 120, nil, function() Tab:ShowPicker() end)
   f.kind:SetPoint("TOPLEFT", 0, -50)
@@ -456,7 +566,7 @@ function Tab:ShowPicker()
   f.title:SetWidth(658 - x)
 end
 
--- Picking one fills in its name as the title, and a raid's attunement (or clears another raid's).
+-- Picking one fills in its name as the title, and a raid's attunement and numbers (or clears another raid's).
 -- "Something else" clears a title that was just a raid's or dungeon's name, ready for a new one.
 function Tab:Pick(id)
   local f = self.f
@@ -481,6 +591,9 @@ function Tab:Pick(id)
     if attuneOfARaid then f.attune:SetValue("") end
     f.title:SetFocus()
   end
+  local need = EV.NeedFor(picked, { tank = tonumber(f.tank:GetText()) or 0, healer = tonumber(f.healer:GetText()) or 0,
+    dps = tonumber(f.dps:GetText()) or 0 })
+  for _, role in ipairs(need and EV.ROLES or {}) do f[role]:SetText(need[role] > 0 and need[role] or "") end
 end
 
 -- Keeps the picker on the raid or dungeon the title names (for a raid, the picture it'll get).

@@ -28,8 +28,20 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Changed
 
-Nothing yet.
+- An event's line-up is laid out in blocks with the game's own icons: tanks, healers, then the DPS by
+  class. Everyone has their spec's icon and their name in their class's colour, numbered in the order they
+  first replied; changing your reply or role keeps your number, but if you say you can't come and
+  then sign up again, you go to the end. Hover over someone for their class, spec, role and note. Notes, late replies and
+  missing attunements are listed underneath.
+- A raid's line-up says how many it takes: "19 of 20 coming". Onyxia's Lair is 40, Hyjal Summit 20 and
+  the Barrow Deeps 10. Picking one of them when creating an event also fills in how many tanks, healers
+  and DPS it needs. Change them if you like: numbers you've typed yourself aren't replaced.
+- The spec comes from your profile (**Edit my profile** on the Roster tab). Write it how you like: "Holy", "resto" and
+  "prot" all work. Without one, your class's icon shows instead.
+- The line-up stays where you'd scrolled to when someone's reply comes in.
+- Long pages, such as a full line-up or someone's loot history, show a scroll bar you can drag.
 
 ## [2.18.1] - 2026-12-16
 ### Changed

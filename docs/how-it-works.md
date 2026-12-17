@@ -294,6 +294,13 @@ capture might not fire in combat, but nothing errors.
   first date's day and hour, so a 20:00 raid stays at 20:00 across clock changes.
 - **Late sign-ups and standby** need no extra sign-up fields. A reply is late if its `updated` is
   after the event's cut-off (`closes` minutes before the start). Standby is the event's `bench` list.
+- **Spec icons** in the line-up need nothing new in the sync. Profiles hold the spec as people typed it,
+  and [Specs.lua](../TheLordNelson/Modules/Specs.lua) matches it to one of the class's three talent
+  trees by how its words start. `EV.LineUp` groups and numbers the replies.
+- **Sign-up order** is a sign-up's optional `first`: the time of the first reply, or of coming back after
+  "Can't come" (`updated` if it's missing). Versions up to 2.18.1 drop it, so when a changed sign-up
+  arrives without one, each addon takes it from the copy it had, unless the person is coming back.
+  Lateness still goes by `updated`.
 - **Attunements** can only be checked for the player's own character, so each addon checks itself
   (`C_QuestLog.IsQuestFlaggedCompleted`, `C_Item.GetItemCount` for bags only, because raid entrances
   don't look in the bank, and `GetAchievementInfo`) and puts the ids it meets in its profile's `att`

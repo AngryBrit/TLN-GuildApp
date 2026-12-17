@@ -34,11 +34,15 @@ EV.SERIES_AHEAD_DAYS = 28
 -- Raids with a picture: a Raid event whose title names one of these (or that needs its attunement)
 -- shows its picture in lists and on its page. Patterns are matched against the lower-case title;
 -- %f[%w] starts a word, so "ony" doesn't match "pony" or "money". The art is in Media/raids, made
--- from docs/images/raids by tools/make_icon.py. Add WoW Forever's next raids here.
+-- from docs/images/raids by tools/make_icon.py. size is how many it takes, and
+-- need the usual split, which the event form fills in. Add WoW Forever's next raids here.
 EV.RAIDS = {
-  { id = "ony", name = "Onyxia's Lair", patterns = { "%f[%w]onyxia", "%f[%w]ony%f[%W]" }, attune = "std-ony" },
-  { id = "hyjal", name = "Hyjal Summit", patterns = { "%f[%w]hyjal" } },
-  { id = "barrow", name = "The Barrow Deeps", patterns = { "%f[%w]barrow" } },
+  { id = "ony", name = "Onyxia's Lair", size = 40, need = { tank = 2, healer = 8, dps = 30 },
+    patterns = { "%f[%w]onyxia", "%f[%w]ony%f[%W]" }, attune = "std-ony" },
+  { id = "hyjal", name = "Hyjal Summit", size = 20, need = { tank = 2, healer = 4, dps = 14 },
+    patterns = { "%f[%w]hyjal" } },
+  { id = "barrow", name = "The Barrow Deeps", size = 10, need = { tank = 2, healer = 2, dps = 6 },
+    patterns = { "%f[%w]barrow" } },
 }
 
 -- The raid some text names (an event's title, or the instance loot dropped in), or nil.
@@ -61,6 +65,20 @@ function EV.RaidOf(e)
     if raid.attune and e.attune == raid.attune then return raid end
   end
   return nil
+end
+
+-- How many of each role the event form should show when a raid or dungeon is picked (nil for
+-- "Something else"), or nil to leave the numbers alone. current is what's in the form: numbers an
+-- officer typed stay, but another raid's are replaced, or cleared if the new pick has none.
+function EV.NeedFor(picked, current)
+  local function Same(need)
+    return need.tank == current.tank and need.healer == current.healer and need.dps == current.dps
+  end
+  local aRaids = false
+  for _, raid in ipairs(EV.RAIDS) do aRaids = aRaids or Same(raid.need) end
+  local none = { tank = 0, healer = 0, dps = 0 }
+  if not aRaids and not Same(none) then return nil end
+  return picked and picked.need or none
 end
 
 -- The texture path of a raid's picture (small for lists), or nil for no raid.
@@ -170,16 +188,35 @@ local function SanitizeEvent(r)
   }
 end
 
+-- When someone took their place in the line-up: their first reply, or when they came back after saying
+-- they couldn't come. Optional (added after 2.18.1): a sign-up from an older version has only the time
+-- of its latest change.
+function EV.FirstReply(su) return su.first or su.updated or 0 end
+
 local function SanitizeSignup(r)
   local owner, event = TLN.Key(r.owner), TLN.Clean(r.event, 80)
   if not owner or event == "" or r.id ~= event .. ":" .. owner then return nil end
+  local first = tonumber(r.first)
+  if first and not (first >= 1 and first <= (r.updated or 0)) then first = nil end
   return {
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)), event = event,
     status = EV.STATUS_LABEL[r.status] and r.status or "tentative",
     role = EV.ROLE_PLURAL[r.role] and r.role or "dps", note = TLN.Clean(r.note, 60),
-    start = tonumber(r.start) or 0,
+    start = tonumber(r.start) or 0, first = first,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
+end
+
+-- True if this is someone coming back after saying they couldn't come: they go to the end.
+local function CameBack(previous, status)
+  return previous.status == "decline" and status ~= "decline"
+end
+
+-- A changed reply keeps its place. Newer versions send the time; older ones drop it, so for those it's
+-- taken from the copy we had.
+local function KeepFirstReply(_, rec, _, previous)
+  if rec.first or not previous or previous.deleted or CameBack(previous, rec.status) then return end
+  rec.first = EV.FirstReply(previous)
 end
 
 local function Old(t, now) return (t or 0) < now - KEEP_DAYS * DAY end
@@ -202,7 +239,7 @@ end
 
 Store.Register(EVENTS, { code = "ev", write = "officer", sanitize = SanitizeEvent,
   expired = function(r, now) return Old(r.start or r.updated, now) end })
-Store.Register(SIGNUPS, { code = "su", write = "owner", sanitize = SanitizeSignup,
+Store.Register(SIGNUPS, { code = "su", write = "owner", sanitize = SanitizeSignup, onChange = KeepFirstReply,
   expired = function(r, now) return Old((r.start and r.start > 0) and r.start or r.updated, now) end })
 Store.Register(SERIES, { code = "es", write = "officer", sanitize = SanitizeSeries,
   expired = function(r, now) return (r.ended or r.deleted) and Old(r.updated, now) end })
@@ -306,6 +343,59 @@ function EV.Summary(eventId)
   table.sort(s.late, ByName)
   table.sort(s.notAttuned, ByName)
   return s
+end
+
+-- The line-up as blocks to lay out: tanks, healers, then the DPS by class.
+--   blocks = { { title, icon, count = "1 of 2", people = { signups } }, ... }
+--   number = { [owner] = n }: everyone who replied, in the order they took their place (EV.FirstReply).
+-- summary is EV.Summary's answer, if it's already been worked out.
+function EV.LineUp(eventId, summary)
+  local SP, e = TLN.Specs, EV.Get(eventId)
+  local s = summary or EV.Summary(eventId)
+  local number, replies = {}, EV.SignUps(eventId)
+  table.sort(replies, function(a, b)
+    local x, y = EV.FirstReply(a), EV.FirstReply(b)
+    if x ~= y then return x < y end
+    return a.owner < b.owner
+  end)
+  for i, su in ipairs(replies) do number[su.owner] = i end
+  local function InOrder(list)
+    table.sort(list, function(a, b) return number[a.owner] < number[b.owner] end)
+    return list
+  end
+
+  local byRole, byClass, classes = { tank = {}, healer = {} }, {}, {}
+  for _, su in ipairs(s.byStatus.accept) do
+    if byRole[su.role] then
+      table.insert(byRole[su.role], su)
+    else
+      local class, file = SP.Class(su.name)
+      local key = file or ""
+      if not byClass[key] then
+        byClass[key] = { title = file and class or "Class not known", icon = SP.ClassIcon(file), file = file, people = {} }
+        classes[#classes + 1] = byClass[key]
+      end
+      table.insert(byClass[key].people, su)
+    end
+  end
+  -- classes by name, with anyone whose class isn't known last
+  table.sort(classes, function(a, b)
+    if (a.file == nil) ~= (b.file == nil) then return a.file ~= nil end
+    return a.title < b.title
+  end)
+
+  local blocks = {}
+  for _, role in ipairs({ "tank", "healer" }) do
+    local need = e and e.need[role] or 0
+    blocks[#blocks + 1] = { title = EV.ROLE_PLURAL[role], icon = SP.ROLE_ICON[role], people = InOrder(byRole[role]),
+      count = #byRole[role] .. (need > 0 and (" of " .. need) or "") }
+  end
+  for _, b in ipairs(classes) do
+    b.count = tostring(#b.people)
+    InOrder(b.people)
+    blocks[#blocks + 1] = b
+  end
+  return { blocks = blocks, number = number }
 end
 
 function EV.SummaryText(eventId)
@@ -580,11 +670,14 @@ function EV.SignUp(eventId, status, role, note)
     local p = TLN.Profiles and TLN.Profiles.Mine()
     role = (current and current.role) or (p and p.role ~= "" and p.role) or "dps"
   end
+  status = EV.STATUS_LABEL[status] and status or "accept"
+  local keepsPlace = current and not CameBack(current, status)
   local closes = EV.ClosesAt(e)
   local r = Store.Put(SIGNUPS, eventId .. ":" .. me, {
     owner = me, name = TLN.Me(), event = eventId, start = e.start,
-    status = EV.STATUS_LABEL[status] and status or "accept", role = EV.ROLE_PLURAL[role] and role or "dps",
+    status = status, role = EV.ROLE_PLURAL[role] and role or "dps",
     note = TLN.Clean(note or (current and current.note) or "", 60),
+    first = keepsPlace and EV.FirstReply(current) or GetServerTime(),
   })
   if r and closes and GetServerTime() > closes then
     TLN.Print("Sign-ups for " .. e.title .. " closed at " .. date("%H:%M", closes) .. ", so your reply is marked late.")

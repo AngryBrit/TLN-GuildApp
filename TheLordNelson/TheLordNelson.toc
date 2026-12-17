@@ -21,6 +21,7 @@ Modules\Blacklist.lua
 Modules\Bounties.lua
 Modules\Announcements.lua
 Modules\Profiles.lua
+Modules\Specs.lua
 Modules\Attunements.lua
 Modules\Events.lua
 Modules\Loot.lua

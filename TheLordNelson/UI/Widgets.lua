@@ -745,12 +745,76 @@ function W.ShowOnly(views, name)
   for key, v in pairs(views) do v:SetShown(key == name) end
 end
 
--- Scrolling block of text. Returns an object with :SetText(text).
-function W.ScrollText(parent, width)
+-- Scrolling area, moved with the mouse wheel or by dragging the bar on its right edge, which shows
+-- only when there's more than fits. Put things on .child, then call :SetContentHeight(h).
+-- keepScroll: stay where the reader had scrolled to, for contents that have only been updated.
+local BAR_WIDTH, BAR_SHORTEST = 4, 24
+
+function W.ScrollArea(parent, width)
   local sf = CreateFrame("ScrollFrame", nil, parent)
   local child = CreateFrame("Frame", nil, sf)
   child:SetSize(width, 10)
   sf:SetScrollChild(child)
+  sf.child = child
+
+  local track = sf:CreateTexture(nil, "BACKGROUND")
+  track:SetColorTexture(EDGE[1], EDGE[2], EDGE[3], 0.2)
+  track:SetWidth(BAR_WIDTH)
+  track:SetPoint("TOPRIGHT")
+  track:SetPoint("BOTTOMRIGHT")
+  local thumb = CreateFrame("Frame", nil, sf)
+  thumb:SetWidth(BAR_WIDTH)
+  thumb:EnableMouse(true)
+  thumb:SetHitRectInsets(-6, -4, 0, 0) -- easier to grab than it looks
+  local colour = thumb:CreateTexture(nil, "ARTWORK")
+  colour:SetAllPoints()
+  colour:SetColorTexture(TECH[1], TECH[2], TECH[3], 1)
+  sf.thumb = thumb
+
+  local function Range() return math.max(0, child:GetHeight() - sf:GetHeight()) end
+  local function ScrollTo(at)
+    local range, height = Range(), sf:GetHeight()
+    at = math.max(0, math.min(at, range))
+    sf:SetVerticalScroll(at)
+    local more = range > 1 and height > BAR_SHORTEST
+    track:SetShown(more)
+    thumb:SetShown(more)
+    if more then
+      local long = math.max(BAR_SHORTEST, height * height / child:GetHeight())
+      thumb:SetHeight(long)
+      thumb:SetPoint("TOPRIGHT", 0, -(height - long) * at / range)
+    end
+  end
+
+  local function CursorY()
+    local _, y = GetCursorPosition()
+    return y / sf:GetEffectiveScale()
+  end
+  local function Drop(self) self:SetScript("OnUpdate", nil) end
+  thumb:SetScript("OnMouseDown", function(self)
+    local from, at = CursorY(), sf:GetVerticalScroll()
+    self:SetScript("OnUpdate", function()
+      local room = sf:GetHeight() - self:GetHeight() -- how far the bar can move
+      if room > 0 then ScrollTo(at + (from - CursorY()) * Range() / room) end
+    end)
+  end)
+  thumb:SetScript("OnMouseUp", Drop)
+  thumb:SetScript("OnHide", Drop)
+
+  sf:EnableMouseWheel(true)
+  sf:SetScript("OnMouseWheel", function(self, delta) ScrollTo(self:GetVerticalScroll() - delta * 36) end)
+  sf:SetScript("OnSizeChanged", function(self) ScrollTo(self:GetVerticalScroll()) end) -- its height isn't known until it's laid out
+  function sf:SetContentHeight(h, keepScroll)
+    child:SetHeight(h)
+    ScrollTo(keepScroll and self:GetVerticalScroll() or 0)
+  end
+  return sf
+end
+
+-- Scrolling block of text. Returns an object with :SetText(text).
+function W.ScrollText(parent, width)
+  local sf = W.ScrollArea(parent, width)
+  local child = sf.child
   -- Links in the text (items, spells) show their tooltip on hover; shift-click puts one in chat.
   if child.SetHyperlinksEnabled then
     child:SetHyperlinksEnabled(true)
@@ -767,15 +831,9 @@ function W.ScrollText(parent, width)
   fs:SetWidth(width)
   fs:SetJustifyV("TOP")
   fs:SetSpacing(3)
-  sf:EnableMouseWheel(true)
-  sf:SetScript("OnMouseWheel", function(self, delta)
-    local range = math.max(0, child:GetHeight() - self:GetHeight())
-    self:SetVerticalScroll(math.max(0, math.min(range, self:GetVerticalScroll() - delta * 36)))
-  end)
   function sf:SetText(t)
     fs:SetText(t)
-    child:SetHeight(fs:GetStringHeight() + 8)
-    self:SetVerticalScroll(0)
+    self:SetContentHeight(fs:GetStringHeight() + 8)
   end
   return sf
 end
