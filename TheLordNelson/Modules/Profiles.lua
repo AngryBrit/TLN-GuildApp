@@ -350,8 +350,15 @@ local function QueueRefresh()
   refreshTimer = C_Timer.NewTimer(60, PR.RefreshFromGame)
 end
 
+-- With no profile saved here, I may have reinstalled and the guild may still have mine. A new one would
+-- be newer and replace it, so the login catch-up (15 seconds in, see Sync.Init) gets to answer first.
+local function FirstRefresh()
+  if not TLN.RosterLoaded() then C_Timer.After(10, FirstRefresh) return end
+  if PR.Mine() then PR.RefreshFromGame() else C_Timer.After(35, PR.RefreshFromGame) end
+end
+
 function PR.OnLogin()
-  C_Timer.After(10, PR.RefreshFromGame)
+  C_Timer.After(10, FirstRefresh)
 end
 
 TLN.On("SKILL_LINES_CHANGED", QueueRefresh)

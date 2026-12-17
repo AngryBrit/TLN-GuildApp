@@ -28,8 +28,16 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Added
 
-Nothing yet.
+- A welcome screen for anyone new to the addon, as soon as they log in. It says what the addon does and asks
+  them to set up their profile. **Later** brings it back at the next login, until the profile's set up or they
+  tick **Don't show this again**. `/tln welcome` shows it any time.
+
+### Fixed
+
+- Reinstalling the addon could replace your profile with a blank one, losing your role, spec and the rest. It now
+  waits for the guild to send your old one back, which needs someone else with the addon online.
 
 ## [2.19.0] - 2026-12-17
 ### Added

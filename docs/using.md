@@ -9,6 +9,8 @@ The addon only works on characters in The Lord Nelson. On any other character, `
 
 Open it with `/tln`, the minimap button, or the AddOns button by the minimap. Use the tabs down the left side. Drag the minimap button to move it round the minimap's edge.
 
+The first time you log in with the addon, a welcome screen comes straight up. It says what the addon does and asks you to set up your profile: press **Set up my profile**, then pick your role, tick your specs and save. If you choose **Later**, it asks again next time you log in, until your profile's set up or you tick **Don't show this again**. It waits if you're fighting or in a dungeon. If you've reinstalled, it closes by itself when your old profile comes back from the guild. Type `/tln welcome` to see it again.
+
 ## Home
 
 ![The Home tab](images/home.png)
@@ -222,6 +224,7 @@ Under **Appearance**:
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0–1) |
 | `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own or EllesmereUI's (on its own, it swaps between the first two) |
 | `/tln minimap` | Show or hide the minimap button |
+| `/tln welcome` | Show the welcome screen again |
 
 ## Good to know
 

@@ -671,6 +671,7 @@ function Tab:OnShow(view, key)
   if view == "detail" and key then self:ShowDetail(key)
   elseif view == "gear" and key then self:ShowGear(key)
   elseif view == "attune" then self:Show("attune")
+  elseif view == "form" then self:OpenForm()
   else self:Show(self.view == "attuneForm" and "attune" or (self.view or "main")) end
 end
 

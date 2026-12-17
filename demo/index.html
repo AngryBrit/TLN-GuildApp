@@ -844,6 +844,20 @@
           <button class="btn" id="cbClose" style="right:18px;bottom:18px;width:80px">Close</button>
         </div>
 
+        <!-- WELCOME (matches UI/Welcome.lua; in game it's its own window) -->
+        <div class="abs" id="welcome" style="display:none;left:89px;top:75px;width:480px;height:340px;background:var(--dark);border:1px solid var(--tech);z-index:5;box-shadow:0 0 0 4px rgba(0,0,0,.4)">
+          <div class="abs tech" style="left:22px;top:18px;font-size:18px">Welcome to The Lord Nelson</div>
+          <div class="abs" id="weHello" style="left:22px;top:52px;width:436px"></div>
+          <div class="abs" style="left:22px;top:80px;width:436px;line-height:20px"><span class="tech">Events</span>: sign up for raids, dungeons and PvP nights.<br>
+            <span class="tech">Group finder</span>: find guildies for a dungeon or a quest.<br><span class="tech">Professions</span>: see who can make something, and ask them.<br>
+            <span class="tech">Blacklist</span>: be warned about known ninja looters and griefers.</div>
+          <div class="abs tech" style="left:22px;top:178px;font-size:14px">Tell us about your character</div>
+          <div class="abs" style="left:22px;top:204px;width:436px;line-height:17px">Set up your profile with your role, your specs and when you're usually on. It takes a minute, and it helps us plan who tanks, heals and does damage.</div>
+          <button class="btn primary" id="weSetUp" style="left:22px;bottom:20px;width:140px"></button>
+          <button class="btn" id="weLater" style="left:170px;bottom:20px;width:80px">Later</button>
+          <div class="tog" id="weNever" style="left:274px;bottom:24px"><div class="box"><i></i></div>Don't show this again</div>
+        </div>
+
         <div class="tab" id="tab-settings"><div id="sBody"></div></div>
       </div>
     </div>
@@ -858,6 +872,7 @@
     <section>
       <h2>Guild happenings</h2>
       <div class="grid">
+        <button class="wide" id="simWelcome">Log in for the first time</button>
         <button class="wide" id="simAnnounce">An officer posts an announcement</button>
         <button class="wide" id="simOnline">A guildie comes online</button>
         <button class="wide" id="simPollVote">A guildie votes in a poll</button>
@@ -4662,6 +4677,21 @@ $("simPollVote").onclick = () => {
   db.pollvotes[p.id + ":" + m.key] = { owner: m.key, name: m.name, poll: p.id, choice, closes: p.closes, updated: now(), updatedBy: m.name };
   save(); print(`(Demo) ${esc(m.name)} voted in "${esc(p.question)}". See the Polls tab.`); refresh();
 };
+// The welcome screen (mirrors Modules/Welcome.lua and UI/Welcome.lua). In game it shows as
+// soon as you log in, until your profile's set up; here only when asked for, as the demo's character has a profile.
+function showWelcome(asNew) {
+  const p = PR.get(ME), setUp = !asNew && p && (p.role || p.spec || p.main);
+  if (!tln.classList.contains("open")) showTab(tabState.current);
+  $("weHello").textContent = `Hello, ${ME.split(" ")[0]}. This is our guild's addon. Everyone who has it shares:`;
+  $("weSetUp").textContent = setUp ? "Edit my profile" : "Set up my profile";
+  $("weNever").classList.toggle("on", !!db.welcomed);
+  $("welcome").style.display = "block";
+}
+$("weSetUp").onclick = () => { $("welcome").style.display = "none"; showTab("roster"); rosterForm(); };
+$("weLater").onclick = () => { $("welcome").style.display = "none";
+  print(TAG + 'You can set up your profile any time: type <span class="c-tech">/tln</span>, then Roster and Edit my profile.'); };
+$("weNever").onclick = () => { db.welcomed = !db.welcomed; save(); $("weNever").classList.toggle("on", db.welcomed); };
+$("simWelcome").onclick = () => { if (!inGuild()) { print(TAG + NOT_MEMBER); return; } showWelcome(true); };
 $("simOnline").onclick = () => {
   const off = db.roster.filter(m => !m.online && m.key !== MEK);
   if (!off.length) { print("Everyone's already online."); return; }
@@ -4790,6 +4820,7 @@ $("chatInput").addEventListener("keydown", ev => {
     db.settings.theme = key; save(); applyTheme(key); if (tabState.current === "settings") renderSettings();
     print(TAG + `Theme: ${THEME_LABEL[key]}.`);
   }
+  else if (cmd === "welcome") showWelcome();
   else if (cmd === "minimap") {
     db.settings.minimap = !db.settings.minimap; save(); placeMinimapButton();
     if (tabState.current === "settings") renderSettings();
@@ -4807,7 +4838,7 @@ $("chatInput").addEventListener("keydown", ev => {
   } else {
     print(TAG + "commands");
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
-     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|blizzard|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
+     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|blizzard|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln welcome", "show the welcome screen again"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
      ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look a player or guild up on the blacklist"],
      ["/tln list", "list every player and guild currently on the blacklist"], ["/tln bounties", "see the bounties on blacklisted players"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],

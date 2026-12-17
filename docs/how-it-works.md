@@ -38,6 +38,7 @@ Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
 | `autoLoot` | Drops this officer recorded automatically in the last day, so a repeated message isn't recorded twice. Never shared. |
 | `games[character]` | That character's games in progress, and finished ones for a day. Shared only with the opponent, a move at a time. |
 | `seen`, `reminded`, `pos` | Read announcements, reminders already shown, and the window position. |
+| `welcomed` | Set once this player has set up a profile, or asked not to see the welcome screen again. |
 | `audit`, `auditSince`, `auditSeq` | The officer log. Never shared, only kept while the character is an officer. |
 
 An early, unpublished development build kept the blacklist in `TLN_DB.entries`. If that table

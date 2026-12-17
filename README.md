@@ -88,6 +88,7 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
 | `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own or EllesmereUI's |
 | `/tln minimap` | Show or hide the minimap button |
+| `/tln welcome` | Show the welcome screen again |
 
 ## Try it in a browser
 
