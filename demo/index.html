@@ -98,6 +98,7 @@
     border: 1px solid #555; border-radius: 2px; vertical-align: middle; }
   .lurow { height: 19px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lurow .picon { width: 16px; height: 16px; line-height: 15px; font-size: 11px; vertical-align: top; }
+  .lurow .picon.small { width: 13px; height: 13px; line-height: 12px; font-size: 9px; margin-top: 2px; }
   .popup { position: absolute; top: 230px; left: 50%; transform: translateX(-50%); width: 340px; display: none; background: rgba(0,0,0,.9);
     border: 2px solid #8a7a55; border-radius: 6px; padding: 14px; text-align: center; font-size: 14px; z-index: 90; }
   .wow-btn { font-family: var(--font); background: #7a1010; color: #ffd100; border: 1px solid #c9a04b; padding: 4px 18px; cursor: pointer; font-size: 13px; margin: 12px 6px 0; }
@@ -540,15 +541,18 @@
             <input class="inp" id="pfMain" style="left:0;top:50px;width:200px" placeholder="Leave blank for your main" maxlength="24">
             <div class="lbl" style="left:216px;top:34px">Role</div>
             <button class="dd" id="pfRole" style="left:216px;top:50px;width:110px"></button>
-            <div class="lbl" style="left:342px;top:34px">Spec</div>
-            <input class="inp" id="pfSpec" style="left:342px;top:50px;width:316px" placeholder="e.g. Holy, Feral tank" maxlength="40">
-            <div class="lbl" style="left:0;top:88px">When are you usually on?</div>
-            <input class="inp" id="pfAvail" style="left:0;top:104px;width:658px" placeholder="e.g. Weeknights after 8pm, most of Sunday" maxlength="80">
-            <div class="lbl" style="left:0;top:142px">About you</div>
-            <input class="inp" id="pfAbout" style="left:0;top:158px;width:658px" placeholder="Anything the guild should know" maxlength="200">
-            <div class="lbl" style="left:0;top:196px">Professions</div>
-            <div class="abs" id="pfProfs" style="left:0;top:214px"></div>
-            <div class="abs muted" style="left:0;top:236px;width:658px;font-size:11px">Class, level and professions update from the game automatically. Your profile is shared with the guild.</div>
+            <div class="lbl" style="left:0;top:88px">Your specs</div>
+            <div class="tog" id="pfSpec0" style="left:0;top:105px"><div class="box"><i></i></div><span></span></div>
+            <div class="tog" id="pfSpec1" style="left:170px;top:105px"><div class="box"><i></i></div><span></span></div>
+            <div class="tog" id="pfSpec2" style="left:340px;top:105px"><div class="box"><i></i></div><span></span></div>
+            <div class="abs muted" id="pfSpecHint" style="left:0;top:131px;font-size:11px"></div>
+            <div class="lbl" style="left:0;top:156px">When are you usually on?</div>
+            <input class="inp" id="pfAvail" style="left:0;top:172px;width:658px" placeholder="e.g. Weeknights after 8pm, most of Sunday" maxlength="80">
+            <div class="lbl" style="left:0;top:210px">About you</div>
+            <input class="inp" id="pfAbout" style="left:0;top:226px;width:658px" placeholder="Anything the guild should know" maxlength="200">
+            <div class="lbl" style="left:0;top:264px">Professions</div>
+            <div class="abs" id="pfProfs" style="left:0;top:282px"></div>
+            <div class="abs muted" style="left:0;top:304px;width:658px;font-size:11px">Class, level and professions update from the game automatically. Your profile is shared with the guild.</div>
             <button class="btn primary" id="pfSave" style="left:0;bottom:0;width:120px">Save profile</button>
             <button class="btn" id="pfCancel" style="left:128px;bottom:0;width:80px">Cancel</button>
             <div class="abs" id="pfError" style="left:220px;bottom:6px"></div>
@@ -1052,43 +1056,43 @@ function seed() {
   const prof = (name, main, role, spec, availability, about, profs, ago) => ({ owner: name.toLowerCase(), name, main, role, spec, availability, about,
     profs: profs.map(([n, s]) => ({ n, s })), updated: NOW - ago * DAY, updatedBy: name });
   const profiles = {};
-  [ prof("Hardyy Blackmoor", "", "tank", "Protection", "Most evenings", "Guild Master. Ask me anything.", [["Mining", 300], ["Blacksmithing", 300], ["Cooking", 300], ["Fishing", 150]], 4),
+  [ prof("Hardyy Blackmoor", "", "tank", "Protection, Fury", "Most evenings", "Guild Master. Ask me anything.", [["Mining", 300], ["Blacksmithing", 300], ["Cooking", 300], ["Fishing", 150]], 4),
     prof("Trafalgar Hood", "", "healer", "Holy", "Weeknights after 8pm", "Raid leader for Sunday runs.", [["Herbalism", 285], ["Alchemy", 300]], 2),
-    prof("Collingwud Ashford", "", "healer", "Discipline", "Thursdays and Sundays", "", [["Tailoring", 300], ["Enchanting", 290], ["First Aid", 300]], 7),
-    prof("Emmaham Lyons", "", "tank", "Feral", "Weekends", "Happy to tank dungeons for alts.", [["Leatherworking", 300], ["Skinning", 300]], 10),
-    prof("Victorybell Drake", "", "dps", "Marksmanship", "Late nights", "", [["Engineering", 260], ["Mining", 270]], 1),
+    prof("Collingwud Ashford", "", "healer", "Discipline, Shadow", "Thursdays and Sundays", "", [["Tailoring", 300], ["Enchanting", 290], ["First Aid", 300]], 7),
+    prof("Emmaham Lyons", "", "tank", "Feral, Restoration", "Weekends", "Happy to tank dungeons for alts.", [["Leatherworking", 300], ["Skinning", 300]], 10),
+    prof("Victorybell Drake", "", "dps", "Marksmanship, Survival", "Late nights", "", [["Engineering", 260], ["Mining", 270]], 1),
     prof("Duckworth Grey", "", "dps", "Frost", "Evenings", "", [["Tailoring", 220], ["Enchanting", 215]], 12),
     prof("Pellew Thorne", "", "dps", "Combat", "Afternoons", "New to the guild, levelling a rogue.", [["Skinning", 180], ["Leatherworking", 165]], 0),
     prof("Nelsonsalt Tarr", "Trafalgar Hood", "dps", "Fire", "", "", [["Tailoring", 150]], 4),
     prof("Hardyheals Blackmoor", "Hardyy Blackmoor", "healer", "Holy", "", "", [["Herbalism", 200], ["Alchemy", 190]], 9),
     prof("Emmabank Lyons", "Emmaham Lyons", "", "", "", "Bank alt.", [], 30),
-    prof("Boscawen Pryce", "", "tank", "Prot", "Thursdays and Sundays", "Off-tank, happy to main tank.", [["Mining", 300], ["Engineering", 300]], 3),
-    prof("Cornwallis Reed", "", "tank", "Protection", "Evenings", "", [["Blacksmithing", 285], ["Mining", 290]], 6),
+    prof("Boscawen Pryce", "", "tank", "Protection, Arms", "Thursdays and Sundays", "Off-tank, happy to main tank.", [["Mining", 300], ["Engineering", 300]], 3),
+    prof("Cornwallis Reed", "", "tank", "Protection, Holy", "Evenings", "", [["Blacksmithing", 285], ["Mining", 290]], 6),
     prof("Duncann Heath", "", "tank", "Bear", "Weekends", "", [["Skinning", 280], ["Leatherworking", 275]], 9),
-    prof("Anson Fairley", "", "healer", "Holy", "Most evenings", "Healing lead.", [["Tailoring", 300], ["Enchanting", 300]], 2),
-    prof("Rodneyy Swift", "", "healer", "Holy", "Weeknights after 8pm", "", [["Alchemy", 270], ["Herbalism", 285]], 5),
+    prof("Anson Fairley", "", "healer", "Holy, Discipline", "Most evenings", "Healing lead.", [["Tailoring", 300], ["Enchanting", 300]], 2),
+    prof("Rodneyy Swift", "", "healer", "Holy, Retribution", "Weeknights after 8pm", "", [["Alchemy", 270], ["Herbalism", 285]], 5),
     prof("Howe Larkin", "", "healer", "resto / balance", "Raid nights", "Can go balance if we're full on healers.", [["Herbalism", 300], ["Alchemy", 295]], 4),
-    prof("Keithly Moor", "", "healer", "Resto", "Late nights", "", [["Leatherworking", 300], ["Skinning", 300]], 8),
-    prof("Parkerr Dale", "", "healer", "Disc", "", "", [["Tailoring", 260], ["Enchanting", 240]], 11),
-    prof("Broke Harding", "", "dps", "Fury", "Most evenings", "", [["Blacksmithing", 300], ["Mining", 300]], 1),
+    prof("Keithly Moor", "", "healer", "Restoration, Elemental", "Late nights", "", [["Leatherworking", 300], ["Skinning", 300]], 8),
+    prof("Parkerr Dale", "", "healer", "Discipline", "", "", [["Tailoring", 260], ["Enchanting", 240]], 11),
+    prof("Broke Harding", "", "dps", "Fury, Protection", "Most evenings", "", [["Blacksmithing", 300], ["Mining", 300]], 1),
     prof("Cochrane Vane", "", "dps", "Arms, PvP mostly", "Weekends", "Always up for a battleground.", [["Engineering", 290], ["Mining", 285]], 7),
-    prof("Exmouth Gale", "", "dps", "Ret", "Evenings", "", [["Blacksmithing", 275], ["Mining", 280]], 3),
-    prof("Jervis Oakes", "", "dps", "BM", "Afternoons and weekends", "New to the guild. Come and quest with me!", [["Skinning", 220], ["Leatherworking", 210]], 2),
+    prof("Exmouth Gale", "", "dps", "Retribution, Holy", "Evenings", "", [["Blacksmithing", 275], ["Mining", 280]], 3),
+    prof("Jervis Oakes", "", "dps", "Beast Mastery", "Afternoons and weekends", "New to the guild. Come and quest with me!", [["Skinning", 220], ["Leatherworking", 210]], 2),
     prof("Lydiard Crane", "", "dps", "Survival", "Thursdays", "", [["Skinning", 300], ["Leatherworking", 280]], 10),
     prof("Capel Thistle", "", "dps", "", "Sundays", "", [["Herbalism", 300], ["Skinning", 265]], 14),
-    prof("Maitland Quick", "", "dps", "Combat swords", "Raid nights", "Ask me about lockboxes.", [["Engineering", 300], ["Mining", 300]], 2),
+    prof("Maitland Quick", "", "dps", "Combat, Subtlety", "Raid nights", "Ask me about lockboxes.", [["Engineering", 300], ["Mining", 300]], 2),
     prof("Popham Nash", "", "dps", "Subtlety", "Late nights", "", [["Skinning", 290], ["Leatherworking", 285]], 6),
-    prof("Yorke Dagley", "", "dps", "Assassination", "Evenings", "", [["Herbalism", 275], ["Alchemy", 260]], 4),
-    prof("Digby Nightly", "", "dps", "Shadow", "Most evenings", "I can heal if we're short.", [["Tailoring", 300], ["Enchanting", 285]], 1),
-    prof("Hargood Storm", "", "dps", "Enhancement", "Weeknights", "", [["Blacksmithing", 240], ["Mining", 265]], 8),
-    prof("Tylerr Brook", "", "dps", "Ele", "Thursdays and Sundays", "", [["Alchemy", 300], ["Herbalism", 300]], 5),
-    prof("Ballard Ember", "", "dps", "Fire", "Raid nights", "Free water, always.", [["Tailoring", 300], ["Enchanting", 300]], 3),
-    prof("Cookson Winters", "", "dps", "Frost", "Evenings", "", [["Tailoring", 285], ["Herbalism", 270]], 7),
+    prof("Yorke Dagley", "", "dps", "Assassination, Combat", "Evenings", "", [["Herbalism", 275], ["Alchemy", 260]], 4),
+    prof("Digby Nightly", "", "dps", "Shadow, Holy", "Most evenings", "I can heal if we're short.", [["Tailoring", 300], ["Enchanting", 285]], 1),
+    prof("Hargood Storm", "", "dps", "Enhancement, Restoration", "Weeknights", "", [["Blacksmithing", 240], ["Mining", 265]], 8),
+    prof("Tylerr Brook", "", "dps", "Elemental, Restoration", "Thursdays and Sundays", "", [["Alchemy", 300], ["Herbalism", 300]], 5),
+    prof("Ballard Ember", "", "dps", "Fire, Frost", "Raid nights", "Free water, always.", [["Tailoring", 300], ["Enchanting", 300]], 3),
+    prof("Cookson Winters", "", "dps", "Frost, Arcane", "Evenings", "", [["Tailoring", 285], ["Herbalism", 270]], 7),
     prof("Fahie Lorne", "", "dps", "Arcane", "Weekends", "", [["Enchanting", 255], ["Tailoring", 265]], 12),
-    prof("Bullen Crowe", "", "dps", "Affliction", "Most evenings", "Summons and healthstones on request.", [["Tailoring", 300], ["Herbalism", 300]], 2),
-    prof("Laforey Dusk", "", "dps", "Destro", "Thursdays and Sundays", "", [["Alchemy", 285], ["Herbalism", 290]], 6),
+    prof("Bullen Crowe", "", "dps", "Affliction, Destruction", "Most evenings", "Summons and healthstones on request.", [["Tailoring", 300], ["Herbalism", 300]], 2),
+    prof("Laforey Dusk", "", "dps", "Destruction", "Thursdays and Sundays", "", [["Alchemy", 285], ["Herbalism", 290]], 6),
     prof("Mansfield Grimm", "", "dps", "Demonology", "", "", [["Enchanting", 230], ["Tailoring", 245]], 13),
-    prof("Rutherfurd Moss", "", "dps", "Boomkin", "Evenings", "", [["Herbalism", 300], ["Alchemy", 275]], 4),
+    prof("Rutherfurd Moss", "", "dps", "Balance, Restoration", "Evenings", "", [["Herbalism", 300], ["Alchemy", 275]], 4),
     prof("Boscabrew Pryce", "Boscawen Pryce", "healer", "Holy", "", "", [["Alchemy", 210], ["Herbalism", 220]], 15),
     prof("Ballardheals Ember", "Ballard Ember", "healer", "Restoration", "", "", [["Herbalism", 205], ["Alchemy", 180]], 18),
     prof("Ansonbank Fairley", "Anson Fairley", "", "", "", "Bank alt.", [], 25),
@@ -1298,8 +1302,8 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v21") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v21", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v22") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v22", JSON.stringify(db));
 db.bounties = db.bounties || {};
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
@@ -1603,33 +1607,44 @@ const EV = {
   attendanceText(name) { const [a, t] = EV.attendanceFor(name); return t ? Math.round(a / t * 100) + "%" : ""; },
 };
 let group = []; // other members in my group
-// Classes, their three trees and how people write them (mirrors Modules/Specs.lua). In game these are the
+// Classes, their three trees and how people write them; ~ marks words that only count alone (mirrors Modules/Specs.lua). In game these are the
 // game's own icons; the demo has no game art, so it stands in with symbols.
 const SPECS = {
-  Druid: ["🍃", "#ff7c0a", [["Balance", "🌙", "dps", "bal boom moon"], ["Feral", "🐱", "tank dps", "feral bear cat", "🐻"], ["Restoration", "🌱", "healer", "rest heal tree"]]],
+  Druid: ["🍃", "#ff7c0a", [["Balance", "🌙", "dps", "bal boom moon"], ["Feral", "🐱", "tank dps", "feral bear cat", "🐻"], ["Restoration", "🌱", "healer", "rest tree ~heal"]]],
   Hunter: ["🏹", "#aad372", [["Beast Mastery", "🐾", "dps", "beast bm"], ["Marksmanship", "🎯", "dps", "mark mm"], ["Survival", "🪤", "dps", "surv sv"]]],
   Mage: ["🔮", "#3fc7eb", [["Arcane", "🌀", "dps", "arc"], ["Fire", "🔥", "dps", "fire"], ["Frost", "❄️", "dps", "frost"]]],
-  Paladin: ["🔨", "#f48cba", [["Holy", "🌟", "healer", "holy heal"], ["Protection", "🛡️", "tank", "prot tank"], ["Retribution", "⚖️", "dps", "ret"]]],
-  Priest: ["📿", "#ffffff", [["Discipline", "🔆", "healer", "disc"], ["Holy", "🌟", "healer", "holy heal"], ["Shadow", "🌑", "dps", "shad sp"]]],
+  Paladin: ["🔨", "#f48cba", [["Holy", "🌟", "healer", "holy ~heal"], ["Protection", "🛡️", "tank", "prot ~tank"], ["Retribution", "⚖️", "dps", "ret"]]],
+  Priest: ["📿", "#ffffff", [["Discipline", "🔆", "healer", "disc"], ["Holy", "🌟", "healer", "holy ~heal"], ["Shadow", "🌑", "dps", "shad spriest"]]],
   Rogue: ["🗡️", "#fff468", [["Assassination", "🧪", "dps", "ass muti"], ["Combat", "⚔️", "dps", "com"], ["Subtlety", "👤", "dps", "sub"]]],
-  Shaman: ["🪶", "#0070dd", [["Elemental", "⚡", "dps", "ele"], ["Enhancement", "🌩️", "tank dps", "enh"], ["Restoration", "💧", "healer", "rest heal"]]],
+  Shaman: ["🪶", "#0070dd", [["Elemental", "⚡", "dps", "ele"], ["Enhancement", "🌩️", "dps", "enh"], ["Restoration", "💧", "healer", "rest ~heal"]]],
   Warlock: ["👁️", "#8788ee", [["Affliction", "💀", "dps", "aff"], ["Demonology", "😈", "dps", "demo"], ["Destruction", "☄️", "dps", "dest"]]],
-  Warrior: ["🪓", "#c69b6d", [["Arms", "⚔️", "dps", "arms"], ["Fury", "😡", "dps", "fury"], ["Protection", "🛡️", "tank", "prot tank"]]],
+  Warrior: ["🪓", "#c69b6d", [["Arms", "⚔️", "dps", "arms"], ["Fury", "😡", "dps", "fury"], ["Protection", "🛡️", "tank", "prot ~tank"]]],
 };
 const SP = {
   ROLE_ICON: { tank: "🛡️", healer: "➕", dps: "⚔️" },
   cls(name) { const m = db.roster.find(x => x.key === key(name)); return m ? m.cls : ""; },
-  find(cls, text, role) {
-    let first = null;
-    for (const word of (text || "").toLowerCase().match(/[a-z]+/g) || [])
+  plays: (s, role) => s[2].split(" ").includes(role),
+  // Up to two specs (dual spec), main one first.
+  parse(cls, text) {
+    const out = [], look = mark => { for (const word of (text || "").toLowerCase().match(/[a-z]+/g) || [])
       for (const s of (SPECS[cls] || [])[2] || [])
-        if (s[3].split(" ").some(w => word.startsWith(w))) { if (s[2].split(" ").includes(role)) return s; first = first || s; }
-    return first;
+        if (out.length < 2 && !out.includes(s) && s[3].split(" ").some(w => (w[0] === "~") === mark && word.startsWith(w.replace("~", "")))) out.push(s); };
+    look(false); if (!out.length) look(true);
+    return out;
   },
+  of(name) { const p = PR.get(name); return SP.parse(SP.cls(name), p && p.spec); },
+  find(cls, text, role) { const l = SP.parse(cls, text); return l.find(s => SP.plays(s, role)) || l[0] || null; },
+  canPlay: (name, role) => SP.of(name).some(s => SP.plays(s, role)),
+  other(name, role) { const l = SP.of(name); if (l.length < 2) return null; const used = l.find(s => SP.plays(s, role)) || l[0]; return l.find(s => s !== used); },
+  switchText(name, role) { const other = SP.other(name, role);
+    return SP.of(name).map(s => [s[0], ["tank", "healer", "dps"].filter(r => SP.plays(s, r) && (s === other || r !== role)).map(r => ROLE_ONE[r])])
+      .filter(x => x[1].length).map(([n, r]) => `${n} (${r.join(" or ")})`).join(", "); },
+  names: l => l.map(s => s[0]).join(", "),
+  html: l => l.map(s => `<span class="picon">${s[1]}</span> ${s[0]}`).join("&nbsp;&nbsp; "),
   classIcon: cls => SPECS[cls] ? SPECS[cls][0] : "❔",
   icon(name, role) { const cls = SP.cls(name), p = PR.get(name), s = SP.find(cls, p && p.spec, role);
     return s ? (role === "tank" && s[4]) || s[1] : SP.classIcon(cls); },
-  text(name) { const p = PR.get(name); return [SP.cls(name), p && p.spec].filter(Boolean).join(", "); },
+  text(name, role) { const p = PR.get(name), s = SP.find(SP.cls(name), p && p.spec, role); return [SP.cls(name), s ? s[0] : p && p.spec].filter(Boolean).join(", "); },
   colour: name => `<span style="color:${(SPECS[SP.cls(name)] || [])[1] || "inherit"}">${esc(name)}</span>`,
 };
 // The line-up's blocks: tanks, healers, then the DPS by class (mirrors EV.LineUp in Modules/Events.lua).
@@ -1643,7 +1658,8 @@ function evLineUp(id, s) {
   s.accept.filter(x => x.role === "dps").forEach(x => (byClass[SP.cls(x.name)] = byClass[SP.cls(x.name)] || []).push(x));
   Object.keys(byClass).sort((a, b) => !a - !b || (a < b ? -1 : 1)).forEach(c =>
     blocks.push({ title: c || "Class not known", icon: SP.classIcon(c), count: byClass[c].length, people: inOrder(byClass[c]) }));
-  return { blocks, number };
+  const flex = Object.fromEntries(EV_ROLES.map(r => [r, inOrder(s.accept.filter(x => x.role !== r && SP.canPlay(x.name, r)))]));
+  return { blocks, number, flex };
 }
 // Needs an attunement, and this character's shared profile says they don't have it (unknown isn't flagged).
 const evNotAttuned = (e, name) => !!(e && e.attune && AT.get(e.attune) && AT.status(name, e.attune) === false);
@@ -2581,16 +2597,17 @@ function evDetail(id) {
   $("evDesc").innerHTML = e.desc ? esc(e.desc) : '<span class="muted">No description.</span>';
   const s = EV.summary(id);
   // The line-up (mirrors ShowLineUp in UI/Tabs/Events.lua)
-  const { blocks, number } = evLineUp(id, s), icon = i => `<span class="picon">${i}</span>`;
+  const { blocks, number, flex } = evLineUp(id, s), icon = i => `<span class="picon">${i}</span>`;
   const remarks = x => [EV.isLate(e, x) && "late", x.status !== "decline" && evNotAttuned(e, x.name) && "not attuned", x.note].filter(Boolean).join(", ");
-  const tip = x => esc([x.name, SP.text(x.name), `Replied as ${ROLE_ONE[x.role]}, ${fmtWhen(EV.firstReply(x))}`, x.updated > EV.firstReply(x) && `Last changed ${fmtWhen(x.updated)}`, remarks(x)].filter(Boolean).join("\n"));
-  const line = (label, l, withRole) => `<div style="margin-top:5px;line-height:20px"><span class="tech">${label} (${l.length})</span>&nbsp;&nbsp; ${l.map(x =>
-    `<span style="white-space:nowrap" title="${tip(x)}">${icon(SP.icon(x.name, x.role))} <span class="muted">${number[x.owner]}</span> ${SP.colour(x.name)}${withRole ? ` <span class="muted">(${ROLE_ONE[x.role]})</span>` : ""}</span>`).join(",&nbsp; ") || '<span class="muted">Nobody</span>'}</div>`;
+  const tip = x => esc([x.name, SP.text(x.name, x.role), SP.switchText(x.name, x.role) && "Can switch to " + SP.switchText(x.name, x.role), `Replied as ${ROLE_ONE[x.role]}, ${fmtWhen(EV.firstReply(x))}`, x.updated > EV.firstReply(x) && `Last changed ${fmtWhen(x.updated)}`, remarks(x)].filter(Boolean).join("\n"));
+  const line = (label, l, withRole, as) => `<div style="margin-top:5px;line-height:20px"><span class="tech">${label} (${l.length})</span>&nbsp;&nbsp; ${l.map(x =>
+    `<span style="white-space:nowrap" title="${tip(x)}">${icon(SP.icon(x.name, as || x.role))} <span class="muted">${number[x.owner]}</span> ${SP.colour(x.name)}${withRole ? ` <span class="muted">(${ROLE_ONE[x.role]})</span>` : ""}</span>`).join(",&nbsp; ") || '<span class="muted">Nobody</span>'}</div>`;
   let html = `<div><span class="tech">${s.accept.length}${raid ? ` of ${raid.size}` : ""} coming</span>` + EV_ROLES.map(r => `&nbsp; ·&nbsp; ${ROLE_PLURAL[r]} ${s.accept.filter(x => x.role === r).length}${e.need[r] ? ` of ${e.need[r]}` : ""}`).join("") + "</div>";
   html += `<div style="display:grid;grid-template-columns:repeat(3,208px);column-gap:8px;row-gap:10px;margin:8px 0 12px">` + blocks.map(b =>
     `<div><div class="lurow">${icon(b.icon)} <span class="tech">${b.title} (${b.count})</span></div>` + (b.people.map(x =>
-      `<div class="lurow" title="${tip(x)}">${icon(SP.icon(x.name, x.role))} <span class="muted">${number[x.owner]}</span>&nbsp; ${SP.colour(x.name)}</div>`).join("")
+      `<div class="lurow" title="${tip(x)}">${icon(SP.icon(x.name, x.role))} <span class="muted">${number[x.owner]}</span>&nbsp; ${SP.colour(x.name)}${SP.other(x.name, x.role) ? `&nbsp; <span class="muted">+</span> <span class="picon small">${SP.other(x.name, x.role)[1]}</span>` : ""}</div>`).join("")
       || '<div class="lurow muted" style="padding-left:22px">Nobody yet</div>') + "</div>").join("") + "</div>";
+  EV_ROLES.forEach(r => { if (flex[r].length) html += line({ tank: "Could tank", healer: "Could heal", dps: "Could DPS" }[r], flex[r], true, r); });
   if (s.standby.length) html += line("Standby", s.standby, true);
   html += line("Maybe", s.tentative, true) + line("Can't come", s.decline);
   const notes = EV.signups(id).filter(remarks).sort((a, b) => a.owner < b.owner ? -1 : 1);
@@ -3715,7 +3732,7 @@ function rosterDetail(k) {
   const field = (l, v) => v ? `<div style="margin-bottom:12px"><span class="tech">${l}</span>&nbsp; ${esc(v)}</div>` : "";
   let html = "";
   if (p) {
-    html += field("Role", p.role ? ROLE_LABEL[p.role] : "") + field("Spec", p.spec);
+    html += field("Role", p.role ? ROLE_LABEL[p.role] : "") + (SP.of(m ? m.name : p.name).length ? `${field(SP.of(m ? m.name : p.name).length > 1 ? "Specs" : "Spec", "@@")}`.replace("@@", SP.html(SP.of(m ? m.name : p.name))) : field("Spec", p.spec));
     if (p.main) html += field("Alt of", p.main);
     const alts = PR.altsOf(p.main || p.name);
     if (!p.main && alts.length) html += field("Alts", alts.join(", "));
@@ -3742,11 +3759,27 @@ function rosterDetail(k) {
     if (show) { $(id).style.left = x + "px"; x += parseInt($(id).style.width) + 8; } });
   setView("roster", "detail");
 }
-let pfRole = "";
+let pfRole = "", pfSpecs = [], pfSpecText = "";
+// The class's three spec boxes: two at most, the first ticked is the main one (mirrors Tab:ShowSpecs and Tab:TickSpec).
+function pfShowSpecs(problem) {
+  const all = (SPECS[SP.cls(ME)] || [])[2] || [];
+  [0, 1, 2].forEach(i => { $("pfSpec" + i).classList.toggle("on", pfSpecs.includes(all[i]));
+    $("pfSpec" + i).lastElementChild.innerHTML = all[i] ? SP.html([all[i]]) : ""; });
+  const [main, second] = pfSpecs;
+  $("pfSpecHint").textContent = problem || (second ? `Main spec: ${main[0]}. You can switch to ${second[0]}.`
+    : main ? `Main spec: ${main[0]}. If you have dual spec, tick your other one too.`
+    : pfSpecText ? `You'd written "${pfSpecText}". Tick the specs you have, your main one first.`
+    : "Tick the specs you have, your main one first. You can have two.");
+}
+[0, 1, 2].forEach(i => $("pfSpec" + i).onclick = () => {
+  const s = SPECS[SP.cls(ME)][2][i], on = pfSpecs.includes(s);
+  if (!on && pfSpecs.length >= 2) { pfShowSpecs("You can have two specs. Untick one first."); return; }
+  pfSpecs = on ? pfSpecs.filter(x => x !== s) : [...pfSpecs, s]; pfSpecText = SP.names(pfSpecs); pfShowSpecs();
+});
 function rosterForm() {
   const p = PR.get(ME) || {};
   $("pfMain").value = p.main || ""; pfRole = p.role || ""; $("pfRole").textContent = ROLE_LABEL[pfRole];
-  $("pfSpec").value = p.spec || ""; $("pfAvail").value = p.availability || ""; $("pfAbout").value = p.about || "";
+  pfSpecs = SP.parse(SP.cls(ME), p.spec); pfSpecText = p.spec || ""; pfShowSpecs(); $("pfAvail").value = p.availability || ""; $("pfAbout").value = p.about || "";
   $("pfProfs").textContent = PR.profsText(p) || "None found yet"; $("pfError").textContent = "";
   setView("roster", "form");
 }
@@ -3802,7 +3835,7 @@ $("pfSave").onclick = () => {
   if (main && !db.roster.some(m => m.key === key(main))) { $("pfError").textContent = main + " isn't in the guild roster."; return; }
   if (key(main) === MEK) main = "";
   const p = db.profiles[MEK] = { ...(db.profiles[MEK] || { owner: MEK, name: ME, profs: [] }), main, role: pfRole,
-    spec: $("pfSpec").value.trim(), availability: $("pfAvail").value.trim(), about: $("pfAbout").value.trim() };
+    spec: pfSpecText, availability: $("pfAvail").value.trim(), about: $("pfAbout").value.trim() };
   touch(p); rosterDetail(MEK);
 };
 

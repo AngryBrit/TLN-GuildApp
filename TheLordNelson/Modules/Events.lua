@@ -347,6 +347,8 @@ end
 
 -- The line-up as blocks to lay out: tanks, healers, then the DPS by class.
 --   blocks = { { title, icon, count = "1 of 2", people = { signups } }, ... }
+--   flex = { tank = { signups }, healer = { ... }, dps = { ... } }: people coming as something else who
+--     have a spec for that role, so could switch to it if needed.
 --   number = { [owner] = n }: everyone who replied, in the order they took their place (EV.FirstReply).
 -- summary is EV.Summary's answer, if it's already been worked out.
 function EV.LineUp(eventId, summary)
@@ -395,7 +397,15 @@ function EV.LineUp(eventId, summary)
     InOrder(b.people)
     blocks[#blocks + 1] = b
   end
-  return { blocks = blocks, number = number }
+  local flex = {}
+  for _, role in ipairs(EV.ROLES) do
+    flex[role] = {}
+    for _, su in ipairs(s.byStatus.accept) do
+      if su.role ~= role and SP.CanPlay(su.name, role) then table.insert(flex[role], su) end
+    end
+    InOrder(flex[role])
+  end
+  return { blocks = blocks, number = number, flex = flex }
 end
 
 function EV.SummaryText(eventId)

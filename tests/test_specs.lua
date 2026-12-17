@@ -19,7 +19,19 @@ check(found("PRIEST", "Shadow", "healer") == "Shadow", "one that doesn't suit th
 check(found("MAGE", "Holy") == nil, "only that class's own specs count")
 check(found("MAGE", "whatever's needed") == nil and found("MAGE", "") == nil and found("MAGE", nil) == nil, "no spec in the text")
 check(found(nil, "Holy") == nil, "nothing without a class")
+local function parsed(file, text) return SP.Names(SP.Parse(file, text)) end
+check(parsed("PRIEST", "Shadow, Holy") == "Shadow, Holy", "two specs, in the order they're written")
+check(parsed("PRIEST", "holy disc shadow") == "Holy, Discipline", "never more than two")
+check(parsed("PRIEST", "Disc healer, my main spec") == "Discipline", "loose words don't add a spec")
+check(parsed("WARRIOR", "tank") == "Protection" and parsed("SHAMAN", "healer") == "Restoration", "but they count on their own")
+check(not SP.CLASSES.SHAMAN.specs[2].tank, "enhancement shamans aren't tanks")
 for file, class in pairs(SP.CLASSES) do
+  for _, a in ipairs(class.specs) do
+    for _, b in ipairs(class.specs) do
+      local names = SP.Names({ a, a ~= b and b or nil })
+      check(parsed(file, names) == names and #names <= 40, file .. " " .. names .. " is read back as it was saved")
+    end
+  end
   check(#class.specs == 3, file .. " has three trees")
   for _, spec in ipairs(class.specs) do
     check(found(file, spec.name) == spec.name, file .. " " .. spec.name .. " is found by its own name")
@@ -50,6 +62,21 @@ RAID_CLASS_COLORS = { DRUID = { colorStr = "ffff7c0a" } }
 check(SP.Colour("DRUID", "x") == "|cffff7c0ax|r", "the class's colour")
 RAID_CLASS_COLORS = nil
 
+-- Dual spec -----------------------------------------------------------------------------------------------
+local disc, holy, shadow = unpack(SP.CLASSES.PRIEST.specs)
+local picked = SP.Tick(SP.Tick({}, shadow, true), holy, true)
+check(SP.Names(picked) == "Shadow, Holy", "the first one ticked is the main spec")
+check(SP.Tick(picked, disc, true) == nil and #picked == 2, "a third can't be ticked")
+check(SP.Names(SP.Tick(picked, shadow, false)) == "Holy", "unticking the main spec leaves the other")
+profile("Altylass Hart", "Priest", "Shadow, Holy")
+check(SP.Icon("Altylass Hart", "healer") == ICONS .. "Spell_Holy_HolyBolt" and SP.Icon("Altylass Hart", "dps") == ICONS .. "Spell_Shadow_ShadowWordPain",
+  "the spec follows the role they signed up as")
+check(SP.Text("Altylass Hart", "healer") == "Priest, Holy" and SP.Text("Altylass Hart") == "Priest, Shadow", "and so does the text")
+check(SP.Other("Altylass Hart", "healer") == shadow and SP.Other("Altylass Hart", "dps") == holy, "the other one's what they can switch to")
+check(SP.SwitchText("Altylass Hart", "dps") == "Holy (Healer)", "in words")
+check(SP.Other("Memberlass Hart", "dps") == nil and SP.SwitchText("Memberlass Hart", "dps") == "Feral (Tank)", "a feral DPS can tank in the same spec")
+check(SP.CanPlay("Altylass Hart", "healer") and not SP.CanPlay("Altylass Hart", "tank"), "what they can play")
+
 -- The line-up ----------------------------------------------------------------------------------------------
 local e = EV.Save(nil, { title = "Molten Core", kind = "raid", start = NOW + 86400, duration = 180, need = { tank = 2 } })
 local function signup(owner, status, role, at)
@@ -72,8 +99,11 @@ check(l.blocks[3].title == "Mage" and l.blocks[4].title == "Priest" and l.blocks
 check(l.blocks[5].title == "Class not known" and l.blocks[5].people[1].name == "Gone Away", "unknown classes go last")
 check(l.number["officerguy steele"] == 1 and l.number["altylass hart"] == 2 and l.number["gone away"] == 5,
   "everyone's numbered in the order they replied")
+check(#l.flex.tank == 0 and #l.flex.healer == 1 and l.flex.healer[1].name == "Altylass Hart", "a DPS with a healing spec could heal")
+check(#l.flex.dps == 1 and l.flex.dps[1].name == "Memberlass Hart", "a feral tank could DPS")
 EV.SetStandby(e.id, "Altylass Hart", true)
 check(#EV.LineUp(e.id).blocks == 4, "standby isn't in the blocks")
+check(#EV.LineUp(e.id).flex.healer == 0, "or in who could switch")
 
 -- Changing a reply keeps its number ------------------------------------------------------------------------
 local function number(name) return EV.LineUp(e.id).number[name:lower()] end

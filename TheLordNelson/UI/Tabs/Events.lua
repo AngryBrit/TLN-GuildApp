@@ -181,13 +181,13 @@ end
 
 ---------------------------------------------------------------------------
 -- The line-up: blocks in three columns (tanks, healers, then the DPS by class), each with a heading
--- and a row per person: their spec's icon, the order they first replied in and their name.
+-- and a row per person: their spec's icon, the order they first replied in, their name, and their other
+-- spec's icon if they have two.
 ---------------------------------------------------------------------------
 
 local GREY = "|cffb8c4ce"
 local COLUMNS, COLUMN_WIDTH, ROW_HEIGHT, ICON = 3, 216, 19, 16
-
-local function Icon(path) return "|T" .. path .. ":14:14:0:0:64:64:5:59:5:59|t" end
+local FLEX_LABEL = { tank = "Could tank", healer = "Could heal", dps = "Could DPS" }
 
 -- What an officer should know about a reply: late, not attuned, and their note.
 local function Remarks(e, su)
@@ -208,8 +208,9 @@ local function PersonTooltip(row)
   if not (su and e) then return end
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
   GameTooltip:AddLine(su.name, 1, 1, 1)
-  local about = TLN.Specs.Text(su.name)
+  local about, switch = TLN.Specs.Text(su.name, su.role), TLN.Specs.SwitchText(su.name, su.role)
   if about ~= "" then GameTooltip:AddLine(about, 1, 1, 1) end
+  if switch ~= "" then GameTooltip:AddLine("Can switch to " .. switch, 1, 1, 1) end
   GameTooltip:AddLine("Replied as " .. TLN.Profiles.ROLE_LABEL[su.role] .. ", " .. TLN.FormatDateTime(EV.FirstReply(su)), 0.72, 0.77, 0.81)
   if su.updated > EV.FirstReply(su) then
     GameTooltip:AddLine("Last changed " .. TLN.FormatDateTime(su.updated), 0.72, 0.77, 0.81)
@@ -240,10 +241,11 @@ local function LineUpRow(n)
 end
 
 -- A group on one wrapped line: "Maybe (2)  [icon] 4 Name (DPS), ...". withRole adds each one's role.
-local function Group(label, list, number, withRole)
+-- as: show the spec they'd use for that role, not the one they signed up as.
+local function Group(label, list, number, withRole, as)
   local t = {}
   for _, su in ipairs(list) do
-    t[#t + 1] = Icon(TLN.Specs.Icon(su.name, su.role)) .. " " .. GREY .. number[su.owner] .. "|r " .. Coloured(su)
+    t[#t + 1] = W.Inline(TLN.Specs.Icon(su.name, as or su.role)) .. " " .. GREY .. number[su.owner] .. "|r " .. Coloured(su)
       .. (withRole and (" " .. GREY .. "(" .. TLN.Profiles.ROLE_LABEL[su.role] .. ")|r") or "")
   end
   return TLN.TECH .. label .. " (" .. #list .. ")|r   " .. (#t > 0 and table.concat(t, ",  ") or (GREY .. "Nobody|r"))
@@ -281,7 +283,9 @@ local function ShowLineUp(e, updating)
     local x = column * COLUMN_WIDTH
     Place(x, y, b.icon, TLN.TECH .. b.title .. " (" .. b.count .. ")|r")
     for n, su in ipairs(b.people) do
-      Place(x, y - n * ROW_HEIGHT, TLN.Specs.Icon(su.name, su.role), GREY .. lineup.number[su.owner] .. "|r  " .. Coloured(su), su)
+      local other = TLN.Specs.Other(su.name, su.role)
+      Place(x, y - n * ROW_HEIGHT, TLN.Specs.Icon(su.name, su.role), GREY .. lineup.number[su.owner] .. "|r  " .. Coloured(su)
+        .. (other and ("  " .. GREY .. "+|r " .. W.Inline(TLN.Specs.SpecIcon(other), 12)) or ""), su)
     end
     if #b.people == 0 then Place(x, y - ROW_HEIGHT, nil, GREY .. "Nobody yet|r") end
     tallest = math.max(tallest, 1 + math.max(1, #b.people))
@@ -290,6 +294,11 @@ local function ShowLineUp(e, updating)
   y = y - tallest * ROW_HEIGHT - 12
 
   local lines = {}
+  for _, role in ipairs(EV.ROLES) do
+    if #lineup.flex[role] > 0 then
+      lines[#lines + 1] = Group(FLEX_LABEL[role], lineup.flex[role], lineup.number, true, role)
+    end
+  end
   if #s.standby > 0 then lines[#lines + 1] = Group("Standby", s.standby, lineup.number, true) end
   lines[#lines + 1] = Group("Maybe", s.byStatus.tentative, lineup.number, true)
   lines[#lines + 1] = Group("Can't come", s.byStatus.decline, lineup.number)

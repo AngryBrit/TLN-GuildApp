@@ -222,6 +222,12 @@ function W.Label(parent, size, colour, justify)
   return fs
 end
 
+-- A game icon to put in text, with its own border trimmed off.
+function W.Inline(path, size)
+  size = size or 14
+  return "|T" .. path .. ":" .. size .. ":" .. size .. ":0:0:64:64:5:59:5:59|t"
+end
+
 -- Single-line label with a fixed width that truncates.
 function W.Cell(parent, size, colour, width)
   local fs = W.Label(parent, size, colour)

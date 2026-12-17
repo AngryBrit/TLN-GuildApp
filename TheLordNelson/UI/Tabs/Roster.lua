@@ -7,7 +7,7 @@ local W = ns.W
 local UI = ns.UI
 
 local Tab = {}
-local PR, AT
+local PR, AT, SP
 
 local ROLE_FILTERS = { "all", "tank", "healer", "dps" }
 local ROLE_FILTER_LABEL = { all = "All roles", tank = "Tanks", healer = "Healers", dps = "DPS" }
@@ -317,6 +317,13 @@ local function Field(label, value)
   return TLN.TECH .. label .. "|r  " .. value
 end
 
+-- A character's specs with their icons, main one first; what they typed if it can't be matched.
+local function SpecField(name, p)
+  local t = {}
+  for i, spec in ipairs(SP.Of(name)) do t[i] = W.Inline(SP.SpecIcon(spec)) .. " " .. spec.name end
+  return Field(#t > 1 and "Specs" or "Spec", #t > 0 and table.concat(t, "   ") or p.spec)
+end
+
 -- An item's link from its id and enchant, or nil while the game is still loading it (GET_ITEM_INFO_RECEIVED
 -- follows, and the profile is drawn again).
 local function GearLink(g)
@@ -365,7 +372,7 @@ function Tab:ShowDetail(key)
   self.gearLoading = false
   if p then
     add(Field("Role", p.role ~= "" and PR.ROLE_LABEL[p.role] or nil))
-    add(Field("Spec", p.spec))
+    add(SpecField(self.currentName, p))
     if p.main ~= "" then add(Field("Alt of", p.main)) end
     local alts = PR.AltsOf(p.main ~= "" and p.main or p.name)
     if p.main == "" and #alts > 0 then add(Field("Alts", table.concat(alts, ", "))) end
@@ -437,23 +444,30 @@ local function BuildForm(v)
   W.FieldLabel(v, "Role", 216, -34)
   f.role = W.Dropdown(v, PR.ROLES, PR.ROLE_LABEL, 110)
   f.role:SetPoint("TOPLEFT", 216, -50)
-  W.FieldLabel(v, "Spec", 342, -34)
-  f.spec = W.Input(v, 316, "e.g. Holy, Feral tank", 40)
-  f.spec:SetPoint("TOPLEFT", 342, -50)
 
-  W.FieldLabel(v, "When are you usually on?", 0, -88)
+  -- The class's three specs: tick up to two, as the game has dual spec. ShowSpecs names them.
+  W.FieldLabel(v, "Your specs", 0, -88)
+  f.ticks = {}
+  for i = 1, 3 do
+    f.ticks[i] = W.Toggle(v, "", function(on) Tab:TickSpec(i, on) end)
+    f.ticks[i]:SetPoint("TOPLEFT", (i - 1) * 170, -105)
+  end
+  f.specHint = W.Label(v, 11, W.MUTED)
+  f.specHint:SetPoint("TOPLEFT", 0, -131)
+
+  W.FieldLabel(v, "When are you usually on?", 0, -156)
   f.availability = W.Input(v, 658, "e.g. Weeknights after 8pm, most of Sunday", 80)
-  f.availability:SetPoint("TOPLEFT", 0, -104)
-  W.FieldLabel(v, "About you", 0, -142)
+  f.availability:SetPoint("TOPLEFT", 0, -172)
+  W.FieldLabel(v, "About you", 0, -210)
   f.about = W.Input(v, 658, "Anything the guild should know", 200)
-  f.about:SetPoint("TOPLEFT", 0, -158)
+  f.about:SetPoint("TOPLEFT", 0, -226)
 
-  W.FieldLabel(v, "Professions", 0, -196)
+  W.FieldLabel(v, "Professions", 0, -264)
   f.profs = W.Label(v, 12)
-  f.profs:SetPoint("TOPLEFT", 0, -214)
+  f.profs:SetPoint("TOPLEFT", 0, -282)
   f.profs:SetWidth(658)
   local note = W.Label(v, 11, W.MUTED)
-  note:SetPoint("TOPLEFT", 0, -236)
+  note:SetPoint("TOPLEFT", 0, -304)
   note:SetWidth(658)
   note:SetText("Class, level and professions update from the game automatically. Your profile is shared with the guild.")
 
@@ -466,7 +480,7 @@ local function BuildForm(v)
       return
     end
     local r, err = PR.SaveMine({
-      main = main, role = f.role.value, spec = f.spec:GetText(),
+      main = main, role = f.role.value, spec = f.specText,
       availability = f.availability:GetText(), about = f.about:GetText(),
     })
     if not r then f.error:SetText(err or "") return end
@@ -477,13 +491,45 @@ local function BuildForm(v)
   cancel:SetPoint("LEFT", save, "RIGHT", 8, 0)
 end
 
+-- Draws the spec boxes, and says which spec is the main one. problem: show this instead.
+function Tab:ShowSpecs(problem)
+  local f = self.f
+  for i, t in ipairs(f.ticks) do
+    local spec, on = f.class and f.class.specs[i], false
+    for _, s in ipairs(f.specs) do on = on or s == spec end
+    t:SetShown(spec ~= nil)
+    t.text:SetShown(spec ~= nil)
+    t.text:SetText(spec and (W.Inline(SP.SpecIcon(spec)) .. " " .. spec.name) or "")
+    t:SetChecked(on)
+  end
+  local main, second = f.specs[1], f.specs[2]
+  local hint = "Tick the specs you have, your main one first. You can have two."
+  if not f.class then hint = "Your class hasn't loaded yet. Close this and try again in a moment."
+  elseif second then hint = "Main spec: " .. main.name .. ". You can switch to " .. second.name .. "."
+  elseif main then hint = "Main spec: " .. main.name .. ". If you have dual spec, tick your other one too."
+  elseif f.specText ~= "" then hint = "You'd written \"" .. f.specText .. "\". Tick the specs you have, your main one first." end
+  f.specHint:SetText(problem or hint)
+end
+
+function Tab:TickSpec(i, on)
+  local f = self.f
+  local specs = f.class and SP.Tick(f.specs, f.class.specs[i], on)
+  if not specs then self:ShowSpecs("You can have two specs. Untick one first.") return end
+  f.specs, f.specText = specs, SP.Names(specs)
+  self:ShowSpecs()
+end
+
 function Tab:OpenForm()
   PR.RefreshFromGame()
   local p = PR.Mine() or {}
   local f = self.f
   f.main:SetText(p.main or "")
   f.role:SetValue(p.role or "")
-  f.spec:SetText(p.spec or "")
+  local _, file = SP.Class(TLN.Me())
+  f.class = SP.CLASSES[file or ""]
+  f.specs = SP.Parse(file, p.spec)
+  f.specText = p.spec or "" -- kept as it is until a box is ticked or unticked
+  self:ShowSpecs()
   f.availability:SetText(p.availability or "")
   f.about:SetText(p.about or "")
   local profs = PR.ProfsText(p)
@@ -805,7 +851,7 @@ end)
 UI.RegisterTab("roster", {
   label = "Roster", order = 40,
   build = function(frame)
-    PR, AT = TLN.Profiles, TLN.Attunements
+    PR, AT, SP = TLN.Profiles, TLN.Attunements, TLN.Specs
     Tab.views = { main = W.View(frame), detail = W.View(frame), form = W.View(frame), attune = W.View(frame),
       attuneForm = W.View(frame), gear = W.View(frame) }
     BuildMain(Tab.views.main)

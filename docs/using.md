@@ -36,7 +36,9 @@ Closed polls are cleared out 30 days after they close.
 
 Raids, dungeon runs, PvP nights and social events. Click an event to see who's coming against how many tanks, healers and DPS it needs: the tanks, the healers, then the DPS by class. Everyone has the game's icon for their spec and a number, which is the order they first replied in. Changing your reply or role keeps your number, but if you say you can't come and then sign up again, you go to the end. Hover over someone for their class, spec, role and note. Reply **Coming**, **Maybe** or **Can't come**, and pick the role you'll play with the **As:** button. It starts on the role in your profile. The tab shows how many events in the next week you haven't replied to.
 
-Your spec's icon comes from the **Spec** on your profile. "Holy", "resto", "prot" and "BM" all work, and if you've written more than one, the one that suits the role you signed up for is used. Without a spec, your class's icon shows. Notes, late replies and missing attunements are listed under the line-up.
+Your spec's icon comes from **Your specs** on your profile. If you have dual spec, the one that suits the role you signed up for is used, and the other shows as a small icon after your name. Without a spec, your class's icon shows.
+
+Under the line-up, **Could tank**, **Could heal** and **Could DPS** list people who are coming as something else but have a spec for that role, with the role they signed up for in brackets. Use them to see who can switch if you're short. Notes, late replies and missing attunements are listed under the line-up.
 
 A raid to Onyxia's Lair, Hyjal Summit or the Barrow Deeps shows that raid's picture: a small one beside its name in the lists, and a big one on its page. It comes from the event's name. When an officer creates a raid, the form's **Raid** picker fills in the title, how many tanks, healers and DPS it usually needs, and Onyxia's attunement for them. Numbers they've already typed stay as they are; pick **Something else** to name it yourself. A title that names one of these raids ("Ony", "Hyjal", "Barrow Deeps") gets its picture too, and a raid that needs the Onyxia attunement gets Onyxia's picture whatever it's called. Its line-up also shows how many are coming out of the raid's size: 40 for Onyxia's Lair, 20 for Hyjal Summit and 10 for the Barrow Deeps.
 
@@ -94,7 +96,8 @@ A character counts as attuned if any one of the raid's checks passes: a complete
 
 **Edit my profile** lets you set:
 - your main, if this character is an alt
-- your role (tank, healer or DPS) and spec
+- your role (tank, healer or DPS)
+- your specs: tick up to two of your class's three, your main one first
 - when you're usually on, and a short note about yourself
 
 Your class, level and professions fill in from the game automatically.

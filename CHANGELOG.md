@@ -28,6 +28,13 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Added
+
+- Dual spec on profiles. **Edit my profile** lists your class's three specs to tick, two at most, the first
+  being your main one. If you'd typed your spec before, its boxes are ticked for you.
+- An event's line-up shows who can switch: a second icon beside anyone with two specs, and lists of who
+  **Could tank**, **Could heal** or **Could DPS** if you're short.
+
 ### Changed
 
 - An event's line-up is laid out in blocks with the game's own icons: tanks, healers, then the DPS by
@@ -38,8 +45,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 - A raid's line-up says how many it takes: "19 of 20 coming". Onyxia's Lair is 40, Hyjal Summit 20 and
   the Barrow Deeps 10. Picking one of them when creating an event also fills in how many tanks, healers
   and DPS it needs. Change them if you like: numbers you've typed yourself aren't replaced.
-- The spec comes from your profile (**Edit my profile** on the Roster tab). Write it how you like: "Holy", "resto" and
-  "prot" all work. Without one, your class's icon shows instead.
+- The spec comes from your profile, and follows the role you sign up as: a Shadow and Holy priest coming as a
+  healer shows as Holy. Without one, your class's icon shows instead.
 - The line-up stays where you'd scrolled to when someone's reply comes in.
 - Long pages, such as a full line-up or someone's loot history, show a scroll bar you can drag.
 
