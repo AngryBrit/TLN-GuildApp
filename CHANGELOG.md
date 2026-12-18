@@ -28,6 +28,10 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+
+Nothing yet.
+
+## [2.21.0] - 2026-12-18
 ### Added
 
 - Officer notes. Officers can keep a private note on any member, from the **Officer note** button on their
@@ -470,7 +474,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.20.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.21.0...HEAD
+[2.21.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.18.1...v2.19.0
 [2.18.1]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.18.0...v2.18.1
