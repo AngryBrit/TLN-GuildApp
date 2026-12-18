@@ -894,6 +894,7 @@
       <h2>Events</h2>
       <div class="grid">
         <button class="wide" id="simSignup">A guildie signs up for the next event</button>
+        <button class="wide" id="simMoveEvent">An officer moves the next event</button>
         <button class="wide" id="simRemind">Skip to 10 minutes before the next event</button>
         <button class="wide" id="simStart">Skip to 20 minutes into the next event</button>
       </div>
@@ -954,7 +955,7 @@ const BL_SETTINGS = [["alerts","Show on-screen alerts"],["sound","Play alert sou
   ["tooltip","Show blacklist details on player tooltips"],["chatTag","Tag listed players in chat"],["alertReported","Alert for reported (unconfirmed) players too"],
   ["autoDecline","Auto-decline group invites from listed players"]];
 const GENERAL_SETTINGS = [["loginAnnouncements","Tell me about new announcements and polls when I log in"], ["groupAlerts","Tell me when a guildie posts in the group finder"],
-  ["craftAlerts","Tell me when someone asks for something I can make"]];
+  ["craftAlerts","Tell me when someone asks for something I can make"], ["eventAlerts","Tell me when events change, and about ones I haven't answered"]];
 // Demo item details for tooltips: name -> [quality, slot, type]
 const ITEMS = {
   "Onslaught Girdle": [4, "Waist", "Plate"], "Talisman of Ephemeral Power": [4, "Trinket", ""], "Robe of Volatile Power": [4, "Chest", "Cloth"],
@@ -1318,7 +1319,7 @@ function seed() {
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
     polls, pollvotes, audit, onotes, gameresults, games: {}, bounties, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
-      groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "nelson", minimap: true,
+      groupAlerts: true, craftAlerts: true, eventAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "nelson", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite" },
     role: "officer", pos: null };
 }
@@ -1796,6 +1797,12 @@ function evCheck() {
       const mins = Math.max(1, Math.round(until / 60));
       print(TAG + `<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes. You're down as ${SU_LABEL[mine.status].toLowerCase()} (${ROLE_PLURAL[mine.role]}).`);
       raidWarning(`<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes`); beep("reminder");
+    }
+    // The day before, a nudge about an event I haven't replied to (mirrors EV.Check).
+    const nk = "nudge:" + e.id;
+    if (db.settings.eventAlerts !== false && !mine && !db.reminded[nk] && until >= 12 * 3600 && until <= 36 * 3600) {
+      db.reminded[nk] = true; save();
+      print(TAG + `<span class="c-tech">${esc(e.title)}</span> is on ${fmtWhen(e.start)} and you haven't replied yet. Open <span class="c-tech">Events</span> to say if you're coming.`);
     }
     const pk = "prompt:" + e.id;
     if (amOfficer() && group.length && !e.attendanceAt && !db.reminded[pk] && now() >= e.start + 15 * 60 && now() <= EV.ends(e)) {
@@ -4765,6 +4772,17 @@ $("simRemind").onclick = () => {
   const mine = EV.mine(e.id);
   if (!mine || mine.status === "decline") print(`(Demo) Moved ${esc(e.title)} to 10 minutes from now. Reminders only go to people who replied Coming or Maybe, so reply first to see one.`);
   evCheck();
+};
+// Another officer moves the next event an hour later (mirrors the events collection's onChange).
+$("simMoveEvent").onclick = () => {
+  const e = nextEvent();
+  if (!e) { print("There are no upcoming events. Create one first."); return; }
+  const r = db.events[e.id], was = r.start, mine = EV.mine(e.id);
+  r.start += 3600; r.updated = now(); r.updatedBy = "Hardyy Blackmoor"; delete (db.reminded || {})[e.id]; save(); refresh();
+  if (mine && mine.status !== "decline" && db.settings.eventAlerts !== false) {
+    print(TAG + `<span class="c-tech">${esc(r.title)}</span> has moved from ${fmtWhen(was)} to ${fmtWhen(r.start)}. You're still down as ${SU_LABEL[mine.status].toLowerCase()}.`);
+    raidWarning(`<span class="c-tech">${esc(r.title)}</span> has moved to ${fmtWhen(r.start)}`); beep("reminder");
+  } else print(`(Demo) Hardyy Blackmoor moved ${esc(r.title)} an hour later. You're only told about events you've said you're coming to, or might.`);
 };
 $("simStart").onclick = () => {
   const e = nextEvent();

@@ -20,6 +20,7 @@ TLN.DEFAULTS = {
   alertReported = true, autoDecline = false,
   -- general
   loginAnnouncements = true, groupAlerts = true, craftAlerts = true,
+  eventAlerts = true, -- an event I'm going to is cancelled or moved; one I haven't replied to is tomorrow
   -- appearance
   rosterSort = "seen", rosterSortDesc = false, -- the roster's sort column (see SORTS in UI/Tabs/Roster.lua)
   theme = "nelson", minimap = true, -- "nelson" (the guild's colours), "game" (the game's own look) or "ellesmere" (EllesmereUI's)

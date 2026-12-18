@@ -12,6 +12,7 @@ local GENERAL = {
   { key = "loginAnnouncements", label = "Tell me about new announcements and polls when I log in" },
   { key = "groupAlerts", label = "Tell me when a guildie posts in the group finder" },
   { key = "craftAlerts", label = "Tell me when someone asks for something I can make" },
+  { key = "eventAlerts", label = "Tell me when events change, and about ones I haven't answered" },
 }
 
 local LOOT = {

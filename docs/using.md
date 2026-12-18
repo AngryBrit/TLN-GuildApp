@@ -46,7 +46,7 @@ A raid to Onyxia's Lair, Hyjal Summit or the Barrow Deeps shows that raid's pict
 
 Dungeon events work the same way: the form's **Dungeon** picker lists all of WoW Forever's dungeons, its new ones first and then the classic ones, by level, and fills in the title. A dungeon event's page shows the dungeon's level range and zone.
 
-If you said you're coming or might come, you get an alert 15 minutes before the start.
+If you said you're coming or might come, you get an alert 15 minutes before the start. You're also told if an officer cancels the event, brings it back, or moves it, and the 15-minute alert moves with it. The day before an event you haven't replied to, a line in chat reminds you to. Turn both off with **Tell me when events change, and about ones I haven't answered** in Settings.
 
 If an event needs a raid attunement and your character doesn't have it, you're told when you sign up. You can still sign up.
 
@@ -193,7 +193,7 @@ The addon can't see who killed whom, so claims are on trust: a screenshot in Dis
 Members of a listed guild are flagged when they join your group, appear nearby, become your target or open a trade, and their tooltip says their guild is listed. You get one nearby alert per guild, not one per member. Whispers, invites, duels and chat tags only work for players listed by name, because the game doesn't say which guild those come from.
 
 ## Settings
-Turn each warning on or off, choose whether to hear about new announcements at login, new group finder posts and craft requests you can make, and auto-decline invites from listed players. Officers can also choose which drops are collected for recording.
+Turn each warning on or off, choose whether to hear about new announcements at login, new group finder posts, craft requests you can make and changes to events, and auto-decline invites from listed players. Officers can also choose which drops are collected for recording.
 
 Under **Appearance**:
 - **Theme**: **The Lord Nelson** (the guild's dark blue look, the default) or **Blizzard UI**, which matches the game's own windows, with its frame, red buttons, tick boxes and gold headings. If you use EllesmereUI, there's also **EllesmereUI**, which gives the window EllesmereUI's look in your own accent colour and font. It's offered while EllesmereUI is running with its skinning on for The Lord Nelson (EllesmereUI's options, under Blizzard Skins+, Window Skins, Third-Party Addons). The theme changes straight away. You can also type `/tln theme` to swap between the first two, or `/tln theme guild`, `/tln theme blizzard` or `/tln theme ellesmere`.

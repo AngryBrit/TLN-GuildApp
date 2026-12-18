@@ -246,7 +246,29 @@ local function SanitizeSeries(r)
   }
 end
 
-Store.Register(EVENTS, { code = "ev", write = "officer", sanitize = SanitizeEvent,
+-- An event I said I'd come to (or might) has been cancelled or moved by an officer: tell me, and
+-- move its reminder. Only for changes made since I was last on, so a catch-up doesn't repeat old news.
+local function OnEventChange(id, rec, isNew, previous)
+  if isNew or not previous or previous.deleted or not TLN_DB.settings.eventAlerts or not TLN.IsNews(rec) then return end
+  local mine = EV.MySignUp(id)
+  if not mine or mine.status == "decline" or (previous.start or 0) < GetServerTime() then return end
+  local title = previous.title or "An event"
+  if rec.deleted or (rec.cancelled and not previous.cancelled) then
+    TLN.Notify(TLN.TECH .. title .. "|r on " .. TLN.FormatDateTime(previous.start) .. " has been cancelled.",
+      TLN.TECH .. title .. "|r has been cancelled", "reminder")
+  elseif previous.cancelled and not rec.cancelled then
+    if TLN_DB.reminded then TLN_DB.reminded[id] = nil end
+    TLN.Notify(TLN.TECH .. title .. "|r is back on, " .. TLN.FormatDateTime(rec.start) .. ". You're down as "
+      .. strlower(EV.STATUS_LABEL[mine.status]) .. ".", TLN.TECH .. title .. "|r is back on", "reminder")
+  elseif rec.start ~= previous.start and not rec.cancelled then
+    if TLN_DB.reminded then TLN_DB.reminded[id] = nil end -- remind me at the new time
+    TLN.Notify(TLN.TECH .. title .. "|r has moved from " .. TLN.FormatDateTime(previous.start) .. " to "
+      .. TLN.FormatDateTime(rec.start) .. ". You're still down as " .. strlower(EV.STATUS_LABEL[mine.status]) .. ".",
+      TLN.TECH .. title .. "|r has moved to " .. TLN.FormatDateTime(rec.start), "reminder")
+  end
+end
+
+Store.Register(EVENTS, { code = "ev", write = "officer", sanitize = SanitizeEvent, onChange = OnEventChange,
   expired = function(r, now) return Old(r.start or r.updated, now) end })
 Store.Register(SIGNUPS, { code = "su", write = "owner", sanitize = SanitizeSignup, onChange = KeepFirstReply,
   expired = function(r, now) return Old((r.start and r.start > 0) and r.start or r.updated, now) end })
@@ -547,7 +569,10 @@ function EV.Save(id, fields)
   e.author = e.author or TLN.Me()
   e.attended = e.attended or {}
   e.bench = e.bench or {}
-  return Store.Put(EVENTS, id or Store.NewId(), e)
+  local saved = Store.Put(EVENTS, id or Store.NewId(), e)
+  -- Moved: my own reminder should go off at the new time.
+  if saved and existing and existing.start ~= saved.start and TLN_DB.reminded then TLN_DB.reminded[saved.id] = nil end
+  return saved
 end
 
 -- Officers: put someone who signed up on standby for an event, or take them off it.
@@ -759,6 +784,9 @@ end
 -- Reminders and attendance prompts (checked every minute)
 ---------------------------------------------------------------------------
 
+-- A nudge about an event I haven't replied to, when it's this many hours away.
+EV.NUDGE_FROM_HOURS, EV.NUDGE_TO_HOURS = 12, 36
+
 local lastTopUp = 0
 local topUpFrom = 0 -- not before this: an officer who's been away should catch up first
 EV.TOPUP_WAIT = 90
@@ -787,6 +815,14 @@ function EV.Check()
           .. strlower(EV.STATUS_LABEL[mine.status]) .. " (" .. EV.ROLE_PLURAL[mine.role] .. ").",
           TLN.TECH .. e.title .. "|r starts in " .. mins .. " minutes", "reminder")
       end
+      -- The day before, a nudge about an event I haven't replied to.
+      local nudged = "nudge:" .. e.id
+      if TLN_DB.settings.eventAlerts and not mine and not TLN_DB.reminded[nudged]
+        and untilStart >= EV.NUDGE_FROM_HOURS * 3600 and untilStart <= EV.NUDGE_TO_HOURS * 3600 then
+        TLN_DB.reminded[nudged] = true
+        TLN.Print(TLN.TECH .. e.title .. "|r is on " .. TLN.FormatDateTime(e.start) .. " and you haven't replied yet. Open "
+          .. TLN.TECH .. "Events|r to say if you're coming.")
+      end
       local prompted = "prompt:" .. e.id
       if TLN.IAmOfficer() and IsInGroup() and not e.attendanceAt and not TLN_DB.reminded[prompted]
         and now >= e.start + EV.PROMPT_AFTER_MINUTES * 60 and now <= EV.Ends(e) then
@@ -802,7 +838,7 @@ function EV.Check()
   end
   -- Forget reminders for events that have gone.
   for k in pairs(TLN_DB.reminded) do
-    if not EV.Get((k:gsub("^prompt:", ""))) then TLN_DB.reminded[k] = nil end
+    if not EV.Get((k:gsub("^prompt:", ""):gsub("^nudge:", ""))) then TLN_DB.reminded[k] = nil end
   end
 end
 

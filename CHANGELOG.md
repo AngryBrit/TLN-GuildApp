@@ -33,6 +33,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 - Officer notes. Officers can keep a private note on any member, from the **Officer note** button on their
   profile: how they play, what they're working towards, anything officers should know. Only officers see
   it, and changes go in the officer log.
+- You're told when an officer cancels, brings back or moves an event you're coming to (or might), and its
+  15-minute reminder moves with it. The day before an event you haven't replied to, you get a reminder to
+  reply. Both can be turned off in Settings.
 
 ### Security
 
