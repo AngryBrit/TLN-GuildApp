@@ -14,6 +14,12 @@ local DAY = 86400
 
 local function ShowItemTip(row, r) W.ItemTooltip(row, r.link) end
 
+-- Who wants a drop: just my group or raid while I'm in one, unless that's turned off on the form.
+Tab.groupOnly = true
+local function WantedBy()
+  return Tab.groupOnly and TLN.Wishlist.GroupKeys() or nil
+end
+
 local function EventTitle(id)
   local e = id and id ~= "" and TLN.Events.Get(id)
   return e and e.title or nil
@@ -258,25 +264,42 @@ local function BuildWishlist(v)
   local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
   back:SetPoint("TOPRIGHT", 0, 0)
 
-  Tab.wishInput = W.Input(v, 400, "Shift-click an item into this box", 400)
+  local WL = TLN.Wishlist
+  Tab.wishInput = W.Input(v, 360, "Shift-click an item into this box", 400)
   Tab.wishInput:SetPoint("TOPLEFT", 0, -50)
   W.AcceptLinks(Tab.wishInput)
+  Tab.wishPriority = W.Dropdown(v, WL.PRIORITIES, WL.PRIORITY_LABEL, 140)
+  Tab.wishPriority:SetPoint("LEFT", Tab.wishInput, "RIGHT", 8, 0)
+  Tab.wishPriority:SetValue("u")
   local function Add()
-    local ok, err = TLN.Wishlist.Add(Tab.wishInput:GetText())
+    local ok, err = WL.Add(Tab.wishInput:GetText(), Tab.wishPriority.value)
     Tab.wishError:SetText(ok and "" or (err or ""))
     if ok then Tab.wishInput:SetText("") end
   end
   Tab.wishInput:SetScript("OnEnterPressed", function(self) Add() self:ClearFocus() end)
   local add = W.Button(v, "Add", 70, Add, true)
-  add:SetPoint("LEFT", Tab.wishInput, "RIGHT", 8, 0)
+  add:SetPoint("LEFT", Tab.wishPriority, "RIGHT", 8, 0)
   Tab.wishError = W.Label(v, 12)
-  Tab.wishError:SetPoint("LEFT", add, "RIGHT", 12, 0)
+  Tab.wishError:SetPoint("TOPLEFT", 0, -80)
 
+  -- Clicking an item's priority moves it on: best in slot, upgrade, off-spec, and round again.
+  local NEXT = { b = "u", u = "o", o = "b" }
   Tab.wishList = W.PagedList(v, {
-    top = -88, rows = 13,
-    columns = { { "Item", 8, 330 }, { "Also wanted by", 342, 300, true } },
+    top = -104, rows = 13,
+    columns = { { "Item", 8, 300 }, { "How much", 316, 100 }, { "Also wanted by", 424, 230, true } },
+    hotColumns = { [2] = true },
+    onCellEnter = function(cell, it)
+      GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(WL.PRIORITY_LABEL[WL.Priority(it)], 1, 1, 1)
+      GameTooltip:AddLine("Click to change how much you want it.", 0.7, 0.7, 0.7, true)
+      GameTooltip:Show()
+    end,
+    onCellClick = function(it)
+      WL.SetPriority(it.i, NEXT[WL.Priority(it)])
+      return true
+    end,
     onClick = function(it)
-      W.Confirm("Take " .. TLN.Wishlist.ItemText(it) .. " off your wishlist?", function() TLN.Wishlist.Remove(it.i) end)
+      W.Confirm("Take " .. WL.ItemText(it) .. " off your wishlist?", function() WL.Remove(it.i) end)
     end,
     onScroll = function() Tab:RefreshWishlist() end,
     onEnter = function(row, it) W.ItemTooltip(row, it.l) end, onLeave = W.HideTooltip,
@@ -288,14 +311,17 @@ function Tab:RefreshWishlist()
   local me = TLN.MyKey()
   self.wishList:SetItems(items, function(c, it)
     c[1]:SetText(TLN.Wishlist.ItemText(it))
+    local p = TLN.Wishlist.Priority(it)
+    c[2]:SetText((p == "b" and TLN.TECH or "") .. TLN.Wishlist.PRIORITY_LABEL[p] .. (p == "b" and "|r" or ""))
     local others = {}
     for _, w in ipairs(TLN.Wishlist.WhoWants(it.i)) do
       if TLN.Key(w.name) ~= me then others[#others + 1] = w.name end
     end
-    c[2]:SetText(table.concat(others, ", "))
+    c[3]:SetText(table.concat(others, ", "))
   end)
   self.wishList.empty:SetText("Nothing on your wishlist yet. Shift-click an item into the box above.")
-  self.wishList.footer:SetText(#items .. " of " .. TLN.Wishlist.MAX .. " items  ·  click one to remove it" .. self.wishList:PageText())
+  self.wishList.footer:SetText(#items .. " of " .. TLN.Wishlist.MAX .. " items  ·  click how much to change it, or an item to remove it"
+    .. self.wishList:PageText())
 end
 
 ---------------------------------------------------------------------------
@@ -333,7 +359,7 @@ function Tab:RefreshPending()
     c[2]:SetText(p.link)
     c[3]:SetText(p.player)
     c[4]:SetText(Loot.PlaceText(p))
-    local n = #TLN.Wishlist.WhoWants(p.itemId)
+    local n = #TLN.Wishlist.WhoWants(p.itemId, WantedBy())
     c[5]:SetText(n > 0 and (TLN.TECH .. n .. "|r") or "")
   end)
   local q = Loot.QUALITY_LABEL[TLN_DB.settings.lootQuality] or "Epic and better"
@@ -406,8 +432,12 @@ local function BuildForm(v)
   W.FieldLabel(v, "Note", 0, -202)
   f.note = W.Input(v, 658, "e.g. off-spec, or first one for the guild", 100)
   f.note:SetPoint("TOPLEFT", 0, -218)
+  f.groupOnly = W.Toggle(v, "Only people in my group", function(on)
+    Tab.groupOnly = on
+    Tab:ShowWanted()
+  end)
+  f.groupOnly:SetPoint("TOPLEFT", 0, -254)
   f.wanted = W.Label(v, 12)
-  f.wanted:SetPoint("TOPLEFT", 0, -256)
   f.wanted:SetWidth(658)
   f.wanted:SetSpacing(3)
 
@@ -434,6 +464,26 @@ local function BuildForm(v)
   f.dismiss:SetPoint("LEFT", cancel, "RIGHT", 8, 0)
 end
 
+-- Who wants the form's item, under "Only people in my group" while I'm in one.
+function Tab:ShowWanted()
+  local f = self.f
+  local inGroup = IsInGroup()
+  f.groupOnly:SetShown(inGroup)
+  f.groupOnly.text:SetShown(inGroup) -- the label isn't part of the box
+  f.groupOnly:SetChecked(self.groupOnly)
+  f.wanted:ClearAllPoints()
+  f.wanted:SetPoint("TOPLEFT", 0, inGroup and -284 or -256)
+  local only = WantedBy()
+  local wanted = TLN.Wishlist.WantedText(f.itemId, only)
+  if wanted ~= "" then
+    f.wanted:SetText(TLN.TECH .. "Wanted by|r  " .. wanted)
+  elseif only and TLN.Wishlist.WantedText(f.itemId) ~= "" then
+    f.wanted:SetText(TLN.MUTED .. "Nobody in your group has it on their wishlist. Untick the box to see who else does.|r")
+  else
+    f.wanted:SetText("")
+  end
+end
+
 -- id: edit a record; pid: record a pending drop; neither: record something new.
 function Tab:OpenForm(id, pid)
   local r = id and Loot.Get(id)
@@ -455,8 +505,8 @@ function Tab:OpenForm(id, pid)
   f.note:SetText(r and r.note or "")
   f.dismiss:SetShown(p ~= nil)
   local _, itemId = Loot.ParseLink(src and src.link or "")
-  local wanted = TLN.Wishlist.WantedText(itemId)
-  f.wanted:SetText(wanted ~= "" and (TLN.TECH .. "Wanted by|r  " .. wanted) or "")
+  f.itemId = itemId
+  self:ShowWanted()
   f.error:SetText("")
   self:Show("form")
   if not src then f.item:SetFocus() end

@@ -90,7 +90,7 @@ Each module registers its collections with `Store.Register`:
 | `polls` | `po` | Guild | Officers | 30 days after it closes |
 | `pollvotes` | `pv` | Guild | See below (`pollId:member`) | 30 days after the poll closes |
 | `loot` | `lo` | Guild | Officers | 365 days |
-| `wishlist` | `wl` | Guild | The owner, one list each | 180 days after it last changed |
+| `wishlist` | `wl` | Guild | The owner, one list each; each item `{ i, n, l, p }`, where the optional `p` is `b` best in slot, `u` upgrade or `o` off-spec (older versions drop it) | 180 days after it last changed |
 | `groups` | `gf` | Guild | The owner, one post each | Until it expires (2 hours at most) |
 | `attunements` | `at` | Guild | Officers | Until removed |
 | `bank` | `gb` | Guild | Officers (the tabs shown to members, by number, and `gold`) | Until removed |

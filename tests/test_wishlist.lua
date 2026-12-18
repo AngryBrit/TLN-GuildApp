@@ -70,9 +70,46 @@ Loot.Save(nil, { item = "|cffa335ee|Hitem:16800::::::::60:::::|h[Arcanist Boots]
 local who = WL.WhoWants(19375)
 check(#who == 3 and who[1].name == "Otherofficer Quayle", "best attendance comes first")
 check(who[2].name == "Altylass Hart" and who[3].name == "Memberlass Hart", "then fewer items in the last 30 days")
-check(WL.WantedText(19375):find("^Otherofficer Quayle %(100%%, none in 30 days%), Altylass Hart %(50%%, none in 30 days%)"),
-  "wanted-by text with attendance and recent loot")
+check(WL.WantedText(19375):find("^Otherofficer Quayle %(upgrade, 100%%, none in 30 days%), Altylass Hart %(upgrade, 50%%, none in 30 days%)"),
+  "wanted-by text with how much, attendance and recent loot")
 check(#WL.WhoWants(0) == 0 and WL.WantedText(99) == "", "nobody wants an unknown item")
+
+-- How much they want it
+SetMe("Memberlass Hart", 4)
+check(WL.Priority(WL.MyItems()[1]) == "u" and WL.MyItems()[1].p == nil, "an item is an upgrade unless I say otherwise")
+local before = WL.Mine().updated
+SetNow(NOW + 1)
+check(WL.SetPriority(19375, "b") and WL.Priority(WL.MyItems()[1]) == "b", "I can mark an item best in slot")
+check(WL.SetPriority(19375, "b") == nil and WL.SetPriority(19375, "x") == nil and WL.SetPriority(1, "o") == nil,
+  "an unchanged, unknown or missing priority does nothing")
+check(WL.Mine().updated > before, "and the change is shared")
+who = WL.WhoWants(19375)
+check(who[1].name == "Memberlass Hart" and who[1].p == "b", "best in slot comes before better attendance")
+check(WL.WantedText(19375):find("^Memberlass Hart %(best in slot,"), "and says so")
+WL.Add(GIRDLE, "o")
+check(WL.Priority(WL.MyItems()[2]) == "o", "a priority can be given when adding")
+WL.Add(Link(50001), "nonsense")
+check(WL.MyItems()[3].p == nil, "a made-up priority isn't kept")
+WL.Remove(50001)
+check(WL.MyItems()[1].p == "b" and WL.MyItems()[2].p == "o", "changing the list keeps the others' priorities")
+Receive(ns, "wishlist", "altylass hart", { owner = "Altylass Hart", name = "Altylass Hart",
+  items = { { i = 19375, n = "Robe", l = "", p = "zz" }, { i = 19137, n = "Girdle", l = "", p = "o" } },
+  updated = NOW, updatedBy = "Altylass Hart" }, "GUILD", "Altylass Hart-")
+local alty = WL.Get("Altylass Hart").items
+check(alty[1].p == nil and alty[2].p == "o", "a received list keeps only real priorities")
+who = WL.WhoWants(19137)
+check(#who == 3 and who[1].name == "Otherofficer Quayle" and who[2].p == "o" and who[3].p == "o", "off-spec comes after upgrades")
+
+-- Only my group
+GROUP, IN_RAID = { "Otherofficer Quayle" }, false
+local only = WL.GroupKeys()
+check(only and only["otherofficer quayle"] and only["memberlass hart"], "my group, me included")
+who = WL.WhoWants(19375, only)
+check(#who == 2 and who[1].name == "Memberlass Hart" and who[2].name == "Otherofficer Quayle", "just those in my group want it")
+check(not WL.WantedText(19375, only):find("Altylass"), "and the text leaves the rest out")
+GROUP = {}
+check(WL.GroupKeys() == nil, "not in a group, no filter")
+SetMe("Officerguy Steele", 1)
 
 -- Getting an item takes it off your list
 SetMe("Memberlass Hart", 4)

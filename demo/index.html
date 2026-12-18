@@ -607,11 +607,12 @@
             <div class="abs tech" style="left:0;top:0;font-size:16px">My wishlist</div>
             <div class="abs muted" style="left:0;top:24px;font-size:11px">Items you'd like from raids. Officers see who wants each drop. An item comes off when you get it.</div>
             <button class="btn" id="lwBack" style="right:0;top:0;width:70px">Back</button>
-            <input class="inp" id="lwItem" style="left:0;top:50px;width:400px" placeholder="Shift-click an item into this box" maxlength="80">
-            <button class="btn primary" id="lwAdd" style="left:408px;top:50px;width:70px">Add</button>
-            <div class="abs" id="lwError" style="left:490px;top:55px"></div>
-            <div class="abs muted" style="left:0;top:76px;font-size:10px">Preview only: you can't shift-click here, so type a name, e.g. Eye of Sulfuras.</div>
-            <div class="plist" id="wishList" style="top:92px"></div>
+            <input class="inp" id="lwItem" style="left:0;top:50px;width:360px" placeholder="Shift-click an item into this box" maxlength="80">
+            <button class="dd" id="lwPriority" style="left:368px;top:50px;width:140px"></button>
+            <button class="btn primary" id="lwAdd" style="left:516px;top:50px;width:70px">Add</button>
+            <div class="abs" id="lwError" style="left:0;top:80px"></div>
+            <div class="abs muted" style="right:0;top:80px;font-size:10px">Preview only: you can't shift-click here, so type a name, e.g. Eye of Sulfuras.</div>
+            <div class="plist" id="wishList" style="top:104px"></div>
           </div>
           <div class="view" id="loot-pending">
             <div class="abs tech" style="left:0;top:0;font-size:16px">Drops waiting to be recorded</div>
@@ -637,6 +638,7 @@
             <button class="dd" id="lfDay" style="left:358px;top:162px;width:216px"></button>
             <div class="lbl" style="left:0;top:202px">Note</div>
             <input class="inp" id="lfNote" style="left:0;top:218px;width:658px" placeholder="e.g. off-spec, or first one for the guild" maxlength="100">
+            <div class="tog" id="lfGroupOnly" style="left:0;top:254px"><div class="box"><i></i></div>Only people in my group</div>
             <div class="abs" id="lfWanted" style="left:0;top:256px;width:658px;line-height:1.5"></div>
             <button class="btn primary" id="lfSave" style="left:0;bottom:0;width:110px">Record</button>
             <button class="btn" id="lfCancel" style="left:118px;bottom:0;width:80px">Cancel</button>
@@ -1272,6 +1274,10 @@ function seed() {
   [["Pellew Thorne", ["Onslaught Girdle", "Eye of Sulfuras"]], ["Victorybell Drake", ["Onslaught Girdle", "Talisman of Ephemeral Power"]],
    ["Duckworth Grey", ["Robe of Volatile Power"]], ["Trafalgar Hood", ["Talisman of Ephemeral Power", "Choker of Enlightenment"]]]
     .forEach(([name, items]) => wishlists[name.toLowerCase()] = { owner: name.toLowerCase(), name, items, updated: NOW - DAY, updatedBy: name });
+  // How much they want them (the addon keeps p on each item; the demo keeps a map by item name).
+  wishlists["pellew thorne"].pri = { "Onslaught Girdle": "b" };
+  wishlists["victorybell drake"].pri = { "Onslaught Girdle": "o" };
+  wishlists["trafalgar hood"].pri = { "Talisman of Ephemeral Power": "b" };
   // Polls: one open (you haven't voted yet) and one closed.
   const polls = {}, pollvotes = {};
   polls.p1 = { id: "p1", question: "Which night suits you best for Blackwing Lair?", options: ["Friday", "Saturday", "Sunday"],
@@ -1337,8 +1343,8 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v23") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v23", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v24") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v24", JSON.stringify(db));
 db.bounties = db.bounties || {};
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
@@ -1953,23 +1959,33 @@ const LOOT = {
 };
 // ============ Wishlist logic (mirrors Modules/Wishlist.lua) ============
 const WL = {
+  PRIORITIES: ["b", "u", "o"], PRIORITY_LABEL: { b: "Best in slot", u: "Upgrade", o: "Off-spec" }, RANK: { b: 1, u: 2, o: 3 },
   mine: () => { const w = db.wishlists[MEK]; return w && !w.deleted ? w.items : []; },
   wants: (name, item) => { const w = db.wishlists[key(name)]; return !!(w && !w.deleted && w.items.includes(item)); },
-  // Best attendance first, then fewest items in the last 30 days.
-  whoWants(item) {
-    return live(db.wishlists).filter(([, w]) => w.items.includes(item)).map(([, w]) => {
-      const [a, t] = EV.attendanceFor(w.name); return { name: w.name, a, t, recent: LOOT.forPlayer(w.name, 30).length };
-    }).sort((x, y) => ((y.t ? y.a / y.t : -1) - (x.t ? x.a / x.t : -1)) || (x.recent - y.recent) || (x.name < y.name ? -1 : 1));
+  priority: (w, item) => (w && w.pri && WL.PRIORITY_LABEL[w.pri[item]]) ? w.pri[item] : "u",
+  myPriority: item => WL.priority(db.wishlists[MEK], item),
+  // Everyone in my group or raid, me included, or null when I'm not in one (WL.GroupKeys).
+  groupKeys: () => inGroup && group.length ? new Set([MEK, ...group.map(key)]) : null,
+  // Best in slot first, then best attendance, then fewest items in the last 30 days. only: a set of keys.
+  whoWants(item, only) {
+    return live(db.wishlists).filter(([k, w]) => w.items.includes(item) && (!only || only.has(k))).map(([, w]) => {
+      const [a, t] = EV.attendanceFor(w.name); return { name: w.name, p: WL.priority(w, item), a, t, recent: LOOT.forPlayer(w.name, 30).length };
+    }).sort((x, y) => (WL.RANK[x.p] - WL.RANK[y.p]) || ((y.t ? y.a / y.t : -1) - (x.t ? x.a / x.t : -1)) || (x.recent - y.recent) || (x.name < y.name ? -1 : 1));
   },
-  wantedText: item => WL.whoWants(item).map(w => `${esc(w.name)} (${w.t ? Math.round(w.a / w.t * 100) + "%" : "no attendance yet"}, ${w.recent === 0 ? "none" : w.recent === 1 ? "1 item" : w.recent + " items"} in 30 days)`).join(", "),
-  saveMine(items) { const w = db.wishlists[MEK] = { owner: MEK, name: ME, items }; touch(w); },
-  add(text) {
+  wantedText: (item, only) => WL.whoWants(item, only).map(w => `${esc(w.name)} (${WL.PRIORITY_LABEL[w.p].toLowerCase()}, ${w.t ? Math.round(w.a / w.t * 100) + "%" : "no attendance yet"}, ${w.recent === 0 ? "none" : w.recent === 1 ? "1 item" : w.recent + " items"} in 30 days)`).join(", "),
+  saveMine(items, pri) {
+    const old = (db.wishlists[MEK] && db.wishlists[MEK].pri) || {}, keep = {};
+    items.forEach(i => { const p = (pri && pri[i]) || old[i]; if (WL.PRIORITY_LABEL[p]) keep[i] = p; });
+    const w = db.wishlists[MEK] = { owner: MEK, name: ME, items, pri: keep }; touch(w);
+  },
+  setPriority(item, p) { if (!WL.PRIORITY_LABEL[p] || !WL.mine().includes(item) || WL.myPriority(item) === p) return; WL.saveMine([...WL.mine()], { [item]: p }); },
+  add(text, p) {
     const typed = (text || "").replace(/^\[|\]$/g, "").trim(), item = Object.keys(ITEMS).find(n => n.toLowerCase() === typed.toLowerCase());
     if (!item) return "Shift-click an item into the box.";
     const items = [...WL.mine()];
     if (items.includes(item)) return `${item} is already on your wishlist.`;
     if (items.length >= 40) return "Your wishlist is full (40 items). Remove something first.";
-    WL.saveMine([...items, item]); return null;
+    WL.saveMine([...items, item], WL.PRIORITY_LABEL[p] ? { [item]: p } : null); return null;
   },
   remove(item) { WL.saveMine(WL.mine().filter(x => x !== item)); },
   // Loot I got comes off my list.
@@ -3275,7 +3291,7 @@ function lootView(v) {
   if (v === "pending") {
     const list = LOOT.pending();
     pendingList.setItems(list, (c, p) => { c[0].textContent = `${DS[new Date(p.at * 1000).getDay()]} ${hm(p.at)}`; c[1].innerHTML = itemHtml(p); c[2].textContent = p.player; c[3].textContent = placeText(p);
-      const n = WL.whoWants(p.item).length; c[4].innerHTML = n ? `<span class="tech">${n}</span>` : ""; });
+      const n = WL.whoWants(p.item, lootGroupOnly ? WL.groupKeys() : null).length; c[4].innerHTML = n ? `<span class="tech">${n}</span>` : ""; });
     pendingList.empty.textContent = !db.settings.lootCapture ? "Recording drops is turned off in Settings."
       : db.settings.lootAuto ? "Nothing waiting. Drops are recorded straight away. Untick that in Settings to check each one here first."
       : `Nothing waiting. ${QUALITY_LABEL[db.settings.lootQuality]} drops show up here while you're in a group.`;
@@ -3335,11 +3351,22 @@ function lootForm(id, pid) {
   $("lfPlayer").value = src ? src.player : ""; $("lfSource").value = src ? src.source : ""; $("lfNote").value = r ? r.note : "";
   $("lfInstance").value = src ? src.instance || "" : "";
   $("lfDismiss").style.display = p ? "" : "none"; $("lfError").textContent = "";
-  const wanted = src ? WL.wantedText(src.item) : "";
-  $("lfWanted").innerHTML = wanted ? `<span class="tech">Wanted by</span>&nbsp; ${wanted}` : "";
+  lf.item = src ? src.item : "";
+  lfWanted();
   lfShow(); hideTip(); setView("loot", "form");
   if (!src) $("lfItem").focus();
 }
+// Who wants the form's item, just my group while I'm in one unless the box is unticked (Tab:ShowWanted).
+let lootGroupOnly = true;
+function lfWanted() {
+  const grouped = !!WL.groupKeys(), only = lootGroupOnly ? WL.groupKeys() : null;
+  $("lfGroupOnly").style.display = grouped ? "" : "none"; toggleEl($("lfGroupOnly"), lootGroupOnly);
+  $("lfWanted").style.top = grouped ? "284px" : "256px";
+  const wanted = lf.item ? WL.wantedText(lf.item, only) : "";
+  $("lfWanted").innerHTML = wanted ? `<span class="tech">Wanted by</span>&nbsp; ${wanted}`
+    : only && lf.item && WL.wantedText(lf.item) ? '<span class="muted">Nobody in your group has it on their wishlist. Untick the box to see who else does.</span>' : "";
+}
+makeToggle($("lfGroupOnly"), on => { lootGroupOnly = on; lfWanted(); });
 function lfShow() { $("lfEvent").textContent = (lf.events.find(([id]) => id === lf.event) || ["", "None"])[1]; $("lfDay").textContent = fmtDay(lf.at); }
 function lfColour() { const n = $("lfItem").value.trim().toLowerCase(), k = Object.keys(ITEMS).find(x => x.toLowerCase() === n);
   $("lfItem").style.color = k ? ({ 3: "#0070dd", 4: "#a335ee", 5: "#ff8000" })[ITEMS[k][0]] : "#fff"; }
@@ -3361,21 +3388,29 @@ $("lfEvent").onclick = () => openDropdown($("lfEvent"), lf.events.map(([id]) => 
 $("lfDay").onclick = () => openCalendar($("lfDay"), lf.at, t => { lf.at = t; lfShow(); });
 $("lfCancel").onclick = () => lootView(lf.pid ? "pending" : "list");
 $("lfDismiss").onclick = () => { LOOT.dismiss(lf.pid); lootView("pending"); };
+// Clicking an item's priority moves it on: best in slot, upgrade, off-spec, and round again.
+const WL_NEXT = { b: "u", u: "o", o: "b" };
+let wishPriority = "u";
+$("lwPriority").textContent = WL.PRIORITY_LABEL[wishPriority];
+$("lwPriority").onclick = () => openDropdown($("lwPriority"), WL.PRIORITIES, WL.PRIORITY_LABEL, wishPriority, v => { wishPriority = v; $("lwPriority").textContent = WL.PRIORITY_LABEL[v]; });
 const wishList = pagedList($("wishList"), { rows: 13,
-  columns: [["Item", 8, 330], ["Also wanted by", 342, 300, true]],
+  columns: [["Item", 8, 300], ["How much", 316, 100], ["Also wanted by", 424, 230, true]], hotColumns: [1],
+  onCellClick: (item, n) => { if (n !== 1) return false; WL.setPriority(item, WL_NEXT[WL.myPriority(item)]); wishView(); return true; },
   onClick: item => confirmPopup(`Take ${itemHtml({ item, q: itemQ(item) })} off your wishlist?`, () => { WL.remove(item); wishView(); }), onScroll: () => wishView(),
   onEnter: (row, item) => itemTip({ item, q: itemQ(item) }), onLeave: hideTip });
 function wishView() {
   const items = WL.mine();
   wishList.setItems(items, (c, item) => { c[0].innerHTML = itemHtml({ item, q: itemQ(item) });
-    c[1].textContent = WL.whoWants(item).filter(w => key(w.name) !== MEK).map(w => w.name).join(", "); });
+    const p = WL.myPriority(item);
+    c[1].innerHTML = `<span class="${p === "b" ? "tech" : ""}" title="Click to change how much you want it.">${WL.PRIORITY_LABEL[p]}</span>`;
+    c[2].textContent = WL.whoWants(item).filter(w => key(w.name) !== MEK).map(w => w.name).join(", "); });
   wishList.empty.textContent = "Nothing on your wishlist yet. Shift-click an item into the box above.";
-  wishList.footer.textContent = `${items.length} of 40 items  ·  click one to remove it` + wishList.pageText();
+  wishList.footer.textContent = `${items.length} of 40 items  ·  click how much to change it, or an item to remove it` + wishList.pageText();
   hideTip(); setView("loot", "wishlist");
 }
 $("lWish").onclick = () => { $("lwError").textContent = ""; wishView(); };
 $("lwBack").onclick = () => lootView("list");
-$("lwAdd").onclick = () => { const err = WL.add($("lwItem").value); $("lwError").textContent = err || ""; if (!err) { $("lwItem").value = ""; wishView(); } };
+$("lwAdd").onclick = () => { const err = WL.add($("lwItem").value, wishPriority); $("lwError").textContent = err || ""; if (!err) { $("lwItem").value = ""; wishView(); } };
 $("lwItem").onkeydown = e => { if (e.key === "Enter") $("lwAdd").onclick(); };
 $("ldWish").onclick = () => { const r = LOOT.get(tabState.lCurrent); if (!r) return; const err = WL.add(r.item);
   print(TAG + (err ? esc(err) : `${itemHtml(r)} is on your wishlist.`)); lootDetail(r.id); };

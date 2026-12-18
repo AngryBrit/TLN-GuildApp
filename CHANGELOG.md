@@ -42,6 +42,10 @@ Bullets under any other heading aren't picked up, so anything you want published
 - Point at the minimap button (or the AddOns button) to see what's waiting for you: events to reply to,
   polls to vote in, unread announcements, crafts you can make, your move in a game and, for officers,
   applicants, reports, bounty claims and drops to record.
+- Say how much you want each wishlist item: best in slot, upgrade or off-spec. **Wanted by** puts best in
+  slot first, and while you're in a group it shows only people in your group or raid (untick **Only people
+  in my group** to see everyone). Players on older versions see every item as wanted the same, and saving
+  their own list there drops their priorities, so update before setting them.
 
 ### Security
 
