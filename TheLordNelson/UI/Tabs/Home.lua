@@ -8,33 +8,56 @@ local UI = ns.UI
 
 local Tab = {}
 local AN
+local QUICK = { { "accept", "Coming" }, { "tentative", "Maybe" }, { "decline", "Can't" } }
 
 local function BuildMain(v)
   Tab.welcome = W.Label(v, 16, W.TECH)
   Tab.welcome:SetPoint("TOPLEFT", 0, 0)
   Tab.summary = W.Label(v, 12, W.MUTED)
   Tab.summary:SetPoint("TOPLEFT", 0, -24)
+  Tab.summary:SetWidth(658) Tab.summary:SetWordWrap(false)
+  Tab.since = W.Label(v, 12, W.MUTED)
+  Tab.since:SetPoint("TOPLEFT", 0, -42)
+  Tab.since:SetWidth(658) Tab.since:SetWordWrap(false)
 
   local soon = W.Label(v, 13, W.WHITE)
-  soon:SetPoint("TOPLEFT", 0, -56)
+  soon:SetPoint("TOPLEFT", 0, -74)
   soon:SetText("Coming up")
   local all = W.Button(v, "All events", 100, function() UI.Show("events") end)
-  all:SetPoint("TOPRIGHT", 0, -50)
+  all:SetPoint("TOPRIGHT", 0, -68)
   Tab.events = W.PagedList(v, {
-    top = -82, rows = 3, height = 100, emptyY = -40,
-    columns = { { "When", 8, 150 }, { "Event", 164, 250 }, { "Replies", 420, 120, true }, { "You", 546, 104 } },
+    top = -100, rows = 3, height = 100, emptyY = -40,
+    columns = { { "When", 8, 140 }, { "Event", 152, 210 }, { "Replies", 368, 116, true }, { "Your reply", 492, 164 } },
     onClick = function(e) UI.Show("events", "detail", e.id) end,
   })
   Tab.events.empty:SetText("No events planned yet.")
+  -- Quick reply: Coming / Maybe / Can't on each row, the current reply in the accent colour. The role
+  -- is the one already given, or the profile's.
+  for _, row in ipairs(Tab.events.rows) do
+    row.quick = {}
+    local x = 492
+    for _, s in ipairs(QUICK) do
+      local b = W.Button(row, s[2], 52, function()
+        if not row.item then return end
+        local r, err = TLN.Events.SignUp(row.item.id, s[1])
+        if not r and err then TLN.Print(err) end
+      end)
+      b:SetHeight(20)
+      b:SetPoint("LEFT", x, 0)
+      b.status, b.text = s[1], s[2]
+      row.quick[#row.quick + 1] = b
+      x = x + 56
+    end
+  end
 
   local head = W.Label(v, 13, W.WHITE)
-  head:SetPoint("TOPLEFT", 0, -196)
+  head:SetPoint("TOPLEFT", 0, -214)
   head:SetText("Announcements")
   Tab.post = W.Button(v, "Post announcement", 150, function() Tab:OpenForm() end, true)
-  Tab.post:SetPoint("TOPRIGHT", 0, -190)
+  Tab.post:SetPoint("TOPRIGHT", 0, -208)
 
   Tab.list = W.PagedList(v, {
-    top = -224, rows = 8,
+    top = -242, rows = 8,
     columns = { { "Title", 8, 380 }, { "Posted by", 400, 120, true }, { "Date", 530, 110, true } },
     onClick = function(r) Tab:ShowDetail(r.id) end,
     onScroll = function() Tab:RefreshMain() end,
@@ -57,6 +80,8 @@ function Tab:RefreshMain()
   local total, reviewing = TLN.Blacklist.Counts()
   bits[#bits + 1] = string.format("%d on the blacklist, %d awaiting review", total, reviewing)
   self.summary:SetText(table.concat(bits, "  ·  "))
+  local since = TLN.SinceLastOnText()
+  self.since:SetText(since ~= "" and ("Since you were last on: " .. since) or "")
   self.post:SetShown(TLN.IAmOfficer())
 
   local EV = TLN.Events
@@ -68,8 +93,14 @@ function Tab:RefreshMain()
     cells[1]:SetText(TLN.FormatDateTime(e.start))
     cells[2]:SetText(EV.TitleText(e))
     cells[3]:SetText(e.cancelled and "Cancelled" or EV.SummaryText(e.id))
+    cells[4]:SetText("")
     local mine = EV.MySignUp(e.id)
-    cells[4]:SetText(e.cancelled and "" or (mine and EV.STATUS_LABEL[mine.status] or (TLN.TECH .. "Reply|r")))
+    -- The game's buttons are gold already, so there the chosen one is white.
+    local chosen = W.GameLook() and "|cffffffff" or TLN.TECH
+    for _, b in ipairs(cells[1]:GetParent().quick) do
+      b:SetShown(not e.cancelled)
+      b:SetLabel((mine and mine.status == b.status) and (chosen .. b.text .. "|r") or b.text)
+    end
   end)
 
   local list = AN.List()

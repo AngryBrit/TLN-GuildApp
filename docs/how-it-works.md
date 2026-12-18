@@ -344,6 +344,10 @@ capture might not fire in combat, but nothing errors.
   load (a `/reload` within two minutes keeps the time from before it; with nothing saved, a day ago).
   `TLN.IsNews(rec)` is true for records changed since then. "New announcement", "New poll", bounty
   and craft request alerts only fire for news, so a reinstall's catch-up doesn't flood the chat.
+  Home's "Since you were last on" line comes from `TLN.SinceLastOn()` in
+  [Summary.lua](../TheLordNelson/Modules/Summary.lua), which counts others' changes since then.
+- **What's waiting.** `TLN.Waiting()` (also in Summary.lua) lists what needs me, from the same counts as
+  the tabs' badges, for the minimap and AddOns buttons' tooltips. It reads only; nothing is sent.
 - **Spec icons** in the line-up need nothing new in the sync. A profile's `spec` is text:
   the tick boxes save up to two names, main one first ("Holy, Shadow"), and older profiles hold whatever
   was typed. [Specs.lua](../TheLordNelson/Modules/Specs.lua) matches either to the class's three talent

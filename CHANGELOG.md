@@ -36,6 +36,12 @@ Bullets under any other heading aren't picked up, so anything you want published
 - You're told when an officer cancels, brings back or moves an event you're coming to (or might), and its
   15-minute reminder moves with it. The day before an event you haven't replied to, you get a reminder to
   reply. Both can be turned off in Settings.
+- Reply to your next three events straight from Home: each has **Coming**, **Maybe** and **Can't** buttons,
+  with your current reply picked out. Home also says what's new since you were last on: events, loot, polls,
+  craft requests and bounties.
+- Point at the minimap button (or the AddOns button) to see what's waiting for you: events to reply to,
+  polls to vote in, unread announcements, crafts you can make, your move in a game and, for officers,
+  applicants, reports, bounty claims and drops to record.
 
 ### Security
 

@@ -58,7 +58,12 @@ end
 function TheLordNelson_OnCompartmentEnter(_, button)
   GameTooltip:SetOwner(button or UIParent, "ANCHOR_LEFT")
   GameTooltip:AddLine("The Lord Nelson", 50/255, 160/255, 177/255)
-  GameTooltip:AddLine(TLN.Active() and "Guild window. Click to open." or ("Only for members of " .. TLN.GUILD .. "."), 1, 1, 1)
+  if TLN.Active() then
+    TLN.AddWaitingLines(GameTooltip)
+    GameTooltip:AddLine("Click to open the guild window.", 0.7, 0.7, 0.7)
+  else
+    GameTooltip:AddLine("Only for members of " .. TLN.GUILD .. ".", 1, 1, 1)
+  end
   GameTooltip:Show()
 end
 

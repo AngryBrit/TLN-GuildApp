@@ -43,7 +43,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 
 | Tab | What it does | Who can change things |
 |-----|--------------|-----------------------|
-| Home | Who's online, your next three events, open groups, craft requests you can make, and announcements | Officers post announcements |
+| Home | Who's online, what's new since you were last on, your next three events with quick replies, open groups, craft requests you can make, and announcements | Officers post announcements |
 | Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
 | Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |

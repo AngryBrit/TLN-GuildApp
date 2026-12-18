@@ -7,7 +7,7 @@ same in the [browser demo](../demo/index.html), which is a safe place to try it 
 
 The addon only works on characters in The Lord Nelson. On any other character, `/tln` just says so, and nothing is shown, sent or shared. Your saved data stays put for your guild characters.
 
-Open it with `/tln`, the minimap button, or the AddOns button by the minimap. Use the tabs down the left side. Drag the minimap button to move it round the minimap's edge.
+Open it with `/tln`, the minimap button, or the AddOns button by the minimap. Use the tabs down the left side. Drag the minimap button to move it round the minimap's edge. Point at either button to see what's waiting for you: events to reply to, polls to vote in, unread announcements, crafts you can make and your move in a game, and for officers, applicants, blacklist reports, bounty claims and drops to record.
 
 The first time you log in with the addon, a welcome screen comes straight up. It says what the addon does and asks you to set up your profile: press **Set up my profile**, then pick your role, tick your specs and save. If you choose **Later**, it asks again next time you log in, until your profile's set up or you tick **Don't show this again**. It waits if you're fighting or in a dungeon. If you've reinstalled, it closes by itself when your old profile comes back from the guild. Type `/tln welcome` to see it again.
 
@@ -15,7 +15,11 @@ The first time you log in with the addon, a welcome screen comes straight up. It
 
 ![The Home tab](images/home.png)
 
-Shows who's online, how many groups are looking for people, how many craft requests you can make, how many players are on the blacklist, the next three events with your reply, and the guild's announcements. New and pinned announcements are marked. If there are unread ones, you're told when you log in.
+Shows who's online, how many groups are looking for people, how many craft requests you can make, how many players are on the blacklist, the next three events, and the guild's announcements. New and pinned announcements are marked. If there are unread ones, you're told when you log in.
+
+Reply to each of the next three events with its **Coming**, **Maybe** or **Can't** button; your current reply is picked out. It uses the role you last gave for that event, or your profile's. To change your role or add a note, open the event.
+
+Under the summary, **Since you were last on** counts what others have added or changed while you were away: upcoming events, loot, open polls, craft requests and bounties. It's left out when there's nothing new.
 
 **Officers** can post, edit, pin and remove announcements.
 

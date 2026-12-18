@@ -130,6 +130,10 @@
     cursor: pointer; padding: 0 6px; white-space: nowrap; }
   .btn:hover { background: var(--dark2); border-color: #fff; }
   .btn.primary { background: var(--tech); color: var(--dark); font-weight: 500; }
+  .plist .row > span:has(.quick) { top: 0; height: 24px; overflow: visible; }
+  .plist .btn.quick { top: 2px; width: 52px; height: 20px; padding: 0; font-size: 12px; }
+  .btn.quick.chosen { color: var(--tech); }
+  #tln.game .btn.quick.chosen { color: #fff; }
   .btn:disabled { opacity: .45; cursor: default; }
   /* the game's gold coin (Interface\MoneyFrame\UI-GoldIcon), beside players with a bounty out */
   .coin { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px;
@@ -268,13 +272,14 @@
         <div class="tab" id="tab-home">
           <div class="view" id="home-main">
             <div class="abs tech" id="homeWelcome" style="left:0;top:0;font-size:16px"></div>
-            <div class="abs muted" id="homeSummary" style="left:0;top:24px"></div>
-            <div class="abs" style="left:0;top:56px;font-size:13px">Coming up</div>
-            <button class="btn" id="homeAllEvents" style="right:0;top:50px;width:100px">All events</button>
-            <div class="plist" id="homeEvents" style="top:82px;bottom:auto;height:100px"></div>
-            <div class="abs" style="left:0;top:196px;font-size:13px">Announcements</div>
-            <button class="btn primary" id="homePost" style="right:0;top:190px;width:150px">Post announcement</button>
-            <div class="plist" id="homeList" style="top:224px"></div>
+            <div class="abs muted" id="homeSummary" style="left:0;top:24px;width:658px;white-space:nowrap;overflow:hidden"></div>
+            <div class="abs muted" id="homeSince" style="left:0;top:42px;width:658px;white-space:nowrap;overflow:hidden"></div>
+            <div class="abs" style="left:0;top:74px;font-size:13px">Coming up</div>
+            <button class="btn" id="homeAllEvents" style="right:0;top:68px;width:100px">All events</button>
+            <div class="plist" id="homeEvents" style="top:100px;bottom:auto;height:100px"></div>
+            <div class="abs" style="left:0;top:214px;font-size:13px">Announcements</div>
+            <button class="btn primary" id="homePost" style="right:0;top:208px;width:150px">Post announcement</button>
+            <div class="plist" id="homeList" style="top:242px"></div>
           </div>
           <div class="view" id="home-detail">
             <div class="abs" id="anTitle" style="left:0;top:0;font-size:18px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
@@ -2285,6 +2290,43 @@ const AU = {
   },
 };
 
+// ============ What's waiting, and what's new (mirrors Modules/Summary.lua) ============
+// When I was last on: kept over a reload within two minutes, as TLN.LastOnSince does.
+const LAST_ON = (() => { const t = now(); return db.lastSeen && t - db.lastSeen < 120 && db.lastSince ? db.lastSince : (db.lastSeen || t - 2 * DAY); })();
+addEventListener("pagehide", () => { db.lastSeen = now(); db.lastSince = LAST_ON; save(); });
+const SM = {
+  add(out, n, one, many, tab) { if (n > 0) out.push({ n, text: `${n} ${n === 1 ? one : many}`, tab }); },
+  waiting() {
+    const out = [];
+    if (!inGuild()) return out;
+    SM.add(out, GMS.badge(), "game waiting for you", "games waiting for you", "games");
+    SM.add(out, EV.unanswered(), "event this week to reply to", "events this week to reply to", "events");
+    SM.add(out, PO.unvoted(), "poll to vote in", "polls to vote in", "polls");
+    SM.add(out, AN.unreadCount(), "unread announcement", "unread announcements", "home");
+    SM.add(out, PROF.forMeCount(), "craft request you can make", "craft requests you can make", "professions");
+    if (amOfficer()) {
+      SM.add(out, RC.appliedCount(), "applicant to look at", "applicants to look at", "recruitment");
+      SM.add(out, BL.counts()[1], "blacklist report to review", "blacklist reports to review", "blacklist");
+      SM.add(out, BT.waiting(), "bounty claim to check", "bounty claims to check", "blacklist");
+      SM.add(out, LOOT.pendingCount(), "drop waiting to be recorded", "drops waiting to be recorded", "loot");
+    }
+    return out;
+  },
+  // Others' changes since I was last on; my own don't count.
+  sinceLastOn() {
+    const out = [], t = now();
+    const count = (col, test) => Object.values(db[col] || {}).filter(r => !r.deleted && (r.updated || 0) > LAST_ON
+      && key(r.updatedBy || "") !== MEK && (!test || test(r))).length;
+    SM.add(out, count("events", e => e.start > t), "event added or changed", "events added or changed", "events");
+    SM.add(out, count("loot"), "item of loot", "items of loot", "loot");
+    SM.add(out, count("polls", PO.isOpen), "new poll", "new polls", "polls");
+    SM.add(out, count("requests", r => r.status === "open"), "craft request", "craft requests", "professions");
+    SM.add(out, count("bounties", r => r.kind === "bounty" && r.status === "open"), "new bounty", "new bounties", "blacklist");
+    return out;
+  },
+  sinceText: () => SM.sinceLastOn().map(s => s.text).join(", "),
+};
+
 // ============ Window, tabs and rail (mirrors UI/Window.lua) ============
 const tln = $("tln");
 const TABS = [
@@ -2460,10 +2502,11 @@ function pagedList(el, { rows, columns, onClick, onScroll, onEnter, onLeave, hot
 const homeList = pagedList($("homeList"), { rows: 11, columns: [["Title", 8, 380], ["Posted by", 400, 120, true], ["Date", 530, 110, true]],
   onClick: r => anDetail(r.id), onScroll: () => homeView("main") });
 homeList.empty.textContent = "No announcements yet.";
-const homeEvents = pagedList($("homeEvents"), { rows: 3, columns: [["When", 8, 150], ["Event", 164, 250], ["Replies", 420, 120, true], ["You", 546, 104]],
+const homeEvents = pagedList($("homeEvents"), { rows: 3, columns: [["When", 8, 140], ["Event", 152, 210], ["Replies", 368, 116, true], ["Your reply", 492, 164]],
   onClick: e => showTab("events", "detail", e.id) });
 homeEvents.empty.textContent = "No events planned yet."; homeEvents.empty.style.top = "40px";
 $("homeAllEvents").onclick = () => showTab("events");
+const HOME_QUICK = [["accept", "Coming"], ["tentative", "Maybe"], ["decline", "Can't"]];
 function homeView(v) {
   setView("home", v);
   if (v !== "main") return;
@@ -2477,9 +2520,14 @@ function homeView(v) {
   homeEvents.setItems(EV.upcoming().slice(0, 3), (c, e) => {
     c[0].textContent = fmtWhen(e.start); c[1].innerHTML = evTitleHtml(e);
     c[2].textContent = e.cancelled ? "Cancelled" : EV.summaryText(e.id);
+    // Quick reply (mirrors Home.lua): the current reply in the accent colour (white in the game's look).
     const mine = EV.mine(e.id);
-    c[3].innerHTML = e.cancelled ? "" : mine ? SU_LABEL[mine.status] : '<span class="tech">Reply</span>';
+    c[3].innerHTML = e.cancelled ? "" : HOME_QUICK.map(([s, label], i) =>
+      `<button class="btn quick${mine && mine.status === s ? " chosen" : ""}" data-s="${s}" style="left:${i * 56}px">${label}</button>`).join("");
+    c[3].querySelectorAll("button").forEach(b => b.onclick = ev => { ev.stopPropagation(); evSignUp(e.id, b.dataset.s); });
   });
+  const since = SM.sinceText();
+  $("homeSince").textContent = since ? "Since you were last on: " + since : "";
   const list = AN.list();
   homeList.setItems(list, (c, a) => {
     let tag = a.pinned ? '<span class="tech">Pinned</span>&nbsp; ' : "";
@@ -4481,6 +4529,12 @@ function placeMinimapButton() {
     addEventListener("mousemove", move); addEventListener("mouseup", up); ev.preventDefault();
   });
   b.addEventListener("click", () => { if (!moved) toggleWindow(); });
+  // The tooltip lists what's waiting (TLN.AddWaitingLines).
+  b.addEventListener("mouseenter", () => {
+    const w = SM.waiting();
+    b.title = "The Lord Nelson\n" + (w.length ? w.map(x => x.text).join("\n") : "Nothing waiting for you.")
+      + "\n\nClick to open the guild window. Drag to move this button.\nHide it in Settings, or with /tln minimap.";
+  });
 })();
 applyTheme(db.settings.theme);
 placeMinimapButton();

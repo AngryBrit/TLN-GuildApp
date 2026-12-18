@@ -37,6 +37,7 @@ Modules\Export.lua
 Modules\GameRules.lua
 Modules\Games.lua
 Modules\Welcome.lua
+Modules\Summary.lua
 
 UI\Widgets.lua
 UI\Window.lua
