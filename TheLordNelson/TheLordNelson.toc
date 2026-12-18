@@ -30,6 +30,7 @@ Modules\GroupFinder.lua
 Modules\Professions.lua
 Modules\GuildBank.lua
 Modules\Recruitment.lua
+Modules\OfficerNotes.lua
 Modules\Polls.lua
 Modules\Audit.lua
 Modules\Export.lua

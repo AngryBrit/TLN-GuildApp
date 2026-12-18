@@ -524,6 +524,16 @@
             <button class="btn" id="pWhisper" style="left:78px;bottom:0;width:80px">Whisper</button>
             <button class="btn" id="pInvite" style="left:166px;bottom:0;width:120px">Invite to group</button>
             <button class="btn primary" id="pEdit" style="left:294px;bottom:0;width:120px">Edit my profile</button>
+            <button class="btn" id="pNote" style="left:294px;bottom:0;width:100px">Officer note</button>
+          </div>
+          <div class="view" id="roster-note">
+            <div class="abs tech" id="onHeading" style="left:0;top:0;font-size:16px"></div>
+            <div class="lbl" style="left:0;top:34px">Only officers see this. Keep it factual: every officer can read it.</div>
+            <textarea class="inp" id="onText" style="left:0;top:52px;width:658px;height:300px" placeholder="How they play, what they're working towards, anything officers should know" maxlength="1000"></textarea>
+            <button class="btn primary" id="onSave" style="left:0;bottom:0;width:100px">Save note</button>
+            <button class="btn" id="onClear" style="left:108px;bottom:0;width:70px">Clear</button>
+            <button class="btn" id="onCancel" style="left:186px;bottom:0;width:80px">Cancel</button>
+            <div class="abs" id="onError" style="left:300px;bottom:6px"></div>
           </div>
           <div class="view" id="roster-gear">
             <div class="abs" id="shName" style="left:0;top:0;font-size:20px"></div>
@@ -1301,8 +1311,12 @@ function seed() {
     au(20, "Collingwud Ashford", "recruits", "added", "Hoste Wren"), au(6, "Victorybell Drake", "requests", "added", "Flask of the Titans for Victorybell Drake"),
     au(2, "Duckworth Grey", "signups", "added", "Duckworth Grey for Onyxia's Lair (Coming)")];
 
+  // Officer notes on members (officers only).
+  const onotes = { "pellew thorne": { member: "Pellew Thorne", text: "Steady main tank. Wants to lead the Sunday Onyxia run; give it a go next month.",
+    updated: NOW - 9 * DAY, updatedBy: "Hardyy Blackmoor" } };
+
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
-    polls, pollvotes, audit, gameresults, games: {}, bounties, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
+    polls, pollvotes, audit, onotes, gameresults, games: {}, bounties, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "nelson", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite" },
@@ -1317,8 +1331,8 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v22") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v22", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v23") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v23", JSON.stringify(db));
 db.bounties = db.bounties || {};
 db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
@@ -2241,6 +2255,7 @@ const AU_KINDS = {
   signups: ["sign-up", r => `${r.name} for ${(db.events[r.event] || {}).title || "an event"} (${SU_LABEL[r.status] || r.status})`],
   loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
   recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
+  onotes: ["officer note", r => r.member],
   blacklist: ["blacklist entry", r => r.kind === "guild" ? `<${r.name}>` : r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
   attunements: ["attunement", r => r.name], bank: ["guild bank tab shown to members", r => r.name],
   bounties: ["bounty", r => r.kind === "claim" ? `claim by ${r.hunter}${BT.get(r.bounty) ? " on " + BT.get(r.bounty).target : ""} (${r.status})`
@@ -3768,13 +3783,15 @@ function rosterDetail(k) {
   if (loot.length) html += `<div style="margin-bottom:12px"><span class="tech">Loot</span>&nbsp; ${loot.length} item(s) in the last 90 days, alts included: ${loot.slice(0, 4).map(itemHtml).join(", ")}${loot.length > 4 ? ", ..." : ""}</div>`;
   const rec = amOfficer() && RC.get(k);
   if (rec) html += field("Recruitment", RC.statusText(rec) + " (officers only, see the Recruitment tab)");
+  const note = ON.get(k);
+  if (note) html += `<div style="margin-bottom:12px"><span class="tech">Officer note</span>&nbsp; ${esc(note.text).replace(/\n/g, "<br>")}<br><span class="muted">Only officers see this. Last changed by ${esc(note.updatedBy || "?")} on ${fmtDate(note.updated)}.</span></div>`;
   if (p) html += `<div class="muted">Profile updated ${fmtDate(p.updated)}</div>`;
   else html += '<div class="muted">No profile yet. Profiles appear once a member logs in with the addon.</div>';
   $("pBody").innerHTML = html;
   const isMe = k === MEK;
   // Lay out only the buttons that apply.
   let x = 78;
-  [["pGear", gearOf(p).length > 0], ["pWhisper", !isMe], ["pInvite", !isMe], ["pEdit", isMe]].forEach(([id, show]) => {
+  [["pGear", gearOf(p).length > 0], ["pWhisper", !isMe], ["pInvite", !isMe], ["pEdit", isMe], ["pNote", amOfficer()]].forEach(([id, show]) => {
     $(id).style.display = show ? "" : "none";
     if (show) { $(id).style.left = x + "px"; x += parseInt($(id).style.width) + 8; } });
   setView("roster", "detail");
@@ -3843,6 +3860,31 @@ $("afSave").onclick = () => {
 $("afRemove").onclick = () => { const a = AT.get(afEditing); if (a) confirmPopup(`Stop checking ${esc(a.name)} for everyone?`, () => { AT.remove(a.id); attuneView(); }); };
 makeToggle($("rOnline"), () => { rosterList.offset = 0; rosterView("main"); });
 $("rMine").onclick = $("pEdit").onclick = rosterForm;
+// Officer notes (mirrors Modules/OfficerNotes.lua): one per member, officers only.
+const ON = {
+  get(n) { if (!amOfficer()) return null; const r = (db.onotes || {})[key(n)]; return r && !r.deleted && r.text ? r : null; },
+  set(n, text) {
+    if (!amOfficer()) return [null, "Only officers can write officer notes."];
+    db.onotes = db.onotes || {};
+    const k = key(n), ex = db.onotes[k] && !db.onotes[k].deleted ? db.onotes[k] : null;
+    text = String(text || "").trim().slice(0, 1000);
+    if (!text) { if (ex) { ex.deleted = true; touch(ex); } return [null]; }
+    if (ex && ex.text === text) return [ex];
+    const r = db.onotes[k] = { ...(ex || {}), member: pretty(n), text, deleted: undefined };
+    if (!ex) delete r.updated;
+    touch(r);
+    return [r];
+  },
+};
+function rosterNote() {
+  const k = tabState.rCurrent, m = db.roster.find(x => x.key === k), name = m ? m.name : pretty(k), note = ON.get(k);
+  $("onHeading").textContent = "Officer note on " + name; $("onText").value = note ? note.text : ""; $("onError").textContent = "";
+  setView("roster", "note"); $("onText").focus();
+}
+$("pNote").onclick = rosterNote;
+$("onSave").onclick = () => { const [, err] = ON.set(tabState.rCurrent, $("onText").value); if (err) { $("onError").textContent = err; return; } rosterDetail(tabState.rCurrent); };
+$("onClear").onclick = () => confirmPopup(`Clear the officer note on ${esc(pretty(tabState.rCurrent))}?`, () => { ON.set(tabState.rCurrent, ""); rosterDetail(tabState.rCurrent); });
+$("onCancel").onclick = () => rosterDetail(tabState.rCurrent);
 $("pBack").onclick = () => rosterView("main");
 $("pGear").onclick = () => rosterGear(tabState.rCurrent);
 $("shBack").onclick = () => rosterDetail(tabState.rCurrent);

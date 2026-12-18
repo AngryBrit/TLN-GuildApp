@@ -310,6 +310,7 @@ local function BuildDetail(v)
   d.whisper = W.Button(v, "Whisper", 80, function() W.Whisper(Tab.currentName) end)
   d.invite = W.Button(v, "Invite to group", 120, function() W.Invite(Tab.currentName) end)
   d.edit = W.Button(v, "Edit my profile", 120, function() Tab:OpenForm() end, true)
+  d.note = W.Button(v, "Officer note", 100, function() Tab:OpenNote() end)
 end
 
 local function Field(label, value)
@@ -405,6 +406,11 @@ function Tab:ShowDetail(key)
     add(Field("Recruitment", (days and ("On trial, day " .. days) or TLN.Recruitment.STATUS_LABEL[rec.status])
       .. " (officers only, see the Recruitment tab)"))
   end
+  local note = TLN.OfficerNotes.Get(self.currentName)
+  if note then
+    add(Field("Officer note", note.text .. "\n" .. TLN.MUTED .. "Only officers see this. Last changed by "
+      .. (note.updatedBy or "?") .. " on " .. TLN.FormatDate(note.updated) .. ".|r"))
+  end
   if p then
     add(TLN.MUTED .. "Profile updated " .. TLN.FormatDate(p.updated) .. "|r")
   else
@@ -415,7 +421,8 @@ function Tab:ShowDetail(key)
   local isMe = key == TLN.MyKey()
   -- Lay out only the buttons that apply.
   local prev = d.back
-  for _, pair in ipairs({ { d.gear, #TLN.Profiles.Gear(p) > 0 }, { d.whisper, not isMe }, { d.invite, not isMe }, { d.edit, isMe } }) do
+  for _, pair in ipairs({ { d.gear, #TLN.Profiles.Gear(p) > 0 }, { d.whisper, not isMe }, { d.invite, not isMe }, { d.edit, isMe },
+    { d.note, TLN.IAmOfficer() } }) do
     local b, show = pair[1], pair[2]
     b:SetShown(show)
     if show then
@@ -425,6 +432,49 @@ function Tab:ShowDetail(key)
     end
   end
   self:Show("detail")
+end
+
+---------------------------------------------------------------------------
+-- Officer note on a member (officers only)
+---------------------------------------------------------------------------
+
+local function BuildNote(v)
+  local n = {}
+  Tab.n = n
+  n.heading = W.Label(v, 16, W.TECH)
+  n.heading:SetPoint("TOPLEFT", 0, -2)
+  W.FieldLabel(v, "Only officers see this. Keep it factual: every officer can read it.", 0, -34)
+  n.text = W.MultiInput(v, 658, 300, "How they play, what they're working towards, anything officers should know",
+    TLN.OfficerNotes.MAX)
+  n.text.box:SetPoint("TOPLEFT", 0, -52)
+  n.error = W.Label(v, 12)
+  n.error:SetPoint("BOTTOMLEFT", 300, 6)
+  n.save = W.Button(v, "Save note", 100, function()
+    local _, err = TLN.OfficerNotes.Set(Tab.currentName, n.text:GetText())
+    if err then n.error:SetText(err) return end
+    Tab:ShowDetail(Tab.current)
+  end, true)
+  n.save:SetPoint("BOTTOMLEFT", 0, 0)
+  local clear = W.Button(v, "Clear", 70, function()
+    W.Confirm("Clear the officer note on " .. (Tab.currentName or "this member") .. "?", function()
+      TLN.OfficerNotes.Set(Tab.currentName, "")
+      Tab:ShowDetail(Tab.current)
+    end)
+  end)
+  clear:SetPoint("LEFT", n.save, "RIGHT", 8, 0)
+  local cancel = W.Button(v, "Cancel", 80, function() Tab:ShowDetail(Tab.current) end)
+  cancel:SetPoint("LEFT", clear, "RIGHT", 8, 0)
+end
+
+function Tab:OpenNote()
+  if not TLN.IAmOfficer() or not self.currentName then return end
+  local n = self.n
+  local note = TLN.OfficerNotes.Get(self.currentName)
+  n.heading:SetText("Officer note on " .. TLN.Pretty(self.currentName))
+  n.text:SetText(note and note.text or "")
+  n.error:SetText("")
+  self:Show("note")
+  n.text:SetFocus()
 end
 
 ---------------------------------------------------------------------------
@@ -854,9 +904,10 @@ UI.RegisterTab("roster", {
   build = function(frame)
     PR, AT, SP = TLN.Profiles, TLN.Attunements, TLN.Specs
     Tab.views = { main = W.View(frame), detail = W.View(frame), form = W.View(frame), attune = W.View(frame),
-      attuneForm = W.View(frame), gear = W.View(frame) }
+      attuneForm = W.View(frame), gear = W.View(frame), note = W.View(frame) }
     BuildMain(Tab.views.main)
     BuildDetail(Tab.views.detail)
+    BuildNote(Tab.views.note)
     BuildForm(Tab.views.form)
     BuildAttune(Tab.views.attune)
     BuildAttuneForm(Tab.views.attuneForm)

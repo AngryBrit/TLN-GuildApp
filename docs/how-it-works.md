@@ -101,6 +101,7 @@ Each module registers its collections with `Store.Register`:
 | `gameresults` | `gm` | Guild | The player who lost (for a draw, the one whose name sorts first) | 365 days |
 | `bounties` | `bt` | Guild | See below: officers write bounties, each hunter their own claim | Open ones a week after they end; collected ones 365 days |
 | `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
+| `onotes` | `on` | Officer | Officers (one note per member, `id` = the member's key) | Until removed |
 
 The write rules are `"officer"`, `"owner"`, `"member"`, or a function for anything finer:
 

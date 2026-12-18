@@ -28,6 +28,12 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Added
+
+- Officer notes. Officers can keep a private note on any member, from the **Officer note** button on their
+  profile: how they play, what they're working towards, anything officers should know. Only officers see
+  it, and changes go in the officer log.
+
 ### Security
 
 - Officer-only records are only sent to officers who ask on the officer channel, and records passed on by

@@ -48,7 +48,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
 | Games | Challenge a guildie to noughts and crosses, Connect four or Battleships, with sounds and a guild leaderboard | Everyone |
-| Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked |
+| Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked and keep private notes on members |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
 | Loot | Who got what on each raid night, from which boss, instance and event. Your wishlist, and who wants a drop. Officers' copies record good drops in their group automatically | Officers record loot, everyone keeps a wishlist |
 | Guild bank | What's in the guild vault and the guild's gold, as an officer last saw it, with a search across every tab | Officers' visits to the vault update it; officers choose which tabs members see |

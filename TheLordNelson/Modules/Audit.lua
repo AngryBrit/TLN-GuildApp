@@ -34,6 +34,7 @@ AU.KINDS = {
   wishlist = { "wishlist", function(r) return r.name end },
   polls = { "poll", function(r) return r.question end },
   recruits = { "applicant", function(r) return r.name end },
+  onotes = { "officer note", function(r) return r.member end },
   votes = { "recruitment vote", function(r) return r.name .. " on " .. TLN.Pretty(r.recruit) end },
   blacklist = { "blacklist entry", function(r) return r.kind == "guild" and ("<" .. r.name .. ">") or r.name end },
   requests = { "crafting request", function(r) return r.item .. " for " .. r.name end },
