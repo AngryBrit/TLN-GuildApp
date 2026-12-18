@@ -73,7 +73,9 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - **Never trust received data.** Every collection needs `sanitize` (types, length clamps) and a
   write rule. Permission is checked by the receiver against its own roster. Live records must come
   from their `updatedBy`; whispered catch-up records are relays and are checked against the claimed
-  author.
+  author, and only taken from a catch-up peer (`Sync.IsPeer`). A record dated more than 5 minutes
+  ahead is refused. Tests deliver whispered records with `Receive`, which makes the sender a peer;
+  `DeliverRaw` doesn't.
 - **Guild only.** The addon runs only on characters in `TLN.GUILD`. `TLN.Active()` is the switch.
   `TLN.On` events are skipped automatically while dormant, but anything else (hooks, tooltip or
   chat filters, tickers, delayed timers) must check `TLN.Active()` itself. Never wipe `TLN_DB` when

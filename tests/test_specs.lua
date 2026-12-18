@@ -141,6 +141,7 @@ check(EV.LineUp(e2.id).number["officerguy steele"] == 2, "at the end")
 SetNow(began + 500)
 check(EV.SignUp(e2.id, "accept", "dps").first == began + 400, "which is kept after that")
 local function hart(status, at, first)
+  SetNow(began + at)
   Store.Apply("signups", e2.id .. ":altylass hart", { owner = "Altylass Hart", name = "Altylass Hart", event = e2.id,
     status = status, role = "healer", note = "", start = e2.start, updated = began + at, updatedBy = "Altylass Hart",
     first = first and began + first })

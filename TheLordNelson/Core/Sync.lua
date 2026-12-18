@@ -14,6 +14,8 @@
 -- Live changes go to GUILD (or OFFICER). Sync replies are whispered. Records arriving on
 -- GUILD/OFFICER must come from the person who made the change; whispered sync replies are
 -- relays, so the receiver checks the claimed author against its own guild roster instead.
+-- Whispered records are only taken from a catch-up peer: whoever answered our request, or
+-- whoever we're answering, for a few minutes.
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -95,9 +97,17 @@ local function SendResult(ok, r)
   if E then
     if r == E.Success then return "ok" end
     if r == E.AddonMessageThrottle or r == E.ChannelThrottle then return "throttle" end
+    -- The game holds addon messages back during boss fights, and the guild isn't there during a
+    -- loading screen. Both pass, so wait rather than lose the message.
+    if (E.AddOnMessageLockdown and r == E.AddOnMessageLockdown) or (E.NotInGuild and r == E.NotInGuild) then
+      return "wait"
+    end
   end
   return "fail"
 end
+
+local WAIT_SECONDS = 900 -- how long a message held back by the game is kept trying (a long boss fight)
+local LOADING_SECONDS = 60 -- how long a guild message waits for the guild to come back after a loading screen
 
 local function Pump()
   if not TLN.Active() then
@@ -110,10 +120,12 @@ local function Pump()
   local q = (#high > 0) and high or low
   local item = q[1]
   if not item then pumping = false return end
+  item.first = item.first or GetTime()
   if (item.channel == "GUILD" or item.channel == "OFFICER") and not IsInGuild() then
-    -- Briefly out of the guild (a loading screen) or leaving it: there's nobody to send it to.
-    table.remove(q, 1)
-    C_Timer.After(0.2, Pump)
+    -- Briefly out of the guild (a loading screen): wait for it. Leaving the guild for good makes
+    -- the addon dormant, which empties the queue above.
+    if GetTime() - item.first > LOADING_SECONDS then table.remove(q, 1) end
+    C_Timer.After(1, Pump)
     return
   end
   if item.channel == "WHISPER" and Sync.Offline(item.target) then
@@ -124,6 +136,10 @@ local function Pump()
   local res = SendResult(pcall(C_ChatInfo.SendAddonMessage, PREFIX, item.msg, item.channel, item.target))
   if res == "throttle" then
     C_Timer.After(1.5, Pump)
+    return
+  end
+  if res == "wait" and GetTime() - item.first < WAIT_SECONDS then
+    C_Timer.After(2, Pump)
     return
   end
   if item.channel == "WHISPER" then
@@ -145,6 +161,9 @@ local function Enqueue(msg, channel, target, bulk)
   end
 end
 
+-- Room left in the send queues, in messages.
+local function Room() return MAX_QUEUE - #high - #low end
+
 -- Splits a payload into "D" messages.
 function Sync.Chunks(payload)
   local id = string.format("%x", math.random(0x10000, 0xFFFFF))
@@ -160,24 +179,64 @@ function Sync.Encode(def, id, rec)
   return Codec.Serialize({ c = def.code, i = id, r = def.wire and def.wire(rec) or rec })
 end
 
+-- True if a record is too big to send: receivers drop anything over MAX_CHUNKS.
+function Sync.TooBig(def, id, rec)
+  local ok, payload = pcall(Sync.Encode, def, id, rec)
+  return not ok or math.ceil(#payload / CHUNK) > MAX_CHUNKS
+end
+
+-- Queues a record's chunks, all or none: half a record is no use to anyone. Returns false if
+-- there wasn't room.
 local function SendRecord(def, id, rec, channel, target, bulk)
-  for _, msg in ipairs(Sync.Chunks(Sync.Encode(def, id, rec))) do
+  local chunks = Sync.Chunks(Sync.Encode(def, id, rec))
+  if #chunks > Room() then return false end
+  for _, msg in ipairs(chunks) do
     Enqueue(msg, channel, target, bulk)
   end
+  return true
 end
 
 local function IsOfficerScope(def) return def.channel == "OFFICER" end
 
--- Sends every record in scope changed after the given times.
+-- Catch-up peers: whispered records are only taken from someone we're swapping updates with.
+-- [key] = GetTime() until which they count.
+local PEER_SECONDS = 300
+local PEER_RENEW = 120
+local peers = {}
+
+local function AddPeer(key)
+  if key then peers[key] = math.max(peers[key] or 0, GetTime() + PEER_SECONDS) end
+end
+
+-- Counts someone as a catch-up peer for a few minutes (the tests use it to deliver whispered records).
+function Sync.AddPeer(name) AddPeer(TLN.Key(name)) end
+
+function Sync.IsPeer(name)
+  local key = TLN.Key(name)
+  return key ~= nil and (peers[key] or 0) >= GetTime()
+end
+
+-- Sends every record in scope changed after the given times. Each collection goes oldest first,
+-- so if the transfer's cut short (a /reload, or someone logging off), what arrived is everything
+-- up to some time, and the next catch-up carries on from there.
 local function SendSince(marks, officerScope, channel, target)
   local now = GetServerTime()
+  if channel == "WHISPER" then AddPeer(TLN.Key(target)) end
   for name, def in pairs(Store.defs) do
     if IsOfficerScope(def) == officerScope then
       local since = (marks[def.code] or 0) - MARGIN
+      local list = {}
       for id, r in pairs(Store.All(name)) do
         if (r.updated or 0) > since and not (def.expired and def.expired(r, now)) then
-          SendRecord(def, id, r, channel, target, true)
+          list[#list + 1] = { id = id, r = r }
         end
+      end
+      table.sort(list, function(a, b)
+        if (a.r.updated or 0) ~= (b.r.updated or 0) then return (a.r.updated or 0) < (b.r.updated or 0) end
+        return a.id < b.id
+      end)
+      for _, e in ipairs(list) do
+        if not SendRecord(def, e.id, e.r, channel, target, true) then break end
       end
     end
   end
@@ -246,6 +305,9 @@ function Sync.Handle(kind, fn)
 end
 
 local awaiting = {}
+local asked = {}      -- [scope] = GetTime() of our last request, so answers to it are recognised
+local ANSWER_SECONDS = 300 -- how long after asking an answer still counts
+local REASK_SECONDS = 30   -- unanswered this long, ask again when someone with the addon turns up
 local reportUntil = 0 -- after a sync someone asked for, say how many updates came in until then
 local REPORT_WINDOW = 120
 
@@ -254,10 +316,10 @@ function Sync.Request(manual)
     if manual then TLN.Print(TLN.InactiveMessage()) end
     return
   end
-  awaiting.Q = true
+  awaiting.Q, asked.Q = true, GetTime()
   Enqueue("Q" .. Marks(false), "GUILD")
   if TLN.IAmOfficer() then
-    awaiting.R = true
+    awaiting.R, asked.R = true, GetTime()
     Enqueue("R" .. Marks(true), "OFFICER")
   end
   if manual then
@@ -360,8 +422,20 @@ local function OnRecord(payload, channel, sender)
   if Store.Apply(def.name, msg.i, msg.r) and channel == "WHISPER" then NoteReceived() end
 end
 
+-- Nobody answered our last request (no one else with the addon was online): someone who's just
+-- turned up can, so ask again, after a moment to let their own login settle.
+local reasking = false
+local function ReaskIfUnanswered()
+  if reasking or not awaiting.Q or GetTime() - (asked.Q or 0) < REASK_SECONDS then return end
+  reasking = true
+  C_Timer.After(3 + math.random() * 4, function()
+    reasking = false
+    if awaiting.Q and GetTime() - (asked.Q or 0) >= REASK_SECONDS then Sync.Request(false) end
+  end)
+end
+
 function Sync.OnAddonMessage(prefix, msg, channel, sender)
-  if prefix ~= PREFIX or not TLN_DB or not TLN.Active() then return end
+  if TLN.IsSecret(prefix) or prefix ~= PREFIX or not TLN_DB or not TLN.Active() then return end
   if TLN.IsSecret(msg) or TLN.IsSecret(sender) or type(msg) ~= "string" then return end
   local sk, me = TLN.Key(sender), TLN.MyKey()
   if not sk or sk == me then return end
@@ -375,9 +449,15 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
     local id, i, n, chunk = msg:match("^D(%x+):(%d+):(%d+):(.*)$")
     i, n = tonumber(i), tonumber(n)
     if not id or not i or not n or n > MAX_CHUNKS or i < 1 or i > n then return end
+    if channel == "WHISPER" then
+      -- Whispered records are relays, so only from someone we're catching up with.
+      if not Sync.IsPeer(sk) then return end
+      peers[sk] = math.max(peers[sk], GetTime() + PEER_RENEW)
+    end
     CleanBuffers()
-    local bk = sk .. ":" .. id
+    local bk = sk .. ":" .. channel .. ":" .. id
     local b = buffers[bk]
+    if b and b.n ~= n then b = nil end -- a different record that happens to share the id
     if not b then
       b = { n = n, parts = {}, got = 0, t = GetTime() }
       buffers[bk] = b
@@ -409,10 +489,16 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
     end)
 
   elseif kind == "S" or kind == "T" then
+    -- "I'm answering": S on the guild channel, T on the officer channel from an officer only.
+    if kind == "S" and channel ~= "GUILD" then return end
+    if kind == "T" and (channel ~= "OFFICER" or not TLN.IsOfficer(sender)) then return end
     local target = msg:sub(2)
     local scope = kind == "S" and "Q" or "R"
     if target == me then
-      -- Someone is answering us: send back anything we've changed since our last sync.
+      -- Someone is answering us: take their records, and send back anything we've changed since
+      -- our last sync.
+      if not asked[scope] or GetTime() - asked[scope] > ANSWER_SECONDS then return end
+      AddPeer(sk)
       if awaiting[scope] then
         awaiting[scope] = nil
         local last = TLN_DB.sync[scope] or 0
@@ -427,12 +513,16 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
 
   elseif kind == "H" then
     -- "I'm running it too": only to us, and it never sets off the update notice.
-    if channel == "WHISPER" then NoteUser(sk, msg:sub(2)) end
+    if channel == "WHISPER" then
+      NoteUser(sk, msg:sub(2))
+      ReaskIfUnanswered()
+    end
 
   elseif kind == "V" then
     if channel ~= "GUILD" then return end
     NoteUser(sk, msg:sub(2))
     Hello(sk, sender)
+    ReaskIfUnanswered()
     local theirs, mine = VersionNumber(msg:sub(2)), VersionNumber(TLN.VERSION)
     if theirs >= mine then versionReply = nil end -- someone's already told the guild about this version or newer
     if theirs > mine then

@@ -7,8 +7,11 @@ local TLN, EV, Store = ns.TLN, ns.TLN.Events, ns.Store
 local DAY, HOUR = 86400, 3600
 
 local function signup(e, owner, status, role, at)
+  local was = NOW
+  SetNow(math.max(NOW, at or NOW)) -- a reply can't arrive before it's made
   Store.Apply("signups", e.id .. ":" .. owner:lower(), { owner = owner, name = owner, event = e.id, status = status,
     role = role or "dps", note = "", start = e.start, updated = at or NOW, updatedBy = owner })
+  SetNow(was)
 end
 
 -- Standby --------------------------------------------------------------------------------------------

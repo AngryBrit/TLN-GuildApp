@@ -82,13 +82,17 @@ function Store.NewId()
   return string.format("%s-%x-%x", me, GetServerTime(), counter + math.random(0, 4095) * 16)
 end
 
--- Latest change time held for a collection (used for delta sync).
+-- How far ahead of the server clock a record's time may be. Server time is shared, so anything
+-- further ahead was made up, and would otherwise win every merge and stop catch-up for its collection.
+Store.FUTURE_SLACK = 300
+
+-- Latest change time held for a collection (used for delta sync), never later than now.
 function Store.Watermark(col)
   local w = 0
   for _, r in pairs(Store.All(col)) do
     if (r.updated or 0) > w then w = r.updated end
   end
-  return w
+  return math.min(w, GetServerTime() + Store.FUTURE_SLACK)
 end
 
 ---------------------------------------------------------------------------
@@ -129,6 +133,10 @@ function Store.Put(col, id, rec)
   rec.createdBy = (existing and existing.createdBy) or rec.createdBy or TLN.Me()
   rec.updated = math.max(GetServerTime(), ((existing and existing.updated) or 0) + 1)
   rec.updatedBy = TLN.Me()
+  if ns.Sync.TooBig and ns.Sync.TooBig(def, id, rec) then
+    TLN.Print("That's too much to share with the guild in one go. Try making it shorter.")
+    return nil
+  end
   all[id] = rec
   Recorded(col, id, rec, existing)
   ns.Sync.Broadcast(def, id, rec)
@@ -151,6 +159,31 @@ end
 -- Incoming changes
 ---------------------------------------------------------------------------
 
+-- A fixed text for a value, keys sorted, so two copies of the addon compare records the same way.
+local function Canon(v)
+  if type(v) ~= "table" then return type(v):sub(1, 1) .. tostring(v) end
+  local keys = {}
+  for k in pairs(v) do keys[#keys + 1] = k end
+  table.sort(keys, function(a, b) return Canon(a) < Canon(b) end)
+  local out = {}
+  for _, k in ipairs(keys) do out[#out + 1] = Canon(k) .. "=" .. Canon(v[k]) end
+  return "{" .. table.concat(out, ",") .. "}"
+end
+
+-- True if an incoming record should replace the stored one. Newer wins. Two changes made in the
+-- same second are settled the same way on every copy: the author whose name sorts first, then the
+-- record whose text sorts first. Otherwise each copy would keep its own and never agree.
+local function Wins(rec, existing)
+  if not existing then return true end
+  local a, b = rec.updated, existing.updated or 0
+  if a ~= b then return a > b end
+  local ra, rb = TLN.Key(rec.updatedBy) or "", TLN.Key(existing.updatedBy) or ""
+  if ra ~= rb then return ra < rb end
+  local ca, cb = Canon(rec), Canon(existing)
+  return ca ~= cb and ca < cb
+end
+Store.Wins = Wins
+
 -- Returns true if anything changed.
 function Store.Apply(col, id, rec)
   local def = defs[col]
@@ -158,6 +191,7 @@ function Store.Apply(col, id, rec)
   if def.channel == "OFFICER" and not TLN.IAmOfficer() then return false end
 
   rec.updated = tonumber(rec.updated) or 0
+  if rec.updated > GetServerTime() + Store.FUTURE_SLACK then return false end
   rec.updatedBy = TLN.Clean(rec.updatedBy, 48)
   rec.createdBy = TLN.Clean(rec.createdBy, 48)
   rec.deleted = rec.deleted == true or nil
@@ -176,7 +210,7 @@ function Store.Apply(col, id, rec)
 
   local all = Store.All(col)
   local existing = all[id]
-  if existing and rec.updated <= (existing.updated or 0) then return false end
+  if not Wins(rec, existing) then return false end
   if not Store.CanWrite(col, rec.updatedBy, rec, existing) then return false end
   all[id] = rec
   Recorded(col, id, rec, existing)
@@ -257,6 +291,14 @@ function Store.Init()
       bl[k] = e
     end
     TLN_DB.entries = nil
+  end
+  -- Records from before future times were refused: bring any far-future time back to now, so the
+  -- record can be changed again and catch-up asks for its collection properly.
+  local limit = GetServerTime() + Store.FUTURE_SLACK
+  for col in pairs(defs) do
+    for _, r in pairs(Store.All(col)) do
+      if type(r) == "table" and (tonumber(r.updated) or 0) > limit then r.updated = GetServerTime() end
+    end
   end
   Store.Prune()
 end

@@ -209,6 +209,14 @@ matches every answer it gave.
 record arriving there must come from the same player as its `updatedBy`, on the collection's own
 channel.
 
+**Times from the future are refused.** Server time is shared, so a record whose `updated` is more than
+5 minutes (`Store.FUTURE_SLACK`) ahead of the server clock was made up. It's refused, `Store.Watermark`
+never reports a time past that, and `Store.Init` brings any such time already saved back to now.
+Otherwise one record could win every merge and stop catch-up for its collection.
+
+**Same-second changes** are settled the same way on every copy (`Store.Wins`): newer wins; on a tie the
+author whose key sorts first; then the record whose canonical text (keys sorted) sorts first.
+
 **Catching up at login.** About 15 seconds after login, the addon sends `Q` (and `R`, for officers)
 with the newest `updated` time it holds for each collection. Everyone who can answer waits a random
 1 to 7 seconds. The first to answer announces it with `S`/`T`, so the rest stand down, then whispers
@@ -217,8 +225,23 @@ missed messages. On seeing someone answer, the requester whispers back anything 
 own last catch-up, so changes made while nobody else was online still spread. Whispered records are
 relays, so the receiver checks the write rule against the claimed author instead of the sender.
 
+Because of that, whispered records are only taken from a **catch-up peer**: someone who answered our
+`Q`/`R` (their `S`/`T` naming us, within 5 minutes of our request) or someone we're answering. A peer
+counts for 5 minutes, renewed by 2 minutes with every chunk they send. `S` only counts on the guild
+channel, and `T` only on the officer channel from an officer.
+
+Each collection's records are sent **oldest first**, and a record is queued only if all its chunks fit.
+A transfer cut short then leaves the requester with everything up to some time, so its watermark is
+honest and the next catch-up carries on from there. `Store.Put` refuses a record too big to send
+(over 60 chunks), since every receiver would drop it.
+
+If nobody answers (no one else with the addon was online), the request is sent again, a few seconds
+after the first `V` or `H` that arrives 30 seconds or more after it.
+
 **Sending is paced.** Two queues, live changes first and catch-up after, are sent a message at a
-time. If the game reports throttling, the queue waits and tries again.
+time. If the game reports throttling, the queue waits and tries again. If it holds addon messages back
+(`AddOnMessageLockdown`, during boss fights) or says we're not in a guild (a loading screen), the
+message is tried again every 2 seconds, for up to 15 minutes and 1 minute respectively.
 
 **Whispers to someone who's logged off are dropped.** Each one would make the game print "No player
 named 'X' is currently playing.", and a catch-up reply can be hundreds of messages. Before sending a

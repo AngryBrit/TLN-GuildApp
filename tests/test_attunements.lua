@@ -163,7 +163,8 @@ check(TLN.Export.Roster("sheet"):find("\tAttuned\t"), "the roster export has an 
 check(not ns.Store.NewId():find(" ", 1, true), "a new record id has no spaces")
 -- Officers with surnames made ids with spaces before 2.12.0: those are still accepted and counted
 SetMe("Officerguy Steele", 1)
+SetNow(NOW + 500)
 Receive(ns, "attunements", "otherofficer quayle-6000-1", { name = "Winter Raid", short = "WR", quests = "90002",
-  items = "", achievement = 0, order = 9, updated = NOW + 500, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
+  items = "", achievement = 0, order = 9, updated = NOW, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
 check(AT.Get("otherofficer quayle-6000-1") ~= nil, "an attunement whose id has a space is accepted")
 check(PR.CleanAtt("std-ony,otherofficer quayle-6000-1") == "otherofficer quayle-6000-1,std-ony", "and kept on profiles")

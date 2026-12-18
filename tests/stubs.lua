@@ -230,7 +230,8 @@ C_ChatInfo = {
     return 0
   end,
 }
-Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 } }
+Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8, NotInGuild = 10,
+  AddOnMessageLockdown = 11 } }
 
 -- Loading -------------------------------------------------------------------------------------
 function LoadAddon()
@@ -250,8 +251,14 @@ function Boot(db)
   FireEvent("GUILD_ROSTER_UPDATE")
 end
 
--- Delivers a record from another player, the way the addon would receive it.
+-- Delivers a record from another player, the way the addon would receive it. A whispered record is a
+-- catch-up relay, so the sender is made a catch-up peer first (use DeliverRaw to skip that).
 function Receive(ns, col, id, rec, channel, sender)
+  if channel == "WHISPER" then ns.Sync.AddPeer(sender) end
+  DeliverRaw(ns, col, id, rec, channel, sender)
+end
+
+function DeliverRaw(ns, col, id, rec, channel, sender)
   local def = ns.Store.Def(col)
   for _, msg in ipairs(ns.Sync.Chunks(ns.Sync.Encode(def, id, rec))) do
     ns.Sync.OnAddonMessage("TLN", msg, channel, sender)

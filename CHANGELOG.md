@@ -28,8 +28,25 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Security
 
-Nothing yet.
+- Officer-only records are only sent to officers who ask on the officer channel, and records passed on by
+  whisper are only taken from the guildie you're catching up with, for a few minutes. Before, a tampered copy
+  of the addon could ask for officer records or pass off made-up changes as an officer's.
+- A record dated in the future is refused. One could stop everyone catching up on that kind of record, and
+  couldn't be changed afterwards. Any already saved are brought back to the present.
+
+### Fixed
+
+- Updates made during a boss fight, or just before a loading screen, are sent once the game allows it,
+  instead of being lost.
+- If nobody else with the addon was online when you logged in, you now catch up as soon as someone is.
+- A catch-up cut short (a `/reload`, or someone logging off) no longer leaves gaps that never fill: each
+  kind of record is sent oldest first, so the next catch-up carries on where it stopped.
+- Two officers changing the same thing in the same second could each keep their own version for good. Now
+  every copy settles on the same one.
+- Something too big to share with the guild is refused when you save it, instead of being saved but never
+  reaching anyone.
 
 ## [2.20.0] - 2026-12-17
 ### Added
