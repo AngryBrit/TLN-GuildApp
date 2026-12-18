@@ -47,6 +47,8 @@ Bullets under any other heading aren't picked up, so anything you want published
   in my group** to see everyone, and if the game hides anyone's name in an instance, everyone's shown).
   Players on older versions see every item as wanted the same, and saving
   their own list there drops their priorities, so update before setting them.
+- The guild window makes the game's usual sounds when you open and close it and when you pick a page from
+  the list down its side, as the character window does.
 
 ### Security
 

@@ -72,6 +72,14 @@ local function UpdateRail()
   end
 end
 
+-- The game's own window sounds, as the character window makes them, on the game's sound effects volume.
+local function GameSound(kit)
+  local id = SOUNDKIT and SOUNDKIT[kit]
+  if id and PlaySound then PlaySound(id) end
+end
+
+local function WindowSound(open) GameSound(open and "IG_CHARACTER_INFO_OPEN" or "IG_CHARACTER_INFO_CLOSE") end
+
 function UI.Build()
   if UI.frame then return end
   local f = CreateFrame("Frame", "TLNMainFrame", UIParent, "BackdropTemplate")
@@ -94,6 +102,20 @@ function UI.Build()
   W.PaintWindow(f)
   f:Hide()
   tinsert(UISpecialFrames, "TLNMainFrame")
+  -- Sounds when it's opened and closed, however that's done (the button, Escape, /tln). Not when the
+  -- whole interface is hidden and shown again (Alt+Z, a cut scene): the window stays open through that.
+  -- Hooked rather than set, so a skin's own scripts on the window still run.
+  f:HookScript("OnShow", function(self)
+    if self.open then return end
+    self.open = true
+    WindowSound(true)
+  end)
+  f:HookScript("OnHide", function(self)
+    -- Still shown: only the interface around it was hidden. Replaced: UI.Rebuild is swapping windows.
+    if self:IsShown() or self.replaced then return end
+    self.open = false
+    WindowSound(false)
+  end)
 
   local chrome = W.Chrome(f) -- the window's lines (see W.Chrome)
   local accent = chrome:CreateTexture(nil, "ARTWORK")
@@ -160,7 +182,10 @@ function UI.Build()
     else
       hl:SetColorTexture(W.TECH[1], W.TECH[2], W.TECH[3], 0.2)
     end
-    b:SetScript("OnClick", function() UI.Show(def.key) end)
+    b:SetScript("OnClick", function()
+      GameSound("IG_CHARACTER_INFO_TAB") -- the character window's tab sound
+      UI.Show(def.key)
+    end)
     if def.bottom then b:SetPoint("BOTTOMLEFT", 0, def.bottom) end
     def.button = b
 
@@ -204,6 +229,7 @@ function UI.Rebuild()
   local old = UI.frame
   if not old then return end -- not built yet: the next open uses the current theme anyway
   local wasShown, current = old:IsShown(), UI.current
+  old.replaced = true -- swapping windows shouldn't sound like closing and opening one
   old:Hide()
   old:SetScript("OnDragStart", nil)
   old:SetScript("OnDragStop", nil)
@@ -211,7 +237,10 @@ function UI.Rebuild()
   UI.frame = nil
   for _, def in ipairs(tabOrder) do def.button, def.frame, def.tab = nil, nil, nil end
   UI.Build()
-  if wasShown then UI.Show(current or "home") end
+  if wasShown then
+    UI.frame.open = true
+    UI.Show(current or "home")
+  end
 end
 
 -- Called by Core when data changes.
