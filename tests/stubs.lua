@@ -12,7 +12,31 @@ NOW = 1765000000
 function SetNow(t) NOW = t end
 function GetServerTime() return NOW end
 function GetTime() return NOW end
-function date(f, t) return os.date(f, t) end
+-- The test VM's os.date only does "!" (GMT) for "!*t", so format GMT strings from that table here.
+local DAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
+local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+  "November", "December" }
+function date(f, t)
+  if type(f) == "string" and f:sub(1, 1) == "!" and f ~= "!*t" then
+    local d = os.date("!*t", t)
+    return (f:sub(2):gsub("%%(.)", function(c)
+      if c == "Y" then return string.format("%04d", d.year) end
+      if c == "m" then return string.format("%02d", d.month) end
+      if c == "d" then return string.format("%02d", d.day) end
+      if c == "H" then return string.format("%02d", d.hour) end
+      if c == "M" then return string.format("%02d", d.min) end
+      if c == "S" then return string.format("%02d", d.sec) end
+      if c == "w" then return tostring(d.wday - 1) end
+      if c == "A" then return DAYS[d.wday] end
+      if c == "a" then return DAYS[d.wday]:sub(1, 3) end
+      if c == "B" then return MONTHS[d.month] end
+      if c == "b" then return MONTHS[d.month]:sub(1, 3) end
+      if c == "%" then return "%" end
+      error("date stub: %" .. c .. " isn't supported")
+    end))
+  end
+  return os.date(f, t)
+end
 
 -- Lua 5.1 globals the game provides --------------------------------------
 strlower = string.lower

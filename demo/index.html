@@ -1602,7 +1602,8 @@ const EV = {
   },
   firstReply: su => su.first || su.updated || 0, // changing a reply keeps its place, unless they'd said they can't come
   closesAt: e => e && e.closes ? e.start - e.closes * 60 : null,
-  isLate(e, su) { const c = EV.closesAt(e); return c !== null && (su.updated || 0) > c; },
+  statusAt: su => su.statusAt || su.updated || 0, // when the reply itself last changed (not its role or note)
+  isLate(e, su) { const c = EV.closesAt(e); return c !== null && EV.statusAt(su) > c; },
   onStandby: (e, n) => !!(e && (e.bench || []).some(b => key(b) === key(n))),
   summaryText(id) {
     const s = EV.summary(id);
@@ -1684,10 +1685,10 @@ function evSignUp(id, status, role) {
   if (e.cancelled) { print(TAG + "That event has been cancelled."); return; }
   const cur = EV.mine(id), p = PR.get(ME);
   role = role || (cur && cur.role) || (p && p.role) || "dps";
-  const s = db.signups[id + ":" + MEK] = { owner: MEK, name: ME, event: id, start: e.start, status, role, note: cur ? cur.note : "", first: cur && !(cur.status === "decline" && status !== "decline") ? EV.firstReply(cur) : now() };
+  const same = cur && cur.status === status, wasLate = same && EV.isLate(e, cur), closes = EV.closesAt(e);
+  const s = db.signups[id + ":" + MEK] = { owner: MEK, name: ME, event: id, start: e.start, status, role, note: cur ? cur.note : "", first: cur && !(cur.status === "decline" && status !== "decline") ? EV.firstReply(cur) : now(), statusAt: same ? EV.statusAt(cur) : now() };
   touch(s);
-  const closes = EV.closesAt(e);
-  if (closes !== null && now() > closes) print(TAG + `Sign-ups for ${esc(e.title)} closed at ${hm(closes)}, so your reply is marked late.`);
+  if (EV.isLate(e, s) && !wasLate) print(TAG + `Sign-ups for ${esc(e.title)} closed at ${hm(closes)}, so your reply is marked late.`);
   const a = status !== "decline" && AT.get(e.attune);
   if (a && AT.status(ME, a.id) === false) print(TAG + `You're not attuned to ${esc(a.name)} yet. Type <span class="c-tech">/tln attune</span> to see what's needed.`);
 }
@@ -3090,14 +3091,18 @@ function gmOpen(id) {
   tabState.gmCurrent = id;
   gamesView("game");
 }
-const gmColour = p => p === 1 ? "var(--tech)" : GM_GOLD;
+// Player 1 has the theme's accent; player 2 is gold, or blue in the Blizzard look, whose accent is gold.
+const GM_BLUE = "#59a6ff";
+const gmGameLook = () => $("tln").classList.contains("game");
+const gmColour = p => p === 1 ? "var(--tech)" : gmGameLook() ? GM_BLUE : GM_GOLD;
+const gmColourName = p => gmGameLook() ? (p === 1 ? "gold" : "blue") : p === 2 ? "gold" : $("tln").classList.contains("eui") ? "the accent colour" : "blue";
 function gmDraw() {
   const s = db.games[tabState.gmCurrent];
   if (!s) { gamesView("lobby"); return; }
   $("gmTitle").textContent = `${GM_LABEL[s.game]} with ${s.oppName}`;
   if (s.game === "bs") $("gmWhoLine").textContent = s.p === 1 ? "You fire first." : `${s.oppName} fires first.`;
   else {
-    const marks = s.game === "ttt" ? ["X", "O"] : ["blue", "gold"];
+    const marks = s.game === "ttt" ? ["X", "O"] : [gmColourName(1), gmColourName(2)];
     $("gmWhoLine").innerHTML = `You're <span style="color:${gmColour(s.p)}">${marks[s.p - 1]}</span>, ${esc(s.oppName)} is `
       + `<span style="color:${gmColour(3 - s.p)}">${marks[2 - s.p]}</span>. ${s.p === 1 ? "You go first." : "They go first."}`;
   }
@@ -3288,7 +3293,7 @@ $("lfCancel").onclick = () => lootView(lf.pid ? "pending" : "list");
 $("lfDismiss").onclick = () => { LOOT.dismiss(lf.pid); lootView("pending"); };
 const wishList = pagedList($("wishList"), { rows: 13,
   columns: [["Item", 8, 330], ["Also wanted by", 342, 300, true]],
-  onClick: item => { WL.remove(item); wishView(); }, onScroll: () => wishView(),
+  onClick: item => confirmPopup(`Take ${itemHtml({ item, q: itemQ(item) })} off your wishlist?`, () => { WL.remove(item); wishView(); }), onScroll: () => wishView(),
   onEnter: (row, item) => itemTip({ item, q: itemQ(item) }), onLeave: hideTip });
 function wishView() {
   const items = WL.mine();

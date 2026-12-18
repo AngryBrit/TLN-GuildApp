@@ -56,11 +56,46 @@ end
 
 Store.Register(RECIPES, { code = "rc", write = "owner", sanitize = SanitizeRecipes })
 
--- Recipe ids in a record, as a list of numbers.
+-- Recipe ids in a record, as a list of numbers. Parsed once per version of the list, since the
+-- directory, search and badges read every list on each redraw. Don't change the list returned.
+local parsed = setmetatable({}, { __mode = "k" })
 function PROF.Ids(r)
+  if not r then return {} end
+  local s = tostring(r.ids or "")
+  local c = parsed[r]
+  if c and c.s == s then return c.list end
   local out = {}
-  for n in tostring(r and r.ids or ""):gmatch("%d+") do out[#out + 1] = tonumber(n) end
+  for n in s:gmatch("%d+") do out[#out + 1] = tonumber(n) end
+  parsed[r] = { s = s, list = out }
   return out
+end
+
+-- Everyone's recipe lists, leaving out anyone no longer in the guild (once the roster has loaded).
+local function Lists()
+  local loaded = TLN.RosterLoaded()
+  return Store.List(RECIPES, function(r) return not loaded or TLN.IsGuildMember(r.owner) end)
+end
+
+-- Removes my own lists for professions I no longer have. profs is my profile's list ({ n = name }).
+-- Names are compared loosely ("Alchemy" and "Classic Alchemy" match), so a list is only removed
+-- when no profession I have could be it. Returns how many were removed.
+function PROF.ForgetDropped(profs)
+  local me = TLN.MyKey()
+  if not me or type(profs) ~= "table" or #profs == 0 then return 0 end
+  local have = {}
+  for _, p in ipairs(profs) do
+    local k = ProfKey(p.n or "")
+    if k ~= "" then have[#have + 1] = k end
+  end
+  local removed = 0
+  for _, r in ipairs(Store.List(RECIPES, function(r) return r.owner == me end)) do
+    local k, kept = ProfKey(r.prof), false
+    for _, h in ipairs(have) do
+      if k:find(h, 1, true) or h:find(k, 1, true) then kept = true break end
+    end
+    if not kept and Store.Delete(RECIPES, r.id) then removed = removed + 1 end
+  end
+  return removed
 end
 
 local names = {}
@@ -144,7 +179,7 @@ end
 -- Everyone's recipe lists, grouped for the directory: { prof, name, owner, skill, max, count, updated, id }.
 function PROF.Crafters()
   local list = {}
-  for _, r in ipairs(Store.List(RECIPES)) do
+  for _, r in ipairs(Lists()) do
     list[#list + 1] = { id = r.id, prof = r.prof, name = r.name, owner = r.owner, skill = r.skill, max = r.max,
       count = #PROF.Ids(r), updated = r.updated }
   end
@@ -163,7 +198,7 @@ function PROF.Search(text)
   local s = strlower(TLN.Clean(text, 40))
   if #s < 2 then return {} end
   local found = {}
-  for _, r in ipairs(Store.List(RECIPES)) do
+  for _, r in ipairs(Lists()) do
     for _, id in ipairs(PROF.Ids(r)) do
       local name = PROF.RecipeName(id)
       if name and strlower(name):find(s, 1, true) then
@@ -189,7 +224,7 @@ end
 function PROF.WhoCanMake(recipeId, itemName)
   local who, seen = {}, {}
   local wanted = itemName and strlower(itemName) or nil
-  for _, r in ipairs(Store.List(RECIPES)) do
+  for _, r in ipairs(Lists()) do
     for _, id in ipairs(PROF.Ids(r)) do
       local match = (recipeId and recipeId > 0 and id == recipeId)
         or (wanted and (not recipeId or recipeId == 0) and strlower(PROF.RecipeName(id) or "") == wanted)
@@ -415,7 +450,8 @@ local function OnRequestChange(id, rec, isNew, previous)
     elseif rec.status == "open" and previous.status == "claimed" then
       TLN.Print(previous.crafterName .. " can't make your " .. PROF.ItemText(rec) .. " after all. It's open again.")
     end
-  elseif isNew and rec.owner ~= me and rec.status == "open" and TLN_DB.settings.craftAlerts and PROF.ICanMake(rec) then
+  elseif isNew and rec.owner ~= me and rec.status == "open" and TLN_DB.settings.craftAlerts and TLN.IsNews(rec)
+    and PROF.ICanMake(rec) then
     TLN.Print(rec.name .. " is asking for " .. PROF.ItemText(rec) .. (rec.qty > 1 and (" x" .. rec.qty) or "")
       .. ". You can make it. Open " .. TLN.TECH .. "Professions|r to claim it.")
   end
@@ -451,12 +487,17 @@ function PROF.Requests(show)
   return list
 end
 
--- Open requests from other people that I know the recipe for.
+-- Open requests from other people that I know the recipe for. Kept until the next change, since the
+-- tab badge, Home and the Requests button all ask on each redraw.
+local forMe = { serial = -1, n = 0 }
 function PROF.ForMeCount()
-  local n, me = 0, TLN.MyKey()
+  local me = TLN.MyKey()
+  if forMe.serial == TLN.changeSerial and forMe.me == me then return forMe.n end
+  local n = 0
   for _, r in ipairs(Store.List(REQUESTS, function(r) return r.status == "open" and r.owner ~= me end)) do
     if PROF.ICanMake(r) then n = n + 1 end
   end
+  forMe.serial, forMe.me, forMe.n = TLN.changeSerial, me, n
   return n
 end
 

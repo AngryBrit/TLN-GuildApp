@@ -9,7 +9,6 @@ local UI = ns.UI
 local Tab = {}
 local PROF
 
-local MUTED = "|cffb8c4ce"
 local SHOW = { "open", "mine", "all" }
 local SHOW_LABEL = { open = "Open", mine = "Mine", all = "All" }
 
@@ -147,10 +146,10 @@ function Tab:ShowMember(id, keep)
   if not keep then m.list.offset = 0 end
   m.list:SetItems(items, function(c, x)
     if x.header then
-      c[1]:SetText(TLN.TECH .. (m.folded[x.name] and "[+]  " or "[-]  ") .. x.name .. "|r  " .. MUTED .. x.count .. "|r")
+      c[1]:SetText(TLN.TECH .. (m.folded[x.name] and "[+]  " or "[-]  ") .. x.name .. "|r  " .. TLN.MUTED .. x.count .. "|r")
       c[2]:SetText("")
     else
-      c[1]:SetText((x.indent and "     " or "") .. (x.name or (MUTED .. "Recipe " .. x.id .. "|r")))
+      c[1]:SetText((x.indent and "     " or "") .. (x.name or (TLN.MUTED .. "Recipe " .. x.id .. "|r")))
       c[2]:SetText(x.itemLink or "")
     end
   end)
@@ -290,7 +289,7 @@ function Tab:ShowRequest(id)
   if r.note ~= "" then lines[#lines + 1] = TLN.TECH .. "Note|r   " .. r.note end
   local who = PROF.WhoCanMake(r.recipe, r.item)
   lines[#lines + 1] = TLN.TECH .. "Who can make it|r   "
-    .. (#who > 0 and table.concat(who, ", ") or (MUTED .. "Nobody has shared this recipe yet.|r"))
+    .. (#who > 0 and table.concat(who, ", ") or (TLN.MUTED .. "Nobody has shared this recipe yet.|r"))
   d.body:SetText(table.concat(lines, "\n"))
 
   local show = {

@@ -9,7 +9,6 @@ local UI = ns.UI
 local Tab = {}
 local PO
 
-local MUTED = "|cffb8c4ce"
 local BAR_W = 300
 
 local function Percent(n, total)
@@ -47,7 +46,7 @@ function Tab:RefreshList()
   local list = PO.List()
   self.list:SetItems(list, function(c, p)
     local open = PO.IsOpen(p)
-    c[1]:SetText(open and p.question or (MUTED .. p.question .. "|r"))
+    c[1]:SetText(open and p.question or (TLN.MUTED .. p.question .. "|r"))
     c[2]:SetText(StatusText(p))
     c[3]:SetText(PO.Results(p.id).total)
     local mine = PO.MyVote(p.id)
@@ -156,7 +155,7 @@ function Tab:ShowDetail(id)
       local n = res.counts[i] or 0
       local pct = Percent(n, res.total)
       row.fill:SetWidth(math.max(1, BAR_W * pct / 100))
-      row.count:SetText(n .. "  " .. MUTED .. "(" .. pct .. "%)|r")
+      row.count:SetText(n .. "  " .. TLN.MUTED .. "(" .. pct .. "%)|r")
     end
   end
 

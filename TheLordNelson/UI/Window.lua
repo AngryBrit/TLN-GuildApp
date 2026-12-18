@@ -48,8 +48,13 @@ local function UpdateRail()
       b:Hide()
     end
     local n = def.badge and def.badge() or 0
-    b.label:SetText(def.label .. (n > 0 and ("  " .. TLN.TECH .. n .. "|r") or ""))
     local on = UI.current == def.key
+    -- The guild look paints the open tab in the accent colour, so its count would vanish: it takes the
+    -- label's dark colour there instead.
+    local plain = on and not W.Skin() and not W.GameLook()
+    local colour = plain and string.format("|cff%02x%02x%02x", math.floor(W.DARK[1] * 255 + 0.5),
+      math.floor(W.DARK[2] * 255 + 0.5), math.floor(W.DARK[3] * 255 + 0.5)) or TLN.TECH
+    b.label:SetText(def.label .. (n > 0 and ("  " .. colour .. n .. "|r") or ""))
     if b.mark then b.mark:SetShown(on) end
     if W.Skin() then
       -- EllesmereUI look: a lighter plate and an accent bar on the open tab, the others dimmed

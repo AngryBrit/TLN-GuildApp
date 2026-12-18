@@ -10,11 +10,21 @@ local UI = ns.UI
 local Tab = {}
 local GM, R
 
--- Game marks. Player 1 (the challenger) is tech blue in every theme; player 2 is gold.
+-- Game marks. Player 1 (the challenger) has the theme's accent; player 2 is gold, or blue in the
+-- Blizzard look, whose accent is already gold.
 local GOLD = { 0.96, 0.76, 0.26 }
+local BLUE = { 0.35, 0.65, 1.0 }
 local HIT = { 0.86, 0.33, 0.28 }
 local SUNK = { 0.55, 0.16, 0.14 }
-local function PlayerColour(p) return p == 1 and W.TECH or GOLD end
+local function PlayerColour(p)
+  if p == 1 then return W.TECH end
+  return W.GameLook() and BLUE or GOLD
+end
+local function ColourName(p)
+  if W.GameLook() then return p == 1 and "gold" or "blue" end
+  if p == 2 then return "gold" end
+  return W.Skin() and "the accent colour" or "blue"
+end
 local function Hex(c) return string.format("|cff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255) end
 
 -- A square on a board: a flat button with a mark texture and a hover tint.
@@ -348,9 +358,8 @@ function Tab:DrawGame()
   if s.game == "bs" then
     g.who:SetText(s.p == 1 and "You fire first." or s.oppName .. " fires first.")
   else
-    local me = marks and marks[s.p] or "blue"
-    local them = marks and marks[3 - s.p] or "gold"
-    if not marks and s.p == 2 then me, them = "gold", "blue" end
+    local me = marks and marks[s.p] or ColourName(s.p)
+    local them = marks and marks[3 - s.p] or ColourName(3 - s.p)
     g.who:SetText("You're " .. Hex(mine) .. me .. "|r, " .. s.oppName .. " is " .. Hex(theirs) .. them .. "|r. "
       .. (s.p == 1 and "You go first." or "They go first."))
   end

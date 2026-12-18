@@ -61,6 +61,9 @@ check(RC.Save({ name = "Bob Tanner" }) == nil, "member can't add applicants")
 Receive(ns, "recruits", "third", { name = "Third", status = "applied", updated = NOW, updatedBy = "Otherofficer Quayle" }, "OFFICER", "Otherofficer Quayle-")
 check(RC.Get("third") == nil, "a member's client doesn't keep recruitment records")
 FireEvent("GUILD_ROSTER_UPDATE")
+check(next(Store.All("recruits")) ~= nil, "an officer's alt below officer rank keeps the account's recruitment data")
+SetMe("Officerguy Steele", 4) -- the officer is demoted
+FireEvent("GUILD_ROSTER_UPDATE")
 check(next(Store.All("recruits")) == nil and next(Store.All("votes")) == nil, "a character that's no longer an officer forgets recruitment data")
 
 -- Sync scope: members never ask for, or answer with, officer data

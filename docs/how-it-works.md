@@ -38,6 +38,8 @@ Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
 | `autoLoot` | Drops this officer recorded automatically in the last day, so a repeated message isn't recorded twice. Never shared. |
 | `games[character]` | That character's games in progress, and finished ones for a day. Shared only with the opponent, a move at a time. |
 | `seen`, `reminded`, `pos` | Read announcements, reminders already shown, and the window position. |
+| `officerChars` | The characters on this account seen as officers, so an alt doesn't wipe officer data. |
+| `lastSeen`, `lastSince` | When the addon was last running on a guild character, for "since you were last on". |
 | `welcomed` | Set once this player has set up a profile, or asked not to see the welcome screen again. |
 | `audit`, `auditSince`, `auditSeq` | The officer log. Never shared, only kept while the character is an officer. |
 
@@ -316,8 +318,23 @@ capture might not fire in combat, but nothing errors.
   The check uses every stored event including tombstones, so a date that was removed or edited on
   its own is never made again or overwritten. Start times are worked out with `time()` from the
   first date's day and hour, so a 20:00 raid stays at 20:00 across clock changes.
-- **Late sign-ups and standby** need no extra sign-up fields. A reply is late if its `updated` is
-  after the event's cut-off (`closes` minutes before the start). Standby is the event's `bench` list.
+- **Late sign-ups and standby.** A reply is late if its reply (coming, maybe, can't come) last changed
+  after the event's cut-off (`closes` minutes before the start). That's the sign-up's optional
+  `statusAt` (added in 2.21.0), or `updated` without it. A changed sign-up arriving without `statusAt`
+  takes it from the copy we had when the reply's the same. Standby is the event's `bench` list.
+- **Guild time.** Record ids built from dates (repeating events' `seriesId:YYYYMMDD`, automatic loot ids,
+  raid nights) and repeating events' start times use `TLN.GuildDate` and `TLN.GuildTime` (Core/Init.lua):
+  UK time worked out from server time, with BST from 01:00 GMT on the last Sunday in March to the last
+  Sunday in October. Every officer then works out the same ids and times, whatever their own time zone.
+  The window still shows times in the player's own time.
+- **Officer data and alts.** `TLN_DB` is shared by every character on the account, so the characters seen
+  as officers are kept in `TLN_DB.officerChars`. Officer-channel collections and the officer log are
+  wiped only when a character in that list is found without officer rank and no other is left. A
+  character below officer rank on an officer's account keeps them, but doesn't show or receive them.
+- **Since you were last on.** `TLN_DB.lastSeen` is saved at logout, and `TLN.since` is taken from it at
+  load (a `/reload` within two minutes keeps the time from before it; with nothing saved, a day ago).
+  `TLN.IsNews(rec)` is true for records changed since then. "New announcement", "New poll", bounty
+  and craft request alerts only fire for news, so a reinstall's catch-up doesn't flood the chat.
 - **Spec icons** in the line-up need nothing new in the sync. A profile's `spec` is text:
   the tick boxes save up to two names, main one first ("Holy, Shadow"), and older profiles hold whatever
   was typed. [Specs.lua](../TheLordNelson/Modules/Specs.lua) matches either to the class's three talent

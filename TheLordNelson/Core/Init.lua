@@ -12,6 +12,7 @@ TLN.GUILD = "The Lord Nelson"
 TLN.DOWNLOAD = "curseforge.com/wow/addons/the-lord-nelson" -- where to get updates, for the update notice
 TLN.TAG = "|cff32a0b1The Lord Nelson:|r "
 TLN.TECH = "|cff32a0b1"
+TLN.MUTED = "|cffb8c4ce" -- quieter text; the window's theme sets both
 
 TLN.DEFAULTS = {
   -- blacklist
@@ -274,6 +275,59 @@ function TLN.FormatDateTime(t)
 end
 
 ---------------------------------------------------------------------------
+-- Guild time: the UK's clock, worked out from server time, so every copy of the addon agrees on
+-- dates whatever the player's own time zone. Used for record ids and repeating events' dates; the
+-- window still shows times in the player's own time. GMT, or BST (an hour ahead) from 01:00 GMT on
+-- the last Sunday in March to 01:00 GMT on the last Sunday in October.
+---------------------------------------------------------------------------
+
+-- Days since 1 January 1970 for a calendar date (the day may run past the month's end).
+local function DaysFromCivil(y, m, d)
+  if m <= 2 then y = y - 1 end
+  local era = math.floor(y / 400)
+  local yoe = y - era * 400
+  local doy = math.floor((153 * (m + (m > 2 and -3 or 9)) + 2) / 5) + d - 1
+  local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+  return era * 146097 + doe - 719468
+end
+
+local function UtcTime(y, mo, d, h, mi, s)
+  y = y + math.floor((mo - 1) / 12)
+  mo = (mo - 1) % 12 + 1
+  return DaysFromCivil(y, mo, d) * 86400 + (h or 0) * 3600 + (mi or 0) * 60 + (s or 0)
+end
+
+-- Day of the month of the last Sunday in March or October (both have 31 days).
+local function LastSunday(y, m)
+  local last = DaysFromCivil(y, m, 31)
+  return 31 - (last + 4) % 7 -- 1 January 1970 was a Thursday
+end
+
+-- Seconds the guild's clock is ahead of GMT at server time t.
+function TLN.GuildOffset(t)
+  local y = tonumber(date("!%Y", t))
+  local from = UtcTime(y, 3, LastSunday(y, 3), 1, 0, 0)
+  local to = UtcTime(y, 10, LastSunday(y, 10), 1, 0, 0)
+  return (t >= from and t < to) and 3600 or 0
+end
+
+-- date(), in guild time.
+function TLN.GuildDate(fmt, t)
+  t = t or GetServerTime()
+  return date("!" .. fmt, t + TLN.GuildOffset(t))
+end
+
+-- The server time of a guild-clock date and time, given time()'s fields (the day may run past the
+-- month's end).
+function TLN.GuildTime(f)
+  local wall = UtcTime(f.year, f.month, f.day, f.hour or 12, f.min or 0, f.sec or 0)
+  local t = wall - TLN.GuildOffset(wall)
+  local off = TLN.GuildOffset(t)
+  if off ~= TLN.GuildOffset(wall) then t = wall - off end
+  return t
+end
+
+---------------------------------------------------------------------------
 -- Guild roster and officer checks
 ---------------------------------------------------------------------------
 
@@ -291,9 +345,14 @@ local function LastOnlineText(i, online)
   return (h and h > 0) and (h .. "h ago") or "Just now", hours
 end
 
+local rosterByKey = {}
+
+-- Rebuilds the roster from the game. Returns true if anything shown about it changed.
 function TLN.UpdateRoster()
+  local before = TLN.rosterSig
   wipe(roster)
   wipe(rosterList)
+  wipe(rosterByKey)
   if not IsInGuild() then return end
   local myGuid = Safe(UnitGUID, "player")
   local first = {}
@@ -304,11 +363,13 @@ function TLN.UpdateRoster()
     if k then
       roster[k] = rankIndex
       local seen, hours = LastOnlineText(i, online)
-      rosterList[#rosterList + 1] = {
+      local entry = {
         key = k, name = TLN.Pretty(name), full = name, rank = rankName or "", rankIndex = rankIndex,
         level = level or 0, class = classDisplay or "", classFile = classFile, zone = zone or "",
         online = online and true or false, seen = seen, hours = hours,
       }
+      rosterList[#rosterList + 1] = entry
+      rosterByKey[k] = entry
       -- My own entry, by character ID, gives my full name even if someone shares my first name.
       if myGuid and guid == myGuid then myFullName = TLN.Pretty(name) end
       local f = k:match("^(%S+) ")
@@ -326,6 +387,13 @@ function TLN.UpdateRoster()
       for _, m in ipairs(rosterList) do if m.key == mine then myFullName = m.name end end
     end
   end
+  -- What the window shows of the roster, so an update that changes none of it needn't redraw.
+  local sig = {}
+  for i, m in ipairs(rosterList) do
+    sig[i] = m.key .. "|" .. tostring(m.rankIndex) .. "|" .. m.level .. "|" .. m.zone .. "|" .. tostring(m.online) .. "|" .. m.seen
+  end
+  TLN.rosterSig = table.concat(sig, "\n") .. "|" .. tostring(myFullName)
+  return TLN.rosterSig ~= before
 end
 
 function TLN.RosterLoaded()
@@ -336,9 +404,7 @@ end
 function TLN.RosterEntry(name)
   local k = TLN.Key(name)
   if not k then return nil end
-  for _, m in ipairs(rosterList) do
-    if m.key == k then return m end
-  end
+  return rosterByKey[k]
 end
 
 function TLN.IsGuildMember(name)
@@ -372,7 +438,9 @@ end
 ---------------------------------------------------------------------------
 
 local refreshPending = false
+TLN.changeSerial = 0 -- goes up with every change, so costly counts can be kept until the next one
 function TLN.Changed()
+  TLN.changeSerial = TLN.changeSerial + 1
   if refreshPending then return end
   refreshPending = true
   C_Timer.After(0.1, function()
@@ -409,6 +477,30 @@ frame:SetScript("OnEvent", function(_, event, ...)
   end
 end)
 
+---------------------------------------------------------------------------
+-- Since you were last on: the time the addon was last running on a guild character, so old records
+-- that catch-up brings in (after a reinstall, say) don't set off "new" alerts, and Home can say what's
+-- new. A /reload isn't being away, so it keeps the time from before it. With nothing saved, a day ago.
+---------------------------------------------------------------------------
+
+local RELOAD_SECONDS = 120
+
+function TLN.LastOnSince()
+  local now, seen = GetServerTime(), TLN_DB.lastSeen
+  if seen and now - seen < RELOAD_SECONDS and TLN_DB.lastSince then return TLN_DB.lastSince end
+  return seen or (TLN_DB.sync and TLN_DB.sync.Q) or now - 86400
+end
+
+-- True if a record changed since I was last on, so it's worth telling me about.
+function TLN.IsNews(rec)
+  return type(rec) == "table" and (rec.updated or 0) > (TLN.since or 0) - 300
+end
+
+TLN.On("PLAYER_LOGOUT", function()
+  if not TLN_DB then return end
+  TLN_DB.lastSeen, TLN_DB.lastSince = GetServerTime(), TLN.since
+end)
+
 TLN.On("ADDON_LOADED", function(name)
   if name ~= ADDON then return end
   TLN_DB = TLN_DB or {}
@@ -420,6 +512,7 @@ TLN.On("ADDON_LOADED", function(name)
   for k, v in pairs(TLN.DEFAULTS) do
     if TLN_DB.settings[k] == nil then TLN_DB.settings[k] = v end
   end
+  TLN.since = TLN.LastOnSince()
   ns.Store.Init()
   for _, mod in ipairs(TLN.modules) do
     if mod.OnLoad then mod.OnLoad() end
@@ -507,7 +600,7 @@ TLN.On("PLAYER_GUILD_UPDATE", function()
 end)
 
 TLN.On("GUILD_ROSTER_UPDATE", function()
-  TLN.UpdateRoster()
+  local changed = TLN.UpdateRoster()
   TLN.UpdateGuildStatus()
-  TLN.Changed()
+  if changed then TLN.Changed() end
 end)

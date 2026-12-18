@@ -198,11 +198,13 @@ local function SanitizeSignup(r)
   if not owner or event == "" or r.id ~= event .. ":" .. owner then return nil end
   local first = tonumber(r.first)
   if first and not (first >= 1 and first <= (r.updated or 0)) then first = nil end
+  local statusAt = tonumber(r.statusAt)
+  if statusAt and not (statusAt >= 1 and statusAt <= (r.updated or 0)) then statusAt = nil end
   return {
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)), event = event,
     status = EV.STATUS_LABEL[r.status] and r.status or "tentative",
     role = EV.ROLE_PLURAL[r.role] and r.role or "dps", note = TLN.Clean(r.note, 60),
-    start = tonumber(r.start) or 0, first = first,
+    start = tonumber(r.start) or 0, first = first, statusAt = statusAt,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -212,10 +214,17 @@ local function CameBack(previous, status)
   return previous.status == "decline" and status ~= "decline"
 end
 
+-- When the reply itself (coming, maybe, can't come) last changed, so changing only a note or role
+-- after sign-ups close doesn't make it late. Optional (added in 2.21.0): older versions have only
+-- the time of the latest change.
+function EV.StatusAt(su) return su.statusAt or su.updated or 0 end
+
 -- A changed reply keeps its place. Newer versions send the time; older ones drop it, so for those it's
--- taken from the copy we had.
+-- taken from the copy we had. The same goes for when the reply last changed.
 local function KeepFirstReply(_, rec, _, previous)
-  if rec.first or not previous or previous.deleted or CameBack(previous, rec.status) then return end
+  if not previous or previous.deleted then return end
+  if not rec.statusAt and previous.status == rec.status then rec.statusAt = EV.StatusAt(previous) end
+  if rec.first or CameBack(previous, rec.status) then return end
   rec.first = EV.FirstReply(previous)
 end
 
@@ -288,10 +297,10 @@ function EV.ClosesAt(e)
   return e.start - e.closes * 60
 end
 
--- True if a reply came in (or last changed) after sign-ups closed.
+-- True if a reply came in, or changed between coming, maybe and can't come, after sign-ups closed.
 function EV.IsLate(e, su)
   local closes = EV.ClosesAt(e)
-  return closes ~= nil and (su.updated or 0) > closes
+  return closes ~= nil and EV.StatusAt(su) > closes
 end
 
 -- True if an officer has put this person on standby for the event.
@@ -431,7 +440,22 @@ end
 
 -- Returns attended, total for events with attendance taken in the last `days` days.
 -- Alts count towards their main, and being on standby counts as attending.
+-- Kept until the next change or the next minute: sorting the roster by attendance asks for every
+-- member many times over.
+local attCache = {}
+
 function EV.AttendanceFor(name, days)
+  local stamp = TLN.changeSerial .. ":" .. math.floor(GetServerTime() / 60)
+  if attCache.stamp ~= stamp then attCache = { stamp = stamp } end
+  local ck = (TLN.Key(name) or "?") .. ":" .. (days or "")
+  local hit = attCache[ck]
+  if hit then return hit[1], hit[2] end
+  local attended, total = EV.CountAttendance(name, days)
+  attCache[ck] = { attended, total }
+  return attended, total
+end
+
+function EV.CountAttendance(name, days)
   local keys = TLN.Profiles.PersonKeys(name)
   local since, now = GetServerTime() - (days or EV.ATTENDANCE_DAYS) * DAY, GetServerTime()
   local attended, total = 0, 0
@@ -483,7 +507,7 @@ end
 
 -- Officers: record who's in the group now. Adds to anyone already recorded.
 function EV.TakeAttendance(id)
-  local e = EV.Get(id)
+  local e = Store.Copy(EV.Get(id))
   if not e then return nil end
   if not TLN.IAmOfficer() then TLN.Print("Only officers can take attendance.") return nil end
   if not IsInGroup() then TLN.Print("Join the group for this event first, then take attendance.") return nil end
@@ -543,7 +567,7 @@ function EV.SetStandby(id, name, on)
 end
 
 function EV.SetCancelled(id, cancelled)
-  local e = EV.Get(id)
+  local e = Store.Copy(EV.Get(id))
   if not e then return end
   if not TLN.IAmOfficer() then TLN.Print("Only officers can cancel events.") return end
   e.cancelled = cancelled and true or false
@@ -563,14 +587,15 @@ end
 
 function EV.Series(id) return id and id ~= "" and Store.Get(SERIES, id) or nil end
 
--- Start of a series' nth date (0 is the first): the same local time of day as the first, so a
--- 20:00 raid stays at 20:00 when the clocks change.
+-- Start of a series' nth date (0 is the first): the same time of day as the first, in guild time, so
+-- a 20:00 raid stays at 20:00 when the clocks change, and every officer works out the same dates
+-- whatever their own time zone.
 function EV.SeriesStart(s, n)
-  local f = date("*t", s.first)
-  return time({ year = f.year, month = f.month, day = f.day + n * s.every, hour = f.hour, min = f.min, sec = 0 })
+  local f = TLN.GuildDate("*t", s.first)
+  return TLN.GuildTime({ year = f.year, month = f.month, day = f.day + n * s.every, hour = f.hour, min = f.min, sec = 0 })
 end
 
-function EV.SeriesEventId(seriesId, start) return seriesId .. ":" .. date("%Y%m%d", start) end
+function EV.SeriesEventId(seriesId, start) return seriesId .. ":" .. TLN.GuildDate("%Y%m%d", start) end
 
 -- The dates of a series from `from` up to `to`: { [eventId] = start }.
 local function SeriesDates(sid, s, from, to)
@@ -682,14 +707,16 @@ function EV.SignUp(eventId, status, role, note)
   end
   status = EV.STATUS_LABEL[status] and status or "accept"
   local keepsPlace = current and not CameBack(current, status)
+  local sameReply = current and current.status == status
   local closes = EV.ClosesAt(e)
   local r = Store.Put(SIGNUPS, eventId .. ":" .. me, {
     owner = me, name = TLN.Me(), event = eventId, start = e.start,
     status = status, role = EV.ROLE_PLURAL[role] and role or "dps",
     note = TLN.Clean(note or (current and current.note) or "", 60),
     first = keepsPlace and EV.FirstReply(current) or GetServerTime(),
+    statusAt = sameReply and EV.StatusAt(current) or GetServerTime(),
   })
-  if r and closes and GetServerTime() > closes then
+  if r and closes and EV.IsLate(e, r) and not (sameReply and EV.IsLate(e, current)) then
     TLN.Print("Sign-ups for " .. e.title .. " closed at " .. date("%H:%M", closes) .. ", so your reply is marked late.")
   end
   local AT = TLN.Attunements
@@ -733,12 +760,17 @@ end
 ---------------------------------------------------------------------------
 
 local lastTopUp = 0
+local topUpFrom = 0 -- not before this: an officer who's been away should catch up first
+EV.TOPUP_WAIT = 90
 
 function EV.Check()
   if not TLN_DB or not TLN.Active() then return end
   local now = GetServerTime()
-  -- Officers make the next dates of repeating events, at most once an hour.
-  if now - lastTopUp >= 3600 then
+  -- Officers make the next dates of repeating events, at most once an hour. Not until the login
+  -- catch-up is in, or an officer who's been away could bring back a date someone removed, or
+  -- write old details over a newer change.
+  local catchingUp = ns.Sync and ns.Sync.CatchingUp and ns.Sync.CatchingUp()
+  if now - lastTopUp >= 3600 and now >= topUpFrom and not catchingUp then
     lastTopUp = now
     EV.TopUpSeries()
   end
@@ -775,6 +807,7 @@ function EV.Check()
 end
 
 function EV.OnLogin()
+  topUpFrom = GetServerTime() + EV.TOPUP_WAIT
   C_Timer.After(20, EV.Check)
   if C_Timer.NewTicker then C_Timer.NewTicker(60, EV.Check) end
 end

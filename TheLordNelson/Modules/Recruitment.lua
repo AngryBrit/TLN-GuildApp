@@ -162,13 +162,31 @@ end
 
 ---------------------------------------------------------------------------
 -- If this character stops being an officer, forget the officer-only data: every officer-channel
--- collection (recruitment, and the guild bank's officer copy), and the officer log.
+-- collection (recruitment, the guild bank's officer copy, officer notes), and the officer log.
+--
+-- TLN_DB is shared by every character on the account, so an officer playing an alt below officer
+-- rank mustn't lose it: the officer log is never synced, so it would be gone for good. The account's
+-- officer characters are remembered in TLN_DB.officerChars, and the data is only wiped when the last
+-- of them is found to have lost the rank.
 ---------------------------------------------------------------------------
 
 function RC.ForgetIfNotOfficer()
-  if not TLN_DB or not IsInGuild() or TLN.IAmOfficer() then return false end
+  if not TLN_DB or not IsInGuild() or not TLN.RosterLoaded() then return false end
   local _, _, rankIndex = GetGuildInfo("player")
   if type(rankIndex) ~= "number" then return false end -- guild info not loaded yet
+  local me = TLN.MyKey()
+  if not me then return false end
+  TLN_DB.officerChars = TLN_DB.officerChars or {}
+  local chars = TLN_DB.officerChars
+  if TLN.IAmOfficer() then
+    chars[me] = true
+    return false
+  end
+  local was = chars[me]
+  chars[me] = nil
+  -- Only a character we saw as an officer losing the rank wipes anything, and only once no other
+  -- character on the account is an officer.
+  if not was or next(chars) ~= nil then return false end
   local had = false
   for col, def in pairs(Store.defs) do
     if def.channel == "OFFICER" then

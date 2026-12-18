@@ -48,7 +48,7 @@ local function Gone(closes, now) return (closes or 0) < now - KEEP_DAYS * DAY en
 Store.Register(POLLS, { code = "po", write = "officer", sanitize = SanitizePoll,
   expired = function(r, now) return Gone(r.closes, now) end,
   onChange = function(_, rec, isNew)
-    if isNew and not rec.deleted and PO.IsOpen(rec) and TLN_DB.settings.loginAnnouncements then
+    if isNew and not rec.deleted and PO.IsOpen(rec) and TLN_DB.settings.loginAnnouncements and TLN.IsNews(rec) then
       TLN.Print("New poll: |cffffffff" .. rec.question .. "|r. Type " .. TLN.TECH .. "/tln polls|r to vote.")
     end
   end })

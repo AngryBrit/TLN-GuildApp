@@ -47,6 +47,32 @@ Bullets under any other heading aren't picked up, so anything you want published
   every copy settles on the same one.
 - Something too big to share with the guild is refused when you save it, instead of being saved but never
   reaching anyone.
+- An officer playing an alt below officer rank no longer loses the officer log, recruitment and the guild
+  bank's officer copy. They're only cleared once no character on the account is an officer.
+- Officers in different time zones work out the same raid nights and repeating-event dates, so loot isn't
+  recorded twice and weekly raids aren't made twice. Dates go by UK time, so nothing changes for anyone
+  in the UK.
+- An officer who's been away waits for the guild's latest changes before making the next dates of
+  repeating events, so a date someone removed doesn't come back.
+- Changing only your role or note after sign-ups close no longer marks your reply late. Changing between
+  Coming, Maybe and Can't come still does.
+- People who've left the guild no longer show in the professions directory or "who can make it", and a
+  profession you've dropped is taken off your shared recipes.
+- A wishlist you haven't changed in five months is shared again, so it isn't dropped after six.
+- Reinstalling, or logging in after a long break, no longer fills the chat with "New announcement", "New
+  poll" and bounty lines for old news. Only things that changed since you were last on are mentioned.
+- A blacklist report dated in the future is ignored, so it can't push the real reports off the list.
+- Something you weren't allowed to change (cancelling an event, a blacklist entry's status) could look
+  changed on your screen until you reloaded. It now stays as it was.
+- Long text (an announcement, a profile, blacklist reports) no longer jumps back to the top while you're
+  reading it.
+- The role you pick on an event before replying is kept if someone else replies in the meantime.
+- In the guild look, the open tab's count is no longer hidden. In the Blizzard UI look, the two players in
+  a game have different colours. Greyed-out text and buttons follow the theme, and buttons you can't
+  press look faded.
+- Opening another raid night starts at the top of its list.
+- Clicking an item on your wishlist asks before taking it off.
+- The roster, professions and tab counts redraw faster in a big guild.
 
 ## [2.20.0] - 2026-12-17
 ### Added

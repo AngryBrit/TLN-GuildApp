@@ -146,7 +146,7 @@ function Loot.Nights()
   for _, r in ipairs(Loot.List()) do
     local evening = (r.at or 0) - Loot.NIGHT_HOURS * 3600
     local instance = r.instance or ""
-    local key = strlower(instance) .. "|" .. date("%Y%m%d", evening)
+    local key = strlower(instance) .. "|" .. TLN.GuildDate("%Y%m%d", evening)
     local n = byKey[key]
     if not n then
       n = { key = key, instance = instance, event = "", night = evening, items = {},
@@ -363,7 +363,7 @@ end
 -- the addon make one record between them, not one each.
 function Loot.AutoId(itemId, player, at, n)
   local who = (TLN.Key(player) or "x"):gsub("[^%w]", "_"):sub(1, 40)
-  return string.format("auto-%d-%s-%s-%d", itemId or 0, who, date("%Y%m%d", at - Loot.NIGHT_HOURS * 3600), n or 1)
+  return string.format("auto-%d-%s-%s-%d", itemId or 0, who, TLN.GuildDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600), n or 1)
 end
 
 Loot.AUTO_WAIT = 5 -- at most this many seconds before writing, so another officer's record can arrive first

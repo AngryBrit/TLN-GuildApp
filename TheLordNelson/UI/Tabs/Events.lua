@@ -185,7 +185,6 @@ end
 -- spec's icon if they have two.
 ---------------------------------------------------------------------------
 
-local GREY = "|cffb8c4ce"
 local COLUMNS, COLUMN_WIDTH, ROW_HEIGHT, ICON = 3, 216, 19, 16
 local FLEX_LABEL = { tank = "Could tank", healer = "Could heal", dps = "Could DPS" }
 
@@ -245,10 +244,10 @@ end
 local function Group(label, list, number, withRole, as)
   local t = {}
   for _, su in ipairs(list) do
-    t[#t + 1] = W.Inline(TLN.Specs.Icon(su.name, as or su.role)) .. " " .. GREY .. number[su.owner] .. "|r " .. Coloured(su)
-      .. (withRole and (" " .. GREY .. "(" .. TLN.Profiles.ROLE_LABEL[su.role] .. ")|r") or "")
+    t[#t + 1] = W.Inline(TLN.Specs.Icon(su.name, as or su.role)) .. " " .. TLN.MUTED .. number[su.owner] .. "|r " .. Coloured(su)
+      .. (withRole and (" " .. TLN.MUTED .. "(" .. TLN.Profiles.ROLE_LABEL[su.role] .. ")|r") or "")
   end
-  return TLN.TECH .. label .. " (" .. #list .. ")|r   " .. (#t > 0 and table.concat(t, ",  ") or (GREY .. "Nobody|r"))
+  return TLN.TECH .. label .. " (" .. #list .. ")|r   " .. (#t > 0 and table.concat(t, ",  ") or (TLN.MUTED .. "Nobody|r"))
 end
 
 -- Draws an event's line-up. updating: the same event again, so don't scroll back to the top.
@@ -284,10 +283,10 @@ local function ShowLineUp(e, updating)
     Place(x, y, b.icon, TLN.TECH .. b.title .. " (" .. b.count .. ")|r")
     for n, su in ipairs(b.people) do
       local other = TLN.Specs.Other(su.name, su.role)
-      Place(x, y - n * ROW_HEIGHT, TLN.Specs.Icon(su.name, su.role), GREY .. lineup.number[su.owner] .. "|r  " .. Coloured(su)
-        .. (other and ("  " .. GREY .. "+|r " .. W.Inline(TLN.Specs.SpecIcon(other), 12)) or ""), su)
+      Place(x, y - n * ROW_HEIGHT, TLN.Specs.Icon(su.name, su.role), TLN.MUTED .. lineup.number[su.owner] .. "|r  " .. Coloured(su)
+        .. (other and ("  " .. TLN.MUTED .. "+|r " .. W.Inline(TLN.Specs.SpecIcon(other), 12)) or ""), su)
     end
-    if #b.people == 0 then Place(x, y - ROW_HEIGHT, nil, GREY .. "Nobody yet|r") end
+    if #b.people == 0 then Place(x, y - ROW_HEIGHT, nil, TLN.MUTED .. "Nobody yet|r") end
     tallest = math.max(tallest, 1 + math.max(1, #b.people))
   end
   for i = used + 1, #d.rows do d.rows[i]:Hide() end
@@ -305,14 +304,14 @@ local function ShowLineUp(e, updating)
   local notes = {}
   for _, su in ipairs(EV.SignUps(e.id)) do
     local remarks = Remarks(e, su)
-    if remarks ~= "" then notes[#notes + 1] = su.name .. " " .. GREY .. "(" .. remarks .. ")|r" end
+    if remarks ~= "" then notes[#notes + 1] = su.name .. " " .. TLN.MUTED .. "(" .. remarks .. ")|r" end
   end
   if #notes > 0 then
     table.sort(notes)
     lines[#lines + 1] = TLN.TECH .. "Notes|r   " .. table.concat(notes, ", ")
   end
   if e.attendanceAt then
-    lines[#lines + 1] = TLN.TECH .. "Attended (" .. #e.attended .. ")|r  " .. GREY .. "taken by " .. (e.attendanceBy or "?")
+    lines[#lines + 1] = TLN.TECH .. "Attended (" .. #e.attended .. ")|r  " .. TLN.MUTED .. "taken by " .. (e.attendanceBy or "?")
       .. " at " .. date("%H:%M", e.attendanceAt) .. "|r\n" .. table.concat(e.attended, ", ")
   end
   d.rest:SetPoint("TOPLEFT", 0, y)
@@ -349,13 +348,15 @@ function Tab:ShowDetail(id)
     .. (closes and ("  ·  Sign-ups close " .. date("%a %H:%M", closes)) or "")
     .. (needs and ("  ·  Needs " .. needs.short) or "")
     .. "  ·  Posted by " .. (e.author or "?"))
-  d.desc:SetText(e.desc ~= "" and e.desc or "|cffb8c4ceNo description.|r")
+  d.desc:SetText(e.desc ~= "" and e.desc or TLN.MUTED .. "No description.|r")
 
   ShowLineUp(e, updating)
 
   local mine = EV.MySignUp(id)
   local p = TLN.Profiles.Mine()
-  d.role:SetValue((mine and mine.role) or (p and p.role ~= "" and p.role) or "dps")
+  -- Before replying, a role picked here is kept while the page updates (someone else signing up).
+  if mine then d.role:SetValue(mine.role)
+  elseif not updating then d.role:SetValue((p and p.role ~= "" and p.role) or "dps") end
   d.mine:SetText(mine and ("You: " .. EV.STATUS_LABEL[mine.status]) or "You haven't replied")
   local open = not e.cancelled and EV.Ends(e) >= GetServerTime()
   d.coming:SetShown(open)

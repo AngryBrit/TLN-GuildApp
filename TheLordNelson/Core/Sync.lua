@@ -407,6 +407,15 @@ TLN.On("GUILD_ROSTER_UPDATE", function()
   end
 end)
 
+local lastRelay = 0 -- GetTime() of the last whispered (catch-up) record
+
+-- True while a catch-up is still arriving, or might yet: until a short while after the last
+-- whispered record, and while we're waiting for an answer to our request.
+function Sync.CatchingUp()
+  if GetTime() - lastRelay < 20 then return true end
+  return awaiting.Q == true and GetTime() - (asked.Q or 0) < 60
+end
+
 local function OnRecord(payload, channel, sender)
   local msg = Codec.Deserialize(payload)
   if type(msg) ~= "table" or type(msg.c) ~= "string" or type(msg.r) ~= "table" then return end
@@ -419,6 +428,7 @@ local function OnRecord(payload, channel, sender)
   elseif IsOfficerScope(def) and not TLN.IsOfficer(sender) then
     return
   end
+  if channel == "WHISPER" then lastRelay = GetTime() end
   if Store.Apply(def.name, msg.i, msg.r) and channel == "WHISPER" then NoteReceived() end
 end
 

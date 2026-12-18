@@ -52,6 +52,8 @@ local function Copy(r)
   for k, v in pairs(r) do c[k] = v end
   return c
 end
+-- A shallow copy of a record, to change and Put: a refused Put then leaves the stored one as it was.
+Store.Copy = Copy
 function Store.DefByCode(code) return byCode[code] end
 
 function Store.All(col)

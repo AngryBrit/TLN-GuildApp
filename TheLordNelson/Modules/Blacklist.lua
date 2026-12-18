@@ -9,6 +9,13 @@ local Store = ns.Store
 local BL = TLN.RegisterModule("Blacklist", {})
 local COL = "blacklist"
 
+local function DeepCopy(v)
+  if type(v) ~= "table" then return v end
+  local c = {}
+  for k, x in pairs(v) do c[k] = DeepCopy(x) end
+  return c
+end
+
 BL.OFFENCES = {
   { key = "ninja",  label = "Ninja looting" },
   { key = "grief",  label = "Griefing" },
@@ -190,9 +197,11 @@ local function Sanitize(r)
     end
   end
   local reports = {}
+  -- Only the newest reports are kept, so one dated in the future would push out the real ones.
+  local latest = GetServerTime() + Store.FUTURE_SLACK
   if type(r.reports) == "table" then
     for _, rep in ipairs(r.reports) do
-      if type(rep) == "table" and #reports < MAX_WIRE_REPORTS * 2 then
+      if type(rep) == "table" and #reports < MAX_WIRE_REPORTS * 2 and (tonumber(rep.at) or 0) <= latest then
         local clean = {
           id = TLN.Clean(rep.id, 80), by = TLN.Clean(rep.by, 48), at = tonumber(rep.at) or 0,
           text = TLN.Clean(rep.text, 300), r = BL.ReasonsCsv(BL.ParseReasons(rep.r)),
@@ -291,7 +300,7 @@ function BL.Submit(data)
 
   local me, now, officer = TLN.Me(), GetServerTime(), TLN.IAmOfficer()
   local all = BL.All()
-  local e = all[k]
+  local e = DeepCopy(all[k]) -- a refused Put leaves the stored entry as it was
   if not e then
     e = {
       name = isGuild and BL.GuildName(data.name) or TLN.Pretty(data.name),
@@ -324,6 +333,12 @@ function BL.Submit(data)
   return e, k
 end
 
+-- A copy of an entry to change and Put, so a refused Put leaves the stored one as it was.
+local function Editable(k)
+  local e = BL.All()[k]
+  return e and DeepCopy(e)
+end
+
 local function OfficerOnly()
   if TLN.IAmOfficer() then return true end
   TLN.Print("Only officers can do that.")
@@ -336,7 +351,7 @@ local function CancelBounties(e)
 end
 
 function BL.SetStatus(k, status)
-  local e = BL.All()[k]
+  local e = Editable(k)
   if not e or not BL.STATUS_LABEL[status] or not OfficerOnly() then return end
   e.status = status
   Store.Put(COL, k, e)
@@ -344,7 +359,7 @@ function BL.SetStatus(k, status)
 end
 
 function BL.SetSeverity(k, severity)
-  local e = BL.All()[k]
+  local e = Editable(k)
   if not e or not BL.SEVERITY_LABEL[severity] or not OfficerOnly() then return end
   e.severity = severity
   Store.Put(COL, k, e)

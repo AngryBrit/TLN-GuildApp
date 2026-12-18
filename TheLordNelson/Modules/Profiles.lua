@@ -327,13 +327,14 @@ end
 
 -- Refreshes class, level, professions, attunements and gear from the game; only shares it if something changed.
 function PR.RefreshFromGame()
-  if not IsInGuild() then return end
+  if not TLN.Active() then return end
   if not TLN.RosterLoaded() then C_Timer.After(10, PR.RefreshFromGame) return end
   PR.TidyFirstName()
   local current = PR.Mine()
   local class = TLN.Safe(UnitClass, "player") or ""
   local level = TLN.Safe(UnitLevel, "player") or 0
   local profs = ReadProfessions()
+  if TLN.Professions then TLN.Professions.ForgetDropped(profs) end
   local att = TLN.Attunements and TLN.Attunements.MineText() or (current and current.att)
   local gear = ReadGear()
   if gear == nil and current then gear = current.gear end

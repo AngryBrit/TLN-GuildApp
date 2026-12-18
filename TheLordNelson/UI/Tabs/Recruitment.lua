@@ -9,7 +9,6 @@ local UI = ns.UI
 local Tab = {}
 local RC
 
-local MUTED = "|cffb8c4ce"
 local SHOW = { "active", "all" }
 local SHOW_LABEL = { active = "Active", all = "All" }
 
@@ -143,14 +142,14 @@ function Tab:ShowDetail(id)
   if r.status == "trial" and r.trialStart then
     lines[#lines + 1] = TLN.TECH .. "Trial|r   started " .. TLN.FormatDate(r.trialStart) .. ", day " .. RC.TrialDays(r)
   end
-  lines[#lines + 1] = TLN.TECH .. "Yes (" .. #v.yes .. ")|r   " .. (#v.yes > 0 and table.concat(v.yes, ", ") or (MUTED .. "none yet|r"))
-  lines[#lines + 1] = TLN.TECH .. "No (" .. #v.no .. ")|r   " .. (#v.no > 0 and table.concat(v.no, ", ") or (MUTED .. "none yet|r"))
-  lines[#lines + 1] = MUTED .. (mine and ("You voted " .. mine .. ".") or "You haven't voted.") .. "|r"
+  lines[#lines + 1] = TLN.TECH .. "Yes (" .. #v.yes .. ")|r   " .. (#v.yes > 0 and table.concat(v.yes, ", ") or (TLN.MUTED .. "none yet|r"))
+  lines[#lines + 1] = TLN.TECH .. "No (" .. #v.no .. ")|r   " .. (#v.no > 0 and table.concat(v.no, ", ") or (TLN.MUTED .. "none yet|r"))
+  lines[#lines + 1] = TLN.MUTED .. (mine and ("You voted " .. mine .. ".") or "You haven't voted.") .. "|r"
   local m = TLN.RosterEntry(r.name)
   if m then lines[#lines + 1] = TLN.TECH .. "In the guild|r   " .. m.rank .. (m.online and ", online now" or (", last seen " .. m.seen)) end
   lines[#lines + 1] = ""
   lines[#lines + 1] = TLN.TECH .. "Notes|r"
-  lines[#lines + 1] = r.notes ~= "" and r.notes or (MUTED .. "No notes yet. Use Edit to add some.|r")
+  lines[#lines + 1] = r.notes ~= "" and r.notes or (TLN.MUTED .. "No notes yet. Use Edit to add some.|r")
   d.body:SetText(table.concat(lines, "\n"))
 
   -- Status buttons depend on where they are in the process.

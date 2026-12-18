@@ -104,10 +104,10 @@ function Tab:ShowDetail(id)
   local lines = { TLN.TECH .. "Needs|r   " .. GF.NeedsText(r) }
   if r.note ~= "" then lines[#lines + 1] = TLN.TECH .. "Note|r   " .. r.note end
   local m = TLN.RosterEntry(r.name)
-  if m then lines[#lines + 1] = TLN.TECH .. "Guild rank|r   " .. m.rank .. (m.online and "" or "  |cffb8c4ce(offline now)|r") end
+  if m then lines[#lines + 1] = TLN.TECH .. "Guild rank|r   " .. m.rank .. (m.online and "" or ("  " .. TLN.MUTED .. "(offline now)|r")) end
   if not mine then
     lines[#lines + 1] = ""
-    lines[#lines + 1] = "|cffb8c4ceAsk to join sends " .. r.name .. " a popup with your name and role, so they can invite you.|r"
+    lines[#lines + 1] = TLN.MUTED .. "Ask to join sends " .. r.name .. " a popup with your name and role, so they can invite you.|r"
   end
   d.body:SetText(table.concat(lines, "\n"))
 

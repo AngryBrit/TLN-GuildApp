@@ -267,7 +267,7 @@ function Tab:RefreshMain()
 
   self.list:SetItems(items, function(cells, it)
     local m, p = it.m, PR.Get(it.m.name)
-    cells[1]:SetText((it.alt and ("   |cffb8c4ce" .. m.name .. "|r") or m.name) .. (m.online and AddonDot(m.name) or ""))
+    cells[1]:SetText((it.alt and ("   " .. TLN.MUTED .. m.name .. "|r") or m.name) .. (m.online and AddonDot(m.name) or ""))
     cells[2]:SetText(m.rank)
     cells[3]:SetText((m.level > 0 and (m.level .. " ") or "") .. m.class)
     cells[4]:SetText(p and p.role ~= "" and PR.ROLE_LABEL[p.role] or "")
@@ -342,7 +342,7 @@ local function GearText(p)
   end
   if n == 0 then return nil end
   return Field("Gear", (p.ilvl and p.ilvl > 0 and ("item level " .. p.ilvl .. " on average, ") or "")
-    .. n .. " item(s)  |cffb8c4ce(press Gear to see them)|r")
+    .. n .. " item(s)  " .. TLN.MUTED .. "(press Gear to see them)|r")
 end
 
 function Tab:ShowDetail(key)
@@ -383,7 +383,7 @@ function Tab:ShowDetail(key)
   local att = {}
   for _, a in ipairs(AT.List()) do
     local st = AT.Status(self.currentName, a.id)
-    att[#att + 1] = a.name .. ": " .. (st == true and (TLN.TECH .. "yes|r") or st == false and "no" or "|cffb8c4ceunknown|r")
+    att[#att + 1] = a.name .. ": " .. (st == true and (TLN.TECH .. "yes|r") or st == false and "no" or (TLN.MUTED .. "unknown|r"))
   end
   if #att > 0 then add(Field("Attunements", table.concat(att, "   "))) end
   add(GearText(p))
@@ -406,9 +406,9 @@ function Tab:ShowDetail(key)
       .. " (officers only, see the Recruitment tab)"))
   end
   if p then
-    add("|cffb8c4ceProfile updated " .. TLN.FormatDate(p.updated) .. "|r")
+    add(TLN.MUTED .. "Profile updated " .. TLN.FormatDate(p.updated) .. "|r")
   else
-    add("|cffb8c4ceNo profile yet. Profiles appear once a member logs in with the addon.|r")
+    add(TLN.MUTED .. "No profile yet. Profiles appear once a member logs in with the addon.|r")
   end
   d.body:SetText(table.concat(lines, "\n\n"))
 
@@ -821,7 +821,7 @@ function Tab:ShowGear(key)
       b.level:SetText((g.level > 0 and not TLN.Profiles.COSMETIC_SLOTS[g.slot]) and g.level or "")
       b.link = GearLink(g)
       b.name:SetTextColor(W.WHITE[1], W.WHITE[2], W.WHITE[3])
-      b.name:SetText(b.link or "|cffb8c4ceLoading...|r")
+      b.name:SetText(b.link or (TLN.MUTED .. "Loading...|r"))
     else
       b.icon:SetTexture(EmptySlotTexture(b.info[3]))
       b.icon:SetDesaturated(true)

@@ -145,6 +145,20 @@ function WL.Remove(itemId)
   return SaveMine(items)
 end
 
+-- Wishlists are dropped KEEP_DAYS after they last changed, so a list that's been left alone is shared
+-- again, unchanged, before then. Returns the record if it was.
+WL.REFRESH_DAYS = 150
+function WL.KeepAlive()
+  if not TLN.Active() or not TLN.RosterLoaded() then return nil end
+  local r = WL.Mine()
+  if not r or #r.items == 0 or (r.updated or 0) > GetServerTime() - WL.REFRESH_DAYS * DAY then return nil end
+  return SaveMine(CopyMine())
+end
+
+function WL.OnLogin()
+  C_Timer.After(90, WL.KeepAlive) -- after the login catch-up
+end
+
 -- Loot went to someone: if it was me and the item's on my list, take it off.
 function WL.OnLoot(rec)
   if not rec or rec.deleted or not rec.itemId or rec.itemId == 0 then return end

@@ -102,7 +102,7 @@ local function OnChange(id, rec, isNew, previous)
   if rec.deleted then return end
   local me = TLN.MyKey()
   if rec.kind == "bounty" then
-    if isNew and rec.status == "open" then
+    if isNew and rec.status == "open" and TLN.IsNews(rec) then
       TLN.Print((rec.createdBy or "An officer") .. " has put a bounty of " .. BT.RewardText(rec) .. " on "
         .. TLN.TECH .. rec.target .. "|r. Type " .. TLN.TECH .. "/tln bounties|r to see it.")
     elseif rec.status == "done" and (not previous or previous.status ~= "done") then
@@ -120,7 +120,7 @@ local function OnChange(id, rec, isNew, previous)
   elseif rec.kind == "claim" then
     local b = Store.Get(COL, rec.bounty)
     local target = b and b.target or "a blacklisted player"
-    if isNew and rec.status == "pending" and TLN.IAmOfficer() then
+    if isNew and rec.status == "pending" and TLN.IAmOfficer() and TLN.IsNews(rec) then
       TLN.Print(rec.hunter .. " claims the bounty on " .. target .. ". Type " .. TLN.TECH .. "/tln bounties|r to check it.")
     elseif rec.status == "rejected" and previous and previous.status == "pending" and TLN.Key(rec.hunter) == me then
       TLN.Print("Your claim on the bounty for " .. target .. " wasn't accepted. Ask " .. (rec.updatedBy or "an officer") .. " why.")

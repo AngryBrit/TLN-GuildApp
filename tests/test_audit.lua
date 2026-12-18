@@ -75,7 +75,12 @@ Receive(ns, "announcements", "a3", { title = "Members see this", body = "", upda
 check(#AU.List() == n, "nothing is logged while you're not an officer")
 check(TLN.Export.Log("sheet") == "When\tWho\tWhat", "members export an empty log")
 
+-- Playing an alt below officer rank keeps it: the data is the account's, and the log is never synced
+FireEvent("GUILD_ROSTER_UPDATE")
+check(#AU.List() > 0, "an officer's alt doesn't wipe the officer log")
+
 -- Losing officer rank wipes it
+SetMe("Officerguy Steele", 4)
 FireEvent("GUILD_ROSTER_UPDATE")
 check(#AU.List() == 0 and TLN_DB.auditSince == nil, "the log is wiped when you're no longer an officer")
 

@@ -92,6 +92,8 @@ function W.ApplyTheme(key)
     end
   end
   TLN.TECH = "|cff" .. p.hex
+  TLN.MUTED = string.format("|cff%02x%02x%02x", math.floor(p.muted[1] * 255 + 0.5), math.floor(p.muted[2] * 255 + 0.5),
+    math.floor(p.muted[3] * 255 + 0.5))
   TLN.TAG = TLN.TECH .. "The Lord Nelson:|r "
 end
 
@@ -236,6 +238,12 @@ function W.Cell(parent, size, colour, width)
   return fs
 end
 
+-- Our own buttons look faded while they can't be pressed, as the game's do.
+local function FadeWhenDisabled(b)
+  b:HookScript("OnDisable", function(self) self:SetAlpha(0.45) end)
+  b:HookScript("OnEnable", function(self) self:SetAlpha(1) end)
+end
+
 function W.Button(parent, text, width, onClick, primary)
   if W.GameLook() then
     -- The game's red button. Primary buttons look the same, as they do in the game's own windows.
@@ -257,6 +265,7 @@ function W.Button(parent, text, width, onClick, primary)
     b:SetScript("OnClick", onClick)
     function b:SetLabel(t) self.label:SetText(t) end
     Skin("Button", b)
+    FadeWhenDisabled(b)
     return b
   end
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -272,10 +281,11 @@ function W.Button(parent, text, width, onClick, primary)
     end
   end
   Draw(false)
-  b:SetScript("OnEnter", function() Draw(true) end)
+  b:SetScript("OnEnter", function() Draw(b:IsEnabled()) end)
   b:SetScript("OnLeave", function() Draw(false) end)
   b:SetScript("OnClick", onClick)
   function b:SetLabel(t) self.label:SetText(t) end
+  FadeWhenDisabled(b)
   return b
 end
 
@@ -837,9 +847,13 @@ function W.ScrollText(parent, width)
   fs:SetWidth(width)
   fs:SetJustifyV("TOP")
   fs:SetSpacing(3)
-  function sf:SetText(t)
+  -- A redraw with the same text (another change somewhere, or the roster updating) keeps the
+  -- reader's place; new text starts at the top unless keepScroll says otherwise.
+  function sf:SetText(t, keepScroll)
+    local same = t == self.shownText
+    self.shownText = t
     fs:SetText(t)
-    self:SetContentHeight(fs:GetStringHeight() + 8)
+    self:SetContentHeight(fs:GetStringHeight() + 8, keepScroll or same)
   end
   return sf
 end

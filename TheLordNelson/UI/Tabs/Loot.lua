@@ -11,7 +11,6 @@ local Tab = {}
 local Loot
 
 local DAY = 86400
-local MUTED = "|cffb8c4ce"
 
 local function ShowItemTip(row, r) W.ItemTooltip(row, r.link) end
 
@@ -125,6 +124,7 @@ end
 function Tab:ShowNight(key)
   local n = key and Loot.Night(key)
   if not n then self:Show("list") return end
+  if self.night ~= key then self.nightList.offset = 0 end -- another night starts at its top
   self.night = key
   local art = Loot.NightArt(n, true)
   self.nightArt:SetTexture(art)
@@ -219,17 +219,17 @@ function Tab:ShowDetail(id, from)
   if ev then meta[#meta + 1] = ev end
   meta[#meta + 1] = "recorded by " .. (r.author ~= "" and r.author or r.updatedBy or "?")
   d.meta:SetText(table.concat(meta, "  ·  "))
-  d.note:SetText(r.note ~= "" and r.note or (MUTED .. "No note.|r"))
+  d.note:SetText(r.note ~= "" and r.note or (TLN.MUTED .. "No note.|r"))
 
   local list = Loot.ForPlayer(r.player)
   local lines = { TLN.TECH .. r.player .. "'s loot in the last " .. Loot.HISTORY_DAYS .. " days (" .. #list .. ")|r  "
-    .. MUTED .. "alts included|r" }
+    .. TLN.MUTED .. "alts included|r" }
   for i = 1, math.min(20, #list) do
     local x = list[i]
     local from = Loot.PlaceText(x)
-    lines[#lines + 1] = MUTED .. date("%d %b", x.at) .. "|r   " .. Loot.ItemText(x)
-      .. (x.player ~= r.player and (MUTED .. "  on " .. x.player .. "|r") or "")
-      .. (from ~= "" and (MUTED .. "  ·  " .. from .. "|r") or "")
+    lines[#lines + 1] = TLN.MUTED .. date("%d %b", x.at) .. "|r   " .. Loot.ItemText(x)
+      .. (x.player ~= r.player and (TLN.MUTED .. "  on " .. x.player .. "|r") or "")
+      .. (from ~= "" and (TLN.MUTED .. "  ·  " .. from .. "|r") or "")
   end
   local wanted = TLN.Wishlist.WantedText(r.itemId)
   if wanted ~= "" then
@@ -275,7 +275,9 @@ local function BuildWishlist(v)
   Tab.wishList = W.PagedList(v, {
     top = -88, rows = 13,
     columns = { { "Item", 8, 330 }, { "Also wanted by", 342, 300, true } },
-    onClick = function(it) TLN.Wishlist.Remove(it.i) end,
+    onClick = function(it)
+      W.Confirm("Take " .. TLN.Wishlist.ItemText(it) .. " off your wishlist?", function() TLN.Wishlist.Remove(it.i) end)
+    end,
     onScroll = function() Tab:RefreshWishlist() end,
     onEnter = function(row, it) W.ItemTooltip(row, it.l) end, onLeave = W.HideTooltip,
   })

@@ -95,6 +95,9 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   roster has loaded, so nothing is filed under a first name by mistake. Everywhere else the game uses
   full names (group lists, loot and chat messages, nameplates, targets), so names taken from those can
   be stored and compared as they are.
+- **Dates in ids use guild time.** Anything every copy must work out the same (record ids, repeating
+  events' dates) uses `TLN.GuildDate`/`TLN.GuildTime` (UK time from server time), never `date()`/`time()`,
+  which follow each player's own clock. Show times with `date()`.
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
 - **The catch-up request is one message.** `Q` lists every guild collection's `code:time` (about 14

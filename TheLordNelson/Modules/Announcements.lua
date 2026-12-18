@@ -24,7 +24,7 @@ local function Expired(r, now)
 end
 
 local function OnChange(id, rec, isNew)
-  if isNew and not rec.deleted and TLN_DB.settings.loginAnnouncements then
+  if isNew and not rec.deleted and TLN_DB.settings.loginAnnouncements and TLN.IsNews(rec) then
     TLN.Print("New announcement: |cffffffff" .. rec.title .. "|r. Type " .. TLN.TECH .. "/tln|r to read it.")
   end
 end

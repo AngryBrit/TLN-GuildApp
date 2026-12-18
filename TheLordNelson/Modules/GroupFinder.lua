@@ -194,7 +194,7 @@ function GF.OnLogin()
   if C_Timer.NewTicker then
     C_Timer.NewTicker(60, function()
       -- Refresh the "time left" text and drop posts that have run out.
-      if #Store.List(COL) > 0 then
+      if TLN.Active() and #Store.List(COL) > 0 then
         Store.Prune()
         TLN.Changed()
       end
