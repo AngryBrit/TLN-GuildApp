@@ -354,7 +354,10 @@ function TLN.UpdateRoster()
   wipe(roster)
   wipe(rosterList)
   wipe(rosterByKey)
-  if not IsInGuild() then return end
+  if not IsInGuild() then
+    TLN.rosterSig = nil -- so the roster coming back redraws, even if it's the same as before
+    return before ~= nil
+  end
   local myGuid = Safe(UnitGUID, "player")
   local first = {}
   for i = 1, GetNumGuildMembers() do

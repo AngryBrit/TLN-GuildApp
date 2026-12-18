@@ -65,6 +65,14 @@ check(next(Store.All("recruits")) ~= nil, "an officer's alt below officer rank k
 SetMe("Officerguy Steele", 4) -- the officer is demoted
 FireEvent("GUILD_ROSTER_UPDATE")
 check(next(Store.All("recruits")) == nil and next(Store.All("votes")) == nil, "a character that's no longer an officer forgets recruitment data")
+-- Upgrading from a version without the list of the account's officers: no way to tell whose the data
+-- is, so a character that isn't an officer forgets it, as before.
+SetMe("Officerguy Steele", 1)
+RC.Save({ name = "Newbie Fairweather" })
+TLN_DB.officerChars = nil
+SetMe("Memberlass Hart", 4)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(next(Store.All("recruits")) == nil, "the first time, a character that isn't an officer forgets it")
 
 -- Sync scope: members never ask for, or answer with, officer data
 SetMe("Officerguy Steele", 1)

@@ -646,9 +646,15 @@ function EV.TopUpSeries()
   if not TLN_DB or not TLN.Active() or not TLN.IAmOfficer() then return 0 end
   local now, made = GetServerTime(), 0
   local all = Store.All(EVENTS) -- includes removed dates, so they aren't made again
+  -- Dates already made, by their start too: before 2.21 the day in a date's id was the officer's own,
+  -- which isn't always the guild's, so an older date can have a different id.
+  local have = {}
+  for _, e in pairs(all) do
+    if e.series then have[e.series .. "@" .. tostring(e.start)] = true end
+  end
   for _, s in ipairs(Store.List(SERIES, function(s) return not s.ended end)) do
     for id, start in pairs(SeriesDates(s.id, s, now, now + EV.SERIES_AHEAD_DAYS * DAY)) do
-      if not all[id] then
+      if not all[id] and not have[s.id .. "@" .. tostring(start)] then
         local e = DateFields(s, start, s.id)
         e.author, e.attended, e.bench = s.author, {}, {}
         if Store.Put(EVENTS, id, e) then made = made + 1 end
@@ -686,8 +692,14 @@ function EV.SaveSeries(id, fields, fromStart)
     -- Dates already made from this one on: move the ones still in the schedule, remove the rest.
     local from = math.min(fromStart or GetServerTime(), fields.start)
     local dates = SeriesDates(sid, s, from, GetServerTime() + EV.SERIES_AHEAD_DAYS * DAY)
+    local all, taken = Store.All(EVENTS), {}
     for _, e in ipairs(Store.List(EVENTS, function(e) return e.series == sid and e.start >= from end)) do
       local start = dates[e.id]
+      -- A date made before 2.21 can have the officer's own day in its id: match it by the guild's day.
+      local alt = EV.SeriesEventId(sid, e.start)
+      if not start and alt ~= e.id and dates[alt] and not all[alt] and not taken[alt] then
+        start, taken[alt] = dates[alt], true
+      end
       if start then
         local copy = {}
         for k, v in pairs(e) do copy[k] = v end
@@ -815,8 +827,9 @@ function EV.Check()
           .. strlower(EV.STATUS_LABEL[mine.status]) .. " (" .. EV.ROLE_PLURAL[mine.role] .. ").",
           TLN.TECH .. e.title .. "|r starts in " .. mins .. " minutes", "reminder")
       end
-      -- The day before, a nudge about an event I haven't replied to.
-      local nudged = "nudge:" .. e.id
+      -- The day before, a nudge about an event I haven't replied to. Kept for each character, as
+      -- TLN_DB is the whole account's and each character replies for themselves.
+      local nudged = "nudge:" .. (TLN.MyKey() or "") .. ":" .. e.id
       if TLN_DB.settings.eventAlerts and not mine and not TLN_DB.reminded[nudged]
         and untilStart >= EV.NUDGE_FROM_HOURS * 3600 and untilStart <= EV.NUDGE_TO_HOURS * 3600 then
         TLN_DB.reminded[nudged] = true
@@ -838,7 +851,7 @@ function EV.Check()
   end
   -- Forget reminders for events that have gone.
   for k in pairs(TLN_DB.reminded) do
-    if not EV.Get((k:gsub("^prompt:", ""):gsub("^nudge:", ""))) then TLN_DB.reminded[k] = nil end
+    if not EV.Get((k:gsub("^prompt:", ""):gsub("^nudge:[^:]*:", ""))) then TLN_DB.reminded[k] = nil end
   end
 end
 

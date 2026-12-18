@@ -176,6 +176,9 @@ function RC.ForgetIfNotOfficer()
   if type(rankIndex) ~= "number" then return false end -- guild info not loaded yet
   local me = TLN.MyKey()
   if not me then return false end
+  -- No list yet (the first run since it was added): we can't tell whose the data is, so a character
+  -- that isn't an officer forgets it, as before.
+  local fresh = TLN_DB.officerChars == nil
   TLN_DB.officerChars = TLN_DB.officerChars or {}
   local chars = TLN_DB.officerChars
   if TLN.IAmOfficer() then
@@ -184,9 +187,15 @@ function RC.ForgetIfNotOfficer()
   end
   local was = chars[me]
   chars[me] = nil
+  -- The account's other officers that the roster shows have lost the rank don't count any more.
+  -- One that isn't on the roster at all is kept: it may just not have loaded.
+  for k in pairs(chars) do
+    local m = TLN.RosterEntry(k)
+    if m and not TLN.IsOfficer(k) then chars[k] = nil end
+  end
   -- Only a character we saw as an officer losing the rank wipes anything, and only once no other
   -- character on the account is an officer.
-  if not was or next(chars) ~= nil then return false end
+  if not (was or fresh) or next(chars) ~= nil then return false end
   local had = false
   for col, def in pairs(Store.defs) do
     if def.channel == "OFFICER" then

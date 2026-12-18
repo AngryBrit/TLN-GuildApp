@@ -107,7 +107,12 @@ check(only and only["otherofficer quayle"] and only["memberlass hart"], "my grou
 who = WL.WhoWants(19375, only)
 check(#who == 2 and who[1].name == "Memberlass Hart" and who[2].name == "Otherofficer Quayle", "just those in my group want it")
 check(not WL.WantedText(19375, only):find("Altylass"), "and the text leaves the rest out")
-GROUP = {}
+GROUP, IN_RAID = { "Otherofficer Quayle", "Altylass Hart" }, true
+check(WL.GroupKeys()["altylass hart"], "a raid's names count too")
+SECRETS["Altylass Hart"] = true
+check(WL.GroupKeys() == nil, "if the game hides someone's name, everyone's shown rather than leaving them out")
+SECRETS["Altylass Hart"] = nil
+GROUP, IN_RAID = {}, false
 check(WL.GroupKeys() == nil, "not in a group, no filter")
 SetMe("Officerguy Steele", 1)
 

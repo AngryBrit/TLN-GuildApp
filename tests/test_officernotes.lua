@@ -19,6 +19,7 @@ check(#TLN.Audit.List() > 0 and TLN.Audit.Text(TLN.Audit.List()[1]) == "Added of
 
 -- Clearing it
 check(ON.Set("Memberlass Hart", "   ") and ON.Get("Memberlass Hart") == nil, "empty text clears the note")
+check(Store.All("onotes")["memberlass hart"].text == "", "and doesn't keep what it said")
 check(ON.Set("Memberlass Hart", "") == nil, "clearing again does nothing")
 check(ON.Set("Memberlass Hart", string.rep("x", 2000)).text:len() == ON.MAX, "a note is cut to its longest")
 

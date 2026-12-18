@@ -32,7 +32,7 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 - Officer notes. Officers can keep a private note on any member, from the **Officer note** button on their
   profile: how they play, what they're working towards, anything officers should know. Only officers see
-  it, and changes go in the officer log.
+  it, changes go in the officer log, and clearing a note takes what it said off every officer's copy.
 - You're told when an officer cancels, brings back or moves an event you're coming to (or might), and its
   15-minute reminder moves with it. The day before an event you haven't replied to, you get a reminder to
   reply. Both can be turned off in Settings.
@@ -44,7 +44,8 @@ Bullets under any other heading aren't picked up, so anything you want published
   applicants, reports, bounty claims and drops to record.
 - Say how much you want each wishlist item: best in slot, upgrade or off-spec. **Wanted by** puts best in
   slot first, and while you're in a group it shows only people in your group or raid (untick **Only people
-  in my group** to see everyone). Players on older versions see every item as wanted the same, and saving
+  in my group** to see everyone, and if the game hides anyone's name in an instance, everyone's shown).
+  Players on older versions see every item as wanted the same, and saving
   their own list there drops their priorities, so update before setting them.
 
 ### Security
@@ -72,7 +73,7 @@ Bullets under any other heading aren't picked up, so anything you want published
   bank's officer copy. They're only cleared once no character on the account is an officer.
 - Officers in different time zones work out the same raid nights and repeating-event dates, so loot isn't
   recorded twice and weekly raids aren't made twice. Dates go by UK time, so nothing changes for anyone
-  in the UK.
+  in the UK, and dates already made aren't made again.
 - An officer who's been away waits for the guild's latest changes before making the next dates of
   repeating events, so a date someone removed doesn't come back.
 - Changing only your role or note after sign-ups close no longer marks your reply late. Changing between

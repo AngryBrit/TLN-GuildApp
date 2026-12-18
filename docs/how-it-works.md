@@ -338,8 +338,14 @@ capture might not fire in combat, but nothing errors.
   The window still shows times in the player's own time.
 - **Officer data and alts.** `TLN_DB` is shared by every character on the account, so the characters seen
   as officers are kept in `TLN_DB.officerChars`. Officer-channel collections and the officer log are
-  wiped only when a character in that list is found without officer rank and no other is left. A
-  character below officer rank on an officer's account keeps them, but doesn't show or receive them.
+  wiped only when a character in that list is found without officer rank and no other is left. Others in
+  the list that the roster shows below officer rank are dropped from it; one not on the roster is kept. A
+  character below officer rank on an officer's account keeps them, but doesn't show or receive them. With
+  no list yet (the first run after updating from 2.20), a character below officer rank wipes them, as
+  before.
+- **Older repeating-event ids.** Before 2.21 a series date's id had the officer's own day. Topping up
+  skips a date whose series and start already exist under any id, and changing a series matches an older
+  date by its guild-time day.
 - **Since you were last on.** `TLN_DB.lastSeen` is saved at logout, and `TLN.since` is taken from it at
   load (a `/reload` within two minutes keeps the time from before it; with nothing saved, a day ago).
   `TLN.IsNews(rec)` is true for records changed since then. "New announcement", "New poll", bounty

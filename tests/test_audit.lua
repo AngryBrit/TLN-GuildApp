@@ -79,6 +79,17 @@ check(TLN.Export.Log("sheet") == "When\tWho\tWhat", "members export an empty log
 FireEvent("GUILD_ROSTER_UPDATE")
 check(#AU.List() > 0, "an officer's alt doesn't wipe the officer log")
 
+-- An officer alt the roster shows has lost the rank no longer keeps it for the account
+TLN_DB.officerChars["otherofficer quayle"] = true
+ROSTER[3][2] = 4
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN_DB.officerChars["otherofficer quayle"] == nil, "an alt that's been demoted is dropped from the account's officers")
+ROSTER[3][2] = 0
+TLN_DB.officerChars["someone gone"] = true
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN_DB.officerChars["someone gone"] and #AU.List() > 0, "one that isn't on the roster is kept, in case it hasn't loaded")
+TLN_DB.officerChars["someone gone"] = nil
+
 -- Losing officer rank wipes it
 SetMe("Officerguy Steele", 4)
 FireEvent("GUILD_ROSTER_UPDATE")

@@ -82,14 +82,18 @@ function WL.ItemText(it) return it.l ~= "" and it.l or ("[" .. it.n .. "]") end
 
 function WL.Priority(it) return it and WL.PRIORITY_LABEL[it.p] and it.p or "u" end
 
--- The keys of everyone in my group or raid, me included, or nil if I'm not in one.
+-- The keys of everyone in my group or raid, me included, or nil if I'm not in one. Also nil if the
+-- game hides some of their names (in an instance they can be secret): better to show everyone than
+-- to leave out people who are there.
 function WL.GroupKeys()
   if not IsInGroup() then return nil end
-  local keys = {}
+  local keys, n = {}, 0
   for _, name in ipairs(TLN.Events.GroupMembers()) do
     local k = TLN.Key(name)
-    if k then keys[k] = true end
+    if k and not keys[k] then keys[k], n = true, n + 1 end
   end
+  local size = IsInRaid() and GetNumGroupMembers() or (GetNumSubgroupMembers() + 1)
+  if n < size then return nil end
   return keys
 end
 

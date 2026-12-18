@@ -103,6 +103,18 @@ for _, x in ipairs(Dates(series.id)) do mine[x.id] = true end
 Receive(ns, "series", series.id, Store.Get("series", series.id), "GUILD", "Officerguy Steele-")
 check(#Dates(series.id) == 4, "the same dates whoever makes them")
 
+-- A date made before 2.21 can have the officer's own day in its id rather than the guild's
+local last = Dates(series.id)[4]
+local legacy = series.id .. ":19990101"
+local allEvents = Store.All("events")
+allEvents[legacy] = Store.Copy(last)
+allEvents[legacy].id = legacy
+allEvents[last.id] = nil
+check(EV.TopUpSeries() == 0, "a date with an older id isn't made again")
+local d1 = Dates(series.id)[1]
+EV.SaveSeries(series.id, { title = "Molten Core", kind = "raid", start = d1.start, duration = 180, need = {}, every = 7 }, d1.start)
+check(EV.Get(legacy) and #Dates(series.id) == 4, "changing the series keeps it, rather than removing it and making another")
+
 -- Members can't make a series
 SetMe("Memberlass Hart", 4)
 check(EV.SaveSeries(nil, { title = "Mine", start = NOW + DAY, every = 7 }) == nil, "members can't create a series")

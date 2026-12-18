@@ -17,7 +17,8 @@ local function Sanitize(r)
   local k = TLN.Key(r.member)
   if not k or k ~= r.id then return nil end
   return {
-    id = r.id, member = TLN.Pretty(TLN.Clean(r.member, 48)), text = TLN.CleanBlock(r.text, ON.MAX),
+    -- A cleared note keeps no text, so what was cleared isn't kept or sent on.
+    id = r.id, member = TLN.Pretty(TLN.Clean(r.member, 48)), text = r.deleted and "" or TLN.CleanBlock(r.text, ON.MAX),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -39,8 +40,9 @@ function ON.Set(name, text)
   text = TLN.CleanBlock(text, ON.MAX)
   local existing = Store.Get(COL, k)
   if text == "" then
-    if not existing then return nil end
-    return Store.Delete(COL, k)
+    if not existing or existing.deleted then return nil end
+    -- Removed, with the text left out, so what it said isn't kept or sent on.
+    return Store.Put(COL, k, { member = existing.member, text = "", deleted = true })
   end
   if existing and existing.text == text then return existing end
   return Store.Put(COL, k, { member = TLN.Pretty(name), text = text })
