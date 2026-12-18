@@ -50,6 +50,11 @@ Bullets under any other heading aren't picked up, so anything you want published
 - The guild window makes the game's usual sounds when you open and close it and when you pick a page from
   the list down its side, as the character window does.
 
+### Changed
+
+- Picking a page from the list down the side of the window takes you straight to its main view, even if you
+  were last on an event, a profile, a form or another view on that page.
+
 ### Security
 
 - Officer-only records are only sent to officers who ask on the officer channel, and records passed on by

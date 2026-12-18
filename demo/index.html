@@ -2368,7 +2368,10 @@ function buildRail() {
     const b = document.createElement("div");
     b.className = "tabbtn";
     if (t.bottom != null) b.style.bottom = t.bottom + "px"; else { b.style.top = y + "px"; y += 30; }
-    b.onclick = () => showTab(t.key);
+    b.onclick = () => { // straight to the page's main view, not the record, form or list it was last left on
+      if (HOME_VIEW[t.key]) tabState.views[t.key] = HOME_VIEW[t.key];
+      showTab(t.key);
+    };
     t.el = b; rail.appendChild(b);
   });
   const sync = document.createElement("button");
@@ -2401,6 +2404,8 @@ document.querySelectorAll("input.srch").forEach(inp => {
   x.onclick = () => { inp.value = ""; inp.dispatchEvent(new Event("input")); inp.blur(); };
 });
 
+const HOME_VIEW = { home: "main", events: "list", groups: "list", games: "lobby", loot: "list", professions: "main",
+  recruitment: "list", polls: "list", roster: "main", blacklist: "list" };
 function showTab(k, view, arg) {
   if (!inGuild()) return;
   const def = TABS.find(t => t.key === k);

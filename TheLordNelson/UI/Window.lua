@@ -184,6 +184,8 @@ function UI.Build()
     end
     b:SetScript("OnClick", function()
       GameSound("IG_CHARACTER_INFO_TAB") -- the character window's tab sound
+      -- Straight to the page's main view, not the record, form or list it was last left on.
+      if def.tab then def.tab.view = nil end
       UI.Show(def.key)
     end)
     if def.bottom then b:SetPoint("BOTTOMLEFT", 0, def.bottom) end
