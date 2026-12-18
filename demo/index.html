@@ -4407,8 +4407,8 @@ function renderSettings() {
   closeDropdown(); // its field is about to be drawn again
   let y = 0, html = "";
   const section = t => { html += `<div class="abs tech" style="left:0;top:${y}px;font-size:13px">${t}</div>`; y += 24; };
-  const toggles = list => list.forEach(([k, l]) => { html += `<div class="tog${db.settings[k] ? " on" : ""}" data-k="${k}" style="left:0;top:${y}px"><div class="box"><i></i></div>${esc(l)}</div>`; y += 26; });
-  section("General"); toggles(GENERAL_SETTINGS); y += 10;
+  const toggles = list => list.forEach(([k, l]) => { html += `<div class="tog${db.settings[k] ? " on" : ""}" data-k="${k}" style="left:0;top:${y}px"><div class="box"><i></i></div>${esc(l)}</div>`; y += 24; });
+  section("General"); toggles(GENERAL_SETTINGS); y += 6;
   html += `<div class="abs tech" style="left:430px;top:0;font-size:13px">Appearance</div>
     <button class="dd" id="sTheme" style="left:430px;top:24px;width:210px">Theme: ${THEME_LABEL[appliedTheme]}</button>
     <div class="tog${db.settings.minimap ? " on" : ""}" data-k="minimap" style="left:430px;top:56px"><div class="box"><i></i></div>Show the minimap button</div>
@@ -4426,7 +4426,7 @@ function renderSettings() {
     <button class="dd" id="sQTo" style="left:572px;top:362px;width:86px">${pad(db.settings.quietTo)}:00</button>
     <div class="tog${db.settings.quietCombat ? " on" : ""}" data-k="quietCombat" style="left:430px;top:390px"><div class="box"><i></i></div>In combat</div>
     <div class="tog${db.settings.quietInstance ? " on" : ""}" data-k="quietInstance" style="left:430px;top:416px"><div class="box"><i></i></div>In dungeons and raids</div>`;
-  section("Blacklist warnings"); toggles(BL_SETTINGS); y += 10;
+  section("Blacklist warnings"); toggles(BL_SETTINGS); y += 6;
   if (amOfficer()) {
     section("Loot (officers)"); toggles([["lootCapture", "Record good drops while I'm in a group"]]);
     html += `<button class="dd" id="sQuality" style="left:24px;top:${y}px;width:200px">Record: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 32;

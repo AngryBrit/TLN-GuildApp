@@ -57,6 +57,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ### Fixed
 
+- The text at the bottom of Settings no longer runs off the window for officers, or when there's an update
+  to tell you about.
 - Updates made during a boss fight, or just before a loading screen, are sent once the game allows it,
   instead of being lost.
 - If nobody else with the addon was online when you logged in, you now catch up as soon as someone is.

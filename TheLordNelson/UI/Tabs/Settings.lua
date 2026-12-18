@@ -31,7 +31,7 @@ local function AddToggles(v, list, y)
     local t = W.Toggle(v, s.label, function(on) TLN_DB.settings[s.key] = on end)
     t:SetPoint("TOPLEFT", 0, y)
     Tab.toggles[s.key] = t
-    y = y - 26
+    y = y - 24
   end
   return y
 end
@@ -54,11 +54,12 @@ function Tab:Refresh()
   self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 114), self.quietBottom))
   local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Update it in the CurseForge app, or get it from "
     .. TLN.DOWNLOAD .. ", then restart the game.|r\n") or ""
+  -- With an update to mention, the line about syncing makes way for it, so the text still fits.
   self.info:SetText(update .. string.format(
     "Version %s.  Guild ranks 0 to %d count as officers (0 is the Guild Master). Change it with "
-    .. TLN.TECH .. "/tln officerrank <n>|r. Everyone in the guild should use the same setting.\n"
-    .. "Everything syncs automatically when you log in and whenever someone makes a change. "
-    .. "Use Sync now to fetch updates again.",
+    .. TLN.TECH .. "/tln officerrank <n>|r. Everyone in the guild should use the same setting."
+    .. (update == "" and "\nEverything syncs automatically when you log in and whenever someone makes a change. "
+      .. "Use Sync now to fetch updates again." or ""),
     TLN.VERSION, TLN_DB.settings.officerRank))
 end
 
@@ -69,7 +70,7 @@ UI.RegisterTab("settings", {
   build = function(frame)
     local y = 0
     y = Section(frame, "General", y)
-    y = AddToggles(frame, GENERAL, y) - 10
+    y = AddToggles(frame, GENERAL, y) - 6
 
     -- Appearance, in a column on the right beside General
     local a = CreateFrame("Frame", nil, frame)
@@ -136,7 +137,7 @@ UI.RegisterTab("settings", {
     Tab.quietBottom = -312 - 130
 
     y = Section(frame, "Blacklist warnings", y)
-    y = AddToggles(frame, TLN.Blacklist.SETTINGS, y) - 10
+    y = AddToggles(frame, TLN.Blacklist.SETTINGS, y) - 6
 
     -- Officers only: loot collection
     Tab.lootHeading = W.Label(frame, 13, W.TECH)
