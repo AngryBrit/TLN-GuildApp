@@ -162,12 +162,16 @@ Store.Prune()
 check(Store.All("announcements").stale == nil, "old announcements are pruned")
 check(Store.All("announcements").pinnedold ~= nil, "pinned announcements are kept")
 
--- The catch-up request lists every guild collection's latest change in one addon message, which
--- the game limits to 255 bytes. Check it still fits with every collection at its longest.
+-- The catch-up request lists the guild collections' latest changes in one addon message, which the
+-- game limits to 255 bytes. Q is frozen at the 17 collections it had in 2.20.0; newer guild
+-- collections go in U. Check both still fit with every collection at its longest.
 local Store = ns.Store
-local guildCols = 0
+local guildCols, qCodes = 0, 0
+for _ in pairs(ns.Sync.Q_CODES) do qCodes = qCodes + 1 end
+check(qCodes == 17, "Q lists exactly the 17 collections it always has (never add to Sync.Q_CODES)")
 for name, def in pairs(Store.defs) do
   if def.channel == "GUILD" then
+    check(ns.Sync.RequestKind(def) == (ns.Sync.Q_CODES[def.code] and "Q" or "U"), "each guild collection is in Q or U")
     guildCols = guildCols + 1
     -- Ten digits, like every server time until 2286. (A bigger number would print as "….0" in the
     -- test's Lua, which the game doesn't do, and overstate the size.)
@@ -178,10 +182,14 @@ RunTimers()
 ClearSent()
 ns.Sync.Request(false)
 RunTimers()
-local q
-for _, m in ipairs(SENT) do if m.msg:sub(1, 1) == "Q" then q = m.msg end end
+local q, u
+for _, m in ipairs(SENT) do
+  if m.msg:sub(1, 1) == "Q" then q = m.msg end
+  if m.msg:sub(1, 1) == "U" then u = m.msg end
+end
 check(q and #q <= 255, "the catch-up request fits in one message (" .. (q and #q or 0) .. " bytes, "
   .. guildCols .. " collections)")
+check(not u or #u <= 255, "and so do the newer collections' (" .. (u and #u or 0) .. " bytes)")
 for name in pairs(Store.defs) do Store.All(name).sizecheck = nil end
 
 -- Whispers to someone who's logged off: dropped, and the game's "isn't playing" line hidden

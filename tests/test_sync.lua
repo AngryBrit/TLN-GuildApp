@@ -167,3 +167,41 @@ check(not asked, "but not once it's been answered")
 SECRETS["TLN"] = true
 check(pcall(Sync.OnAddonMessage, "TLN", "Qan:0", "GUILD", "Altylass Hart-"), "a secret prefix is skipped safely")
 SECRETS["TLN"] = nil
+
+-- Newer guild collections are asked for in U, straight after Q --------------------------------------
+-- A stand-in for a guild collection added after Q was frozen.
+Store.Register("extras", { code = "xx", write = "member", sanitize = function(r) return r end })
+check(Sync.RequestKind(Store.Def("extras")) == "U" and Sync.RequestKind(Store.Def("announcements")) == "Q"
+  and Sync.RequestKind(Store.Def("recruits")) == "R", "each collection belongs to one request")
+Store.All("extras").e1 = { id = "e1", updated = NOW - 100, updatedBy = "Officerguy Steele" }
+RunTimers()
+ClearSent()
+Sync.Request(false)
+RunTimers()
+check(SENT[1].msg:sub(1, 1) == "Q" and not SENT[1].msg:find("xx:", 1, true) and SENT[2].msg:sub(1, 1) == "U"
+  and SENT[2].msg:find("xx:", 1, true) and SENT[2].channel == "GUILD", "Q, then U with the newer collections")
+Sync.OnAddonMessage("TLN", "Sofficerguy steele", "GUILD", "Otherofficer Quayle-")
+RunTimers()
+
+local function Answer(msgs)
+  RunTimers()
+  ClearSent()
+  for _, m in ipairs(msgs) do Sync.OnAddonMessage("TLN", m, "GUILD", "Altylass Hart-") end
+  RunTimers()
+  local got, answers = {}, 0
+  for _, r in ipairs(SentRecords(ns)) do got[r.id] = true end
+  for _, m in ipairs(SENT) do if m.msg == "Saltylass hart" then answers = answers + 1 end end
+  return got, answers
+end
+local later = NOW + 86400 -- "I have everything up to now" (the margin takes off a day)
+local got, answers = Answer({ "Qan:" .. later, "Uxx:0" })
+check(got.e1 and not got.relay1 and answers == 1, "Q then U: one answer covering both")
+got, answers = Answer({ "Uxx:0", "Qan:" .. later })
+check(got.e1 and not got.relay1 and answers == 1, "U arriving first is merged the same way")
+got = Answer({ "Qan:" .. later .. ",xx:" .. later })
+check(not got.e1, "times for a newer collection are taken from wherever they come")
+got = Answer({ "Qan:" .. later })
+check(got.e1, "an older version's Q alone: the newer collection counts as never seen")
+got = Answer({ "Uxx:0" })
+check(got.e1 and not got.order1, "a U on its own only covers what it lists")
+Store.defs.extras = nil

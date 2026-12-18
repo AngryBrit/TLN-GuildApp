@@ -5,6 +5,8 @@
 --   V<version>                 "this is the version I'm running" (GUILD, at login)
 --   H<version>                 "I'm running it too", whispered back to whoever said V
 --   Q<code>:<time>,…           ask for anything newer than these times (GUILD scope)
+--   U<code>:<time>,…           the same for guild collections added after Q_CODES was frozen (GUILD,
+--                              sent straight after Q)
 --   R<code>:<time>,…           the same for officer-only collections (OFFICER channel)
 --   S<key> / T<key>            "I'm answering <key>" so others stand down (GUILD / OFFICER)
 --   D<id>:<i>:<n>:<chunk>      one chunk of a record
@@ -218,12 +220,13 @@ end
 
 -- Sends every record in scope changed after the given times. Each collection goes oldest first,
 -- so if the transfer's cut short (a /reload, or someone logging off), what arrived is everything
--- up to some time, and the next catch-up carries on from there.
-local function SendSince(marks, officerScope, channel, target)
+-- up to some time, and the next catch-up carries on from there. onlyListed: only the collections
+-- that have a time in marks (others count as never seen).
+local function SendSince(marks, officerScope, channel, target, onlyListed)
   local now = GetServerTime()
   if channel == "WHISPER" then AddPeer(TLN.Key(target)) end
   for name, def in pairs(Store.defs) do
-    if IsOfficerScope(def) == officerScope then
+    if IsOfficerScope(def) == officerScope and (not onlyListed or marks[def.code]) then
       local since = (marks[def.code] or 0) - MARGIN
       local list = {}
       for id, r in pairs(Store.All(name)) do
@@ -242,13 +245,26 @@ local function SendSince(marks, officerScope, channel, target)
   end
 end
 
-local function Marks(officerScope)
+-- The guild collections the Q request lists. Frozen: Q has to fit in one 255-byte message, and these
+-- 17 take about 238 bytes. Guild collections added since go in U, sent straight after Q, which older
+-- versions ignore (they don't know those collections anyway). Never add to this list.
+Sync.Q_CODES = { bl = true, an = true, pr = true, ev = true, es = true, su = true, po = true, pv = true, lo = true,
+  wl = true, gf = true, at = true, gb = true, rc = true, cr = true, gm = true, bt = true }
+
+-- Which request lists a collection: "Q", "U" (guild) or "R" (officer).
+function Sync.RequestKind(def)
+  if IsOfficerScope(def) then return "R" end
+  return Sync.Q_CODES[def.code] and "Q" or "U"
+end
+
+local function Marks(kind)
   local parts = {}
   for name, def in pairs(Store.defs) do
-    if IsOfficerScope(def) == officerScope then
+    if Sync.RequestKind(def) == kind then
       parts[#parts + 1] = def.code .. ":" .. Store.Watermark(name)
     end
   end
+  table.sort(parts)
   return table.concat(parts, ",")
 end
 
@@ -317,10 +333,12 @@ function Sync.Request(manual)
     return
   end
   awaiting.Q, asked.Q = true, GetTime()
-  Enqueue("Q" .. Marks(false), "GUILD")
+  Enqueue("Q" .. Marks("Q"), "GUILD")
+  local more = Marks("U")
+  if more ~= "" then Enqueue("U" .. more, "GUILD") end
   if TLN.IAmOfficer() then
     awaiting.R, asked.R = true, GetTime()
-    Enqueue("R" .. Marks(true), "OFFICER")
+    Enqueue("R" .. Marks("R"), "OFFICER")
   end
   if manual then
     reportUntil = GetTime() + REPORT_WINDOW
@@ -481,21 +499,30 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
       OnRecord(table.concat(b.parts, "", 1, b.n), channel, sender)
     end
 
-  elseif kind == "Q" or kind == "R" then
+  elseif kind == "Q" or kind == "R" or kind == "U" then
     -- Someone wants updates. Wait a random moment; the first to answer tells the rest to stand down.
+    -- Q and U from the same person are one request (U lists the newer guild collections), so they
+    -- share an answer, whichever arrives first.
     local officerScope = kind == "R"
     if officerScope and (channel ~= "OFFICER" or not TLN.IAmOfficer() or not TLN.IsOfficer(sender)) then return end
     if not officerScope and channel ~= "GUILD" then return end
-    local pk = kind .. sk
-    if pending[pk] then return end
+    local pk = (officerScope and "R" or "Q") .. sk
     local marks = ParseMarks(msg:sub(2))
-    local token = {}
-    pending[pk] = token
+    local entry = pending[pk]
+    if entry then
+      if kind == "Q" and entry.gotQ then return end -- asked again before we'd answered
+      for code, t in pairs(marks) do entry.marks[code] = t end
+      entry.gotQ = entry.gotQ or kind ~= "U"
+      return
+    end
+    entry = { marks = marks, gotQ = kind ~= "U" }
+    pending[pk] = entry
     C_Timer.After(1 + math.random() * 6, function()
-      if pending[pk] ~= token then return end
+      if pending[pk] ~= entry then return end
       pending[pk] = nil
       Enqueue((officerScope and "T" or "S") .. sk, officerScope and "OFFICER" or "GUILD")
-      SendSince(marks, officerScope, "WHISPER", sender)
+      -- A U on its own (its Q went missing) only covers the collections it lists.
+      SendSince(entry.marks, officerScope, "WHISPER", sender, not entry.gotQ)
     end)
 
   elseif kind == "S" or kind == "T" then

@@ -100,10 +100,11 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   which follow each player's own clock. Show times with `date()`.
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
-- **The catch-up request is one message.** `Q` lists every guild collection's `code:time` (about 14
-  bytes each) and addon messages stop at 255 bytes. 17 guild collections use about 238, so there's
-  room for one more; `test_store.lua` fails if it no longer fits. Officer collections go in
-  `R` instead. Past that, the request needs splitting, which changes the protocol.
+- **The catch-up request is two messages.** `Q` lists the 17 guild collections it had in 2.20.0
+  (`Sync.Q_CODES`, about 238 of the 255 bytes an addon message allows); it's frozen, so never add to
+  that list. Guild collections added since go in `U`, sent straight after `Q`, and answerers merge the
+  two. `U` has room for about 17 more; `test_store.lua` fails if either no longer fits. Officer
+  collections go in `R`.
 - **Tests: call `RunTimers()` before `ClearSent()`.** Otherwise messages queued on a timer arrive
   after the clear and break the next assertion.
 - **The UI can't be tested outside the game.** Check it in the demo, then in game. Use the demo's

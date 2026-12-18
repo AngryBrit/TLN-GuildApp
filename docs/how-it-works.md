@@ -158,7 +158,8 @@ messages and lets a record be cut into chunks anywhere.
 |---------|---------|---------|
 | `V<version>` | Guild, at login, and in reply to an older one | "This is the version I'm running." Older versions print an update notice once, with the download link. A client that hears an older version waits 1 to 7 seconds, then replies with its own. It skips the reply if someone on the same or a newer version replies first, and it replies at most once a minute. |
 | `H<version>` | Whisper, in reply to `V` | "I'm running it too." Whoever's online whispers this back to someone who's just said `V`, after 2 to 12 seconds and at most once every five minutes each. It's how the roster knows who's online with the addon. It never sets off the update notice. |
-| `Q<code>:<time>,...` | Guild | "Send me anything newer than these times", one time per collection. |
+| `Q<code>:<time>,...` | Guild | "Send me anything newer than these times", one time per collection: the 17 in `Sync.Q_CODES`. |
+| `U<code>:<time>,...` | Guild | The same for guild collections added after `Q` was frozen, sent straight after `Q`. |
 | `R<code>:<time>,...` | Officer | The same for officer-only collections. |
 | `S<name>` / `T<name>` | Guild / Officer | "I'm answering this person", so everyone else stands down. |
 | `D<id>:<i>:<n>:<chunk>` | Any | Chunk `i` of `n` of one record (220 characters each, 60 chunks at most). |
@@ -167,10 +168,17 @@ messages and lets a record be cut into chunks anywhere.
 
 Modules can add their own one-letter kinds with `Sync.Handle`, and send them with `Sync.Whisper`.
 
-**The `Q` request has to fit in one message.** The game limits an addon message to 255 bytes, and
-`Q` lists every guild collection with a 10-digit time, about 14 characters each. With 17 guild
-collections it's about 238 bytes, so there's room for one more. `test_store.lua` checks it with
-every collection at its longest. Past that, the request would need splitting.
+**The request is split in two.** The game limits an addon message to 255 bytes, and each collection's
+code and 10-digit time take about 14. `Q` lists the 17 guild collections it had in 2.20.0
+(`Sync.Q_CODES`), about 238 bytes, and is frozen. Any guild collection added since goes in `U`, sent
+on the guild channel straight after `Q`. An answerer that has a `Q` or `U` pending for someone merges
+the other into it, whichever arrives first, and answers once. A `U` whose `Q` went missing is answered
+only for the collections it lists. Older versions ignore `U`, and don't know those collections anyway;
+for an older requester's `Q`, the collections it doesn't list count as never seen, as before.
+`test_store.lua` checks both fit with every collection at its longest.
+
+A possible later improvement: a per-collection count and checksum after `S`, so an answerer sends only
+the collections that differ instead of a day's overlap of everything.
 
 **Games** are whispered between the two players with the `G` kind. Each message is `G`, a sub-kind,
 the game's id, and any fields after colons:
