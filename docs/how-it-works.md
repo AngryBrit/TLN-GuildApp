@@ -281,7 +281,8 @@ capture might not fire in combat, but nothing errors.
 ## Features worth knowing about
 
 - **Loot capture** builds patterns from the game's own `LOOT_ITEM` strings, so it reads "X receives
-  loot" in any language. Each officer in the group records a drop straight away (the `lootAuto`
+  loot" in any language. Drops are only collected in a raid instance (`Loot.InRaid`: `GetInstanceInfo`'s
+  type is `raid`), never in dungeons, scenarios or the open world. Each officer in the group records a drop straight away (the `lootAuto`
   setting), or puts it in `pendingLoot` on their own computer to check first. An automatic record's id
   is `auto-<item id>-<player>-<night>-<n>`: the night is the raid night's date (before 6am counts as
   the day before) and `n` counts copies of that item to that player that night. Every officer in the

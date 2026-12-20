@@ -29,7 +29,7 @@ TLN.DEFAULTS = {
   eventAlerts = true, -- an event I'm going to is cancelled or moved; one I haven't replied to is tomorrow
   -- appearance
   rosterSort = "seen", rosterSortDesc = false, -- the roster's sort column (see SORTS in UI/Tabs/Roster.lua)
-  theme = "nelson", minimap = true, -- "nelson" (the guild's colours), "game" (the game's own look) or "ellesmere" (EllesmereUI's)
+  theme = "game", minimap = true, -- "game" (the game's own look), "nelson" (the guild's colours) or "ellesmere" (EllesmereUI's)
   -- which sound each kind of alert plays (keys of TLN.SOUNDS); "sound" above turns them all off
   soundWarning = "raidwarning", soundReminder = "raidwarning", soundGroup = "readycheck", soundGame = "invite",
   gameSounds = true, -- the games' own sounds: moves, hits, wins (TLN.PlayGameSound)

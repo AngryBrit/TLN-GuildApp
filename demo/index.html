@@ -617,7 +617,7 @@
           </div>
           <div class="view" id="loot-pending">
             <div class="abs tech" style="left:0;top:0;font-size:16px">Drops waiting to be recorded</div>
-            <div class="abs muted" style="left:0;top:24px;font-size:11px">Collected while you're in a group. Only you can see these. Click one to check it and record it.</div>
+            <div class="abs muted" style="left:0;top:24px;font-size:11px">Collected while you're in a raid. Only you can see these. Click one to check it and record it.</div>
             <button class="btn" id="lpBack" style="right:0;top:0;width:70px">Back</button>
             <button class="btn" id="lpClear" style="right:78px;top:0;width:100px">Dismiss all</button>
             <div class="plist" id="pendingList" style="top:50px"></div>
@@ -1345,7 +1345,7 @@ function seed() {
   return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
     polls, pollvotes, audit, onotes, gameresults, games: {}, bounties, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
-      groupAlerts: true, craftAlerts: true, eventAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "nelson", minimap: true,
+      groupAlerts: true, craftAlerts: true, eventAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "game", minimap: true,
       soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite" },
     role: "officer", pos: null };
 }
@@ -1361,7 +1361,7 @@ const UNITS = [
 let db = JSON.parse(localStorage.getItem("tln-demo-v24") || "null") || seed();
 const save = () => localStorage.setItem("tln-demo-v24", JSON.stringify(db));
 db.bounties = db.bounties || {};
-db.settings = { theme: "nelson", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
+db.settings = { theme: "game", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
 db.series = db.series || {}; db.wishlists = db.wishlists || {};
 db.games = db.games || {}; db.gameresults = db.gameresults || {};
@@ -3332,7 +3332,7 @@ function lootView(v) {
       const n = WL.whoWants(p.item, lootGroupOnly ? WL.groupKeys() : null).length; c[4].innerHTML = n ? `<span class="tech">${n}</span>` : ""; });
     pendingList.empty.textContent = !db.settings.lootCapture ? "Recording drops is turned off in Settings."
       : db.settings.lootAuto ? "Nothing waiting. Drops are recorded straight away. Untick that in Settings to check each one here first."
-      : `Nothing waiting. ${QUALITY_LABEL[db.settings.lootQuality]} drops show up here while you're in a group.`;
+      : `Nothing waiting. ${QUALITY_LABEL[db.settings.lootQuality]} drops in raids show up here.`;
     pendingList.footer.textContent = `${list.length} waiting` + pendingList.pageText();
     return;
   }
@@ -4466,7 +4466,7 @@ function renderSettings() {
     <div class="tog${db.settings.quietInstance ? " on" : ""}" data-k="quietInstance" style="left:430px;top:416px"><div class="box"><i></i></div>In dungeons and raids</div>`;
   section("Blacklist warnings"); toggles(BL_SETTINGS); y += 6;
   if (amOfficer()) {
-    section("Loot (officers)"); toggles([["lootCapture", "Record good drops while I'm in a group"]]);
+    section("Loot (officers)"); toggles([["lootCapture", "Record good drops in raids"]]);
     html += `<button class="dd" id="sQuality" style="left:24px;top:${y}px;width:200px">Record: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 32;
     html += `<div class="tog${db.settings.lootAuto ? " on" : ""}" data-k="lootAuto" style="left:24px;top:${y}px"><div class="box"><i></i></div>Straight away (untick to check each one in Waiting first)</div>`; y += 32;
   }
@@ -4475,7 +4475,7 @@ function renderSettings() {
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
   // the demo plays a player with EllesmereUI running, so its theme is offered too
-  $("sTheme").onclick = () => openDropdown($("sTheme"), ["nelson", "game", "ellesmere"], THEME_LABEL, appliedTheme,
+  $("sTheme").onclick = () => openDropdown($("sTheme"), ["game", "nelson", "ellesmere"], THEME_LABEL, appliedTheme,
     v => { db.settings.theme = v; save(); applyTheme(v); renderSettings(); });
   $("sBody").querySelectorAll(".sSound").forEach(b => b.onclick = () => {
     const k = b.dataset.s;
@@ -4573,7 +4573,7 @@ const THEME_LABEL = { nelson: "The Lord Nelson", game: "Blizzard UI", ellesmere:
 let appliedTheme = "nelson";
 // Applies straight away, as W.SwitchTheme does by rebuilding the window.
 function applyTheme(key) {
-  appliedTheme = THEME_LABEL[key] ? key : "nelson";
+  appliedTheme = THEME_LABEL[key] ? key : "game"; // unknown: the default, the game's own look
   tln.classList.toggle("game", appliedTheme === "game");
   document.body.classList.toggle("theme-game", appliedTheme === "game");
   tln.classList.toggle("eui", appliedTheme === "ellesmere");

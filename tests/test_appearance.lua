@@ -9,36 +9,43 @@ StaticPopupDialogs = {}
 local ns = LoadAddon()
 local TLN, W, MB = ns.TLN, ns.W, ns.MinimapButton
 
--- New players get the guild's own look and the minimap button
+-- New players get the game's own look and the minimap button
 Boot({})
 RunTimers()
-check(TLN_DB.settings.theme == "nelson" and TLN_DB.settings.minimap == true, "defaults: guild theme, minimap button on")
-check(W.theme == "nelson" and TLN.TECH == "|cff32a0b1", "guild theme uses tech blue")
+check(TLN_DB.settings.theme == "game" and TLN_DB.settings.minimap == true, "defaults: the game's look, minimap button on")
+check(W.theme == "game" and W.GameLook() and TLN.TECH == "|cffffd100", "the game's look uses its gold")
 local tech, dark = W.TECH, W.DARK
-check(math.abs(tech[1] - 50 / 255) < 1e-6 and math.abs(dark[1] - 29 / 255) < 1e-6, "guild colours")
+check(tech[1] == 1 and math.abs(tech[2] - 0.82) < 1e-6, "gold accent")
+check(W.THEMES[1] == "game", "and it's first in the list")
 
--- The game's look, chosen before the window is built
-W.ApplyTheme("game")
-check(W.theme == "game" and W.GameLook(), "game theme applied")
-check(W.TECH == tech and tech[1] == 1 and math.abs(tech[2] - 0.82) < 1e-6, "accent is gold, changed in place")
-check(TLN.TECH == "|cffffd100" and TLN.TAG:find("|cffffd100", 1, true), "chat colour follows the theme")
+-- The guild's look, chosen before the window is built
+W.ApplyTheme("nelson")
+check(W.theme == "nelson" and not W.GameLook(), "guild theme applied")
+check(W.TECH == tech and math.abs(tech[1] - 50 / 255) < 1e-6 and math.abs(dark[1] - 29 / 255) < 1e-6,
+  "guild colours, changed in place")
+check(TLN.TECH == "|cff32a0b1" and TLN.TAG:find("|cff32a0b1", 1, true), "chat colour follows the theme")
 W.ApplyTheme("nonsense")
-check(W.theme == "nelson" and TLN.TECH == "|cff32a0b1", "an unknown theme falls back to the guild's")
+check(W.theme == "game" and TLN.TECH == "|cffffd100", "an unknown theme falls back to the game's look")
 
 -- A saved choice is applied when the addon loads
 ns = LoadAddon()
 TLN, W, MB = ns.TLN, ns.W, ns.MinimapButton
-Boot({ settings = { theme = "game", minimap = false } })
+Boot({ settings = { theme = "nelson", minimap = false } })
 RunTimers()
-check(W.theme == "game" and TLN_DB.settings.minimap == false, "saved theme and minimap choice are kept")
+check(W.theme == "nelson" and TLN.TECH == "|cff32a0b1" and TLN_DB.settings.minimap == false,
+  "saved theme and minimap choice are kept")
 
 -- Switching while playing saves the choice and applies it straight away
-W.SwitchTheme("nelson")
-check(TLN_DB.settings.theme == "nelson" and W.theme == "nelson" and TLN.TECH == "|cff32a0b1", "switching applies at once")
+W.SwitchTheme("game")
+check(TLN_DB.settings.theme == "game" and W.theme == "game" and TLN.TECH == "|cffffd100", "switching applies at once")
 RunTimers() -- the rebuild is skipped when the window hasn't been built (and isn't loaded in tests)
 ClearPrints()
 SlashCmdList.THELORDNELSON("theme")
-check(W.theme == "game" and TLN_DB.settings.theme == "game" and Printed("Theme: Blizzard UI"), "/tln theme swaps themes")
+check(W.theme == "nelson" and TLN_DB.settings.theme == "nelson" and Printed("Theme: The Lord Nelson"), "/tln theme swaps themes")
+ClearPrints()
+SlashCmdList.THELORDNELSON("theme blizzard")
+check(W.theme == "game" and Printed("Theme: Blizzard UI"), "/tln theme blizzard picks the game's look")
+ClearPrints()
 SlashCmdList.THELORDNELSON("theme guild")
 check(W.theme == "nelson" and Printed("Theme: The Lord Nelson"), "/tln theme guild picks the guild's look")
 SlashCmdList.THELORDNELSON("theme purple")
@@ -80,8 +87,8 @@ ns.UI = { Rebuild = function() rebuilds = rebuilds + 1 end }
 check(registered and registered.name == "TheLordNelson", "registers with EllesmereUI's skinning API")
 Boot({ settings = { theme = "ellesmere" } })
 RunTimers()
-check(W.theme == "nelson" and TLN_DB.settings.theme == "ellesmere",
-  "a saved EllesmereUI choice waits for EllesmereUI, without being forgotten")
+check(W.theme == "game" and TLN_DB.settings.theme == "ellesmere",
+  "a saved EllesmereUI choice waits for EllesmereUI, in the game's look, without being forgotten")
 
 local accent, looks, skinned = { 0.9, 0.2, 0.4 }, nil, {}
 local S = {

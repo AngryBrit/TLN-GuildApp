@@ -124,8 +124,9 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   [CHANGELOG.md](CHANGELOG.md), and let `release.ps1` promote the heading.
 - **Wording players see**: plain English, UK spelling, sentence case, contractions, no jargon.
   Prefer "You're not in a group" to error codes.
-- **Colours and themes**: the default theme is dark blue `#1D252C` and tech blue `#32A0B1`, with white
-  text. The **Blizzard UI** theme swaps in the game's own frame, buttons, tick boxes and gold. The
+- **Colours and themes**: the default is the **Blizzard UI** theme: the game's own frame, buttons, tick
+  boxes and gold. **The Lord Nelson** theme is the guild's dark blue `#1D252C` and tech blue `#32A0B1`,
+  with white text. A theme that can't be used falls back to the default (`TLN.DEFAULTS.theme`). The
   **EllesmereUI** theme is offered only when that addon hands over its skinning API (`EllesmereUI.RegisterSkin`,
   documented in its repo's `SKINNING_API.md`): our widgets pass their frames to it (`W.SkinFrame`) and take
   its accent, panel colour and font. Its licence reserves all rights, so call the API, never copy its art or

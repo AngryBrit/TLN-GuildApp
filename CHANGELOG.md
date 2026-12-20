@@ -30,6 +30,10 @@ Bullets under any other heading aren't picked up, so anything you want published
 ## [Unreleased]
 ### Changed
 
+- New players start with the **Blizzard UI** theme, the game's own look. If you already have the addon,
+  your theme doesn't change. Switch any time with **Theme** in Settings or `/tln theme`.
+- Drops are only recorded in raids. Loot from dungeons, scenarios and the open world is no longer
+  collected, even in a group. The setting is now called **Record good drops in raids**.
 - Every date and time is shown and entered in server time, the realm's own clock, so everyone talks about
   the same 20:00 wherever they live: events, loot, announcements, polls, the blacklist, the officer log
   and the rest. When your computer's clock is different, event times show your own time alongside:

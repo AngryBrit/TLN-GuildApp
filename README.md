@@ -50,7 +50,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Games | Challenge a guildie to noughts and crosses, Connect four or Battleships, with sounds and a guild leaderboard | Everyone |
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked and keep private notes on members |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
-| Loot | Who got what on each raid night, from which boss, instance and event. Your wishlist, and who wants a drop. Officers' copies record good drops in their group automatically | Officers record loot, everyone keeps a wishlist |
+| Loot | Who got what on each raid night, from which boss, instance and event. Your wishlist, and who wants a drop. Officers' copies record good drops in raids automatically | Officers record loot, everyone keeps a wishlist |
 | Guild bank | What's in the guild vault and the guild's gold, as an officer last saw it, with a search across every tab | Officers' visits to the vault update it; officers choose which tabs members see |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Officer log | Who added, changed or removed what, as your copy of the addon saw it | Officers only |
@@ -86,7 +86,7 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
-| `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own or EllesmereUI's |
+| `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own (the default) or EllesmereUI's |
 | `/tln minimap` | Show or hide the minimap button |
 | `/tln welcome` | Show the welcome screen again |
 
@@ -111,7 +111,8 @@ browser until you select **Reset demo data**. The demo's server is on UK time; a
   each player's own addon against the guild roster. Everyone should leave it at the same value.
 - **Combat and instances.** The game hides some player and chat information from addons in combat and
   inside instances. The addon skips anything it can't read, so a few warnings and loot captures won't
-  fire there. Loot is only collected for officers, while they're in a group.
+  fire there. Loot is only collected for officers, while they're in a raid instance: not in
+  dungeons or the open world.
 - **Times are server time.** Every date and time in the window is the realm's clock, the same for
   everyone. If your computer's clock is different, event times show yours alongside. Quiet hours follow
   your own clock.

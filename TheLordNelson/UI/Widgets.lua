@@ -26,7 +26,7 @@ local DARK, DARK2, TECH, EDGE, WHITE = W.DARK, W.DARK2, W.TECH, W.EDGE, W.WHITE
 ---------------------------------------------------------------------------
 
 -- The choices offered. "ellesmere" joins them only once EllesmereUI hands over its skinning (below).
-W.THEMES = { "nelson", "game" }
+W.THEMES = { "game", "nelson" } -- the default first
 W.THEME_LABEL = { nelson = "The Lord Nelson", game = "Blizzard UI", ellesmere = "EllesmereUI" }
 
 local PALETTES = {
@@ -73,9 +73,9 @@ function W.HasTheme(key)
 end
 
 -- Sets the colours for a theme. Takes effect for anything built afterwards: use W.SwitchTheme to
--- change an open window. A theme that can't be used falls back to the guild's.
+-- change an open window. A theme that can't be used falls back to the default, the game's own look.
 function W.ApplyTheme(key)
-  if not W.HasTheme(key) then key = "nelson" end
+  if not W.HasTheme(key) then key = TLN.DEFAULTS.theme end
   local p = key == "ellesmere" and EllesmerePalette() or PALETTES[key]
   W.theme = key
   W.look = W.look + 1
@@ -106,7 +106,7 @@ end
 -- Changes theme straight away: saves the choice, sets the colours and rebuilds the window.
 -- Waits a moment first, so the button that asked isn't rebuilt while it's still being clicked.
 function W.SwitchTheme(key)
-  if not W.HasTheme(key) then key = "nelson" end
+  if not W.HasTheme(key) then key = TLN.DEFAULTS.theme end
   TLN_DB.settings.theme = key
   if key == W.theme then return end
   W.ApplyTheme(key)

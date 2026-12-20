@@ -16,7 +16,7 @@ local GENERAL = {
 }
 
 local LOOT = {
-  { key = "lootCapture", label = "Record good drops while I'm in a group" },
+  { key = "lootCapture", label = "Record good drops in raids" },
 }
 
 local function Section(v, text, y)

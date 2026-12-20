@@ -334,7 +334,7 @@ local function BuildPending(v)
   heading:SetText("Drops waiting to be recorded")
   local intro = W.Label(v, 11, W.MUTED)
   intro:SetPoint("TOPLEFT", 0, -24)
-  intro:SetText("Collected while you're in a group. Only you can see these. Click one to check it and record it.")
+  intro:SetText("Collected while you're in a raid. Only you can see these. Click one to check it and record it.")
   local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
   back:SetPoint("TOPRIGHT", 0, 0)
   local clear = W.Button(v, "Dismiss all", 100, function()
@@ -366,7 +366,7 @@ function Tab:RefreshPending()
   local s = TLN_DB.settings
   self.pending.empty:SetText(not s.lootCapture and "Recording drops is turned off in Settings."
     or s.lootAuto and "Nothing waiting. Drops are recorded straight away. Untick that in Settings to check each one here first."
-    or ("Nothing waiting. " .. q .. " drops show up here while you're in a group."))
+    or ("Nothing waiting. " .. q .. " drops in raids show up here."))
   self.pending.footer:SetText(#list .. " waiting" .. self.pending:PageText())
 end
 

@@ -282,6 +282,16 @@ function Loot.CurrentPlace()
   return ""
 end
 
+-- True in a raid instance. Drops are only recorded there, not in dungeons, scenarios or the open world.
+-- Only the instance's type is looked at: its name can be secret.
+function Loot.InRaid()
+  for _, fn in ipairs({ GetInstanceInfo, IsInInstance }) do
+    local ok, _, kind = pcall(fn)
+    if ok and type(kind) == "string" and not TLN.IsSecret(kind) then return kind == "raid" end
+  end
+  return false
+end
+
 -- Who dropped an item: the mob whose corpse I looted it from, otherwise a boss killed in the last
 -- few minutes, otherwise "" (we can't tell which trash mob someone else's loot came from).
 function Loot.CurrentSource(itemId, player)
@@ -455,7 +465,7 @@ end
 
 function Loot.OnLootMessage(text, looterArg)
   local s = TLN_DB and TLN_DB.settings
-  if not s or not s.lootCapture or not TLN.IAmOfficer() or not IsInGroup() then return end
+  if not s or not s.lootCapture or not TLN.IAmOfficer() or not IsInGroup() or not Loot.InRaid() then return end
   if type(text) ~= "string" or TLN.IsSecret(text) then return end
   local link = Loot.ParseLink(text)
   if not link then return end

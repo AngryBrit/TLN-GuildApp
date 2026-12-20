@@ -309,6 +309,21 @@ FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. MINE .. ".", "Alty
 RunTimers()
 check(AutoCount() == count, "members, and officers who turned collecting off, don't record drops")
 TLN_DB.settings.lootCapture = true
+
+-- Only in raids: not in a dungeon or the open world, even in a group
+local pending = #Loot.Pending()
+INSTANCE_TYPE, ZONE = "party", "Scarlet Monastery"
+FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. BOSSDROP .. ".", "Memberlass Hart")
+RunTimers()
+check(not Loot.InRaid() and AutoCount() == count and #Loot.Pending() == pending, "drops in a dungeon aren't recorded")
+INSTANCE_TYPE, ZONE = "raid", nil
+FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. BOSSDROP .. ".", "Memberlass Hart")
+RunTimers()
+check(not Loot.InRaid() and AutoCount() == count and #Loot.Pending() == pending, "nor in the open world")
+ZONE = "Molten Core"
+FireEvent("CHAT_MSG_LOOT", "Memberlass Hart receives loot: " .. BOSSDROP .. ".", "Memberlass Hart")
+RunTimers()
+check(Loot.InRaid() and AutoCount() == count + 1, "but the same drop in a raid is")
 GROUP, ZONE = {}, nil
 
 -- Raid nights show their raid's picture
