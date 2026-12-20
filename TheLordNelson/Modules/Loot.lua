@@ -84,15 +84,26 @@ local function AutoPrefix(itemId, player)
 end
 
 local MEMBER_LATE = 600 -- a member's record must be written within this many seconds of the drop
+-- and, sent live, arrive within this many of being written: the game holds addon messages back in a
+-- boss fight (Sync keeps them for WAIT_SECONDS), and the queue adds a little more
+local MEMBER_LIVE = (ns.Sync and ns.Sync.WAIT_SECONDS or 900) + 900
 local MAX_COPIES = 20 -- more of one item to one player in one night than this isn't a real drop
 
--- Officers record, edit and remove loot. A member's copy may only add a drop it saw: a record whose id
--- is the one every copy works out for that item, player and night (Loot.AutoId), written within
--- MEMBER_LATE seconds of the drop, with no note. So a member can't record something made up, or take a
--- real drop's id first to block it. Another member's copy of the same drop is let in too (LootWins
--- keeps the first written), but never over a record an officer has written. Members never edit or
--- remove. Before 2.22 loot was officers' only, so older copies refuse members' records.
-local function CanWrite(rec, author, existing)
+-- The same drop: the same player (the id can't tell some names apart, see AutoPrefix) within two minutes.
+local function SameDrop(r, player, at)
+  return TLN.Key(r.player) == TLN.Key(player) and math.abs((tonumber(r.at) or 0) - at) <= 120
+end
+
+-- Officers record, edit and remove loot. A member's copy may only add a drop as it happens: a record
+-- whose id is the one every copy works out for that item, player and night (Loot.AutoId), with no
+-- note, written within MEMBER_LATE seconds of the drop and, when it comes live, within MEMBER_LIVE of
+-- now. The night may be the one either side of ours, for a copy whose realm clock is an hour out
+-- near the 6am line. Another member's copy of the same drop is let in too (LootWins keeps the first
+-- written), and so is a different drop written earlier (a copy that hadn't caught up gave the later
+-- one its id), but never over a record an officer has written. Members never edit or remove. A record
+-- relayed in a catch-up can be older, so a modified client answering one could still slip in a made-up
+-- drop; officers can remove it. Before 2.22 loot was officers' only, so older copies refuse members'.
+local function CanWrite(rec, author, existing, relay)
   if TLN.IsOfficer(author) then return true end
   if rec.deleted or (tonumber(rec.itemId) or 0) <= 0 or (rec.note or "") ~= "" or type(rec.id) ~= "string" then
     return false
@@ -100,12 +111,16 @@ local function CanWrite(rec, author, existing)
   local at = tonumber(rec.at) or 0
   local updated = tonumber(rec.updated) or GetServerTime() -- a record of mine not yet saved: now
   if updated < at or updated > at + MEMBER_LATE then return false end
-  local base = AutoPrefix(rec.itemId, rec.player) .. TLN.ServerDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600) .. "-"
-  if rec.id:sub(1, #base) ~= base then return false end
-  local n = tonumber(rec.id:sub(#base + 1):match("^%d+$") or "")
-  if not n or n < 1 or n > MAX_COPIES then return false end
+  if not relay and updated < GetServerTime() - MEMBER_LIVE then return false end -- sent live, so it's new
+  local prefix, copy = AutoPrefix(rec.itemId, rec.player), nil
+  for _, shift in ipairs({ 0, -3600, 3600 }) do
+    local base = prefix .. TLN.ServerDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600 + shift) .. "-"
+    if rec.id:sub(1, #base) == base then copy = rec.id:sub(#base + 1) break end
+  end
+  local n = tonumber(copy and copy:match("^[1-9]%d?$") or "") -- "-01" would be a second id for copy 1
+  if not n or n > MAX_COPIES then return false end
   return not existing or (not existing.deleted and not TLN.IsOfficer(existing.updatedBy)
-    and math.abs((tonumber(existing.at) or 0) - at) <= 120)
+    and (SameDrop(existing, rec.player, at) or updated < (tonumber(existing.updated) or 0)))
 end
 
 -- Which of two copies of a loot record to keep. An officer's beats a member's whatever their times, so
@@ -401,7 +416,8 @@ function Loot.RecordedAs(p)
   if not p or (p.itemId or 0) == 0 then return nil end
   local prefix = AutoPrefix(p.itemId, p.player)
   for id, r in pairs(Store.All(COL)) do
-    if not r.deleted and id:sub(1, #prefix) == prefix and math.abs((r.at or 0) - (p.at or 0)) <= 300 then
+    if not r.deleted and id:sub(1, #prefix) == prefix and TLN.Key(r.player) == TLN.Key(p.player)
+      and math.abs((r.at or 0) - (p.at or 0)) <= 300 then
       return id
     end
   end
@@ -424,7 +440,7 @@ end
 -- Recording drops straight away (officers, lootAuto)
 ---------------------------------------------------------------------------
 
--- Drops this client has recorded lately: [base id] = { n, at }. A drop announced twice is kept once,
+-- Drops this client has recorded lately: [base id|player] = { n, at }. A drop announced twice is kept once,
 -- and a second copy of the same item to the same person that night gets a record of its own.
 -- Saved so a /reload mid-raid keeps counting; forgotten after a day.
 local function AutoSeen()
@@ -439,13 +455,13 @@ function Loot.AutoId(itemId, player, at, n)
   return AutoPrefix(itemId, player) .. TLN.ServerDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600) .. "-" .. (n or 1)
 end
 
--- True if another officer has already recorded (or removed) this drop: the same item for the same
--- player within two minutes, whatever its id. Before 2.22 the night in the id was the UK's, so an
+-- True if another copy has already recorded (or an officer removed) this drop: the same item for the
+-- same player within two minutes, whatever its id. Before 2.22 the night in the id was the UK's, so an
 -- officer on an older version can give the same drop another id.
 local function AlreadyRecorded(itemId, player, at)
   local prefix = AutoPrefix(itemId, player)
   for id, r in pairs(Store.All(COL)) do
-    if id:sub(1, #prefix) == prefix and math.abs((tonumber(r.at) or 0) - at) < 120 then return true end
+    if id:sub(1, #prefix) == prefix and SameDrop(r, player, at) then return true end
   end
   return false
 end
@@ -462,8 +478,11 @@ function Loot.AutoWait()
   return Loot.MEMBER_WAIT[1] + math.random() * (Loot.MEMBER_WAIT[2] - Loot.MEMBER_WAIT[1])
 end
 
--- Records a drop for the guild. Returns the record's id, or nil if it was a repeat. It's written after
--- a random wait (Loot.AutoWait), and only if nobody has written (or removed) that drop by then.
+-- Records a drop for the guild. Returns the id it means to use, or nil if it was a repeat. It's written
+-- after a random wait (Loot.AutoWait), and only if nobody has written (or removed) that drop by then.
+-- If a different drop already has that id (another player whose name looks the same in an id, or a
+-- record someone sent to take it first), the next free copy number is used, which every copy works
+-- out the same way.
 function Loot.AutoRecord(link, player)
   local parsed, itemId = Loot.ParseLink(link)
   local who = TLN.Pretty(TLN.Clean(player, 48))
@@ -472,7 +491,7 @@ function Loot.AutoRecord(link, player)
   for k, s in pairs(seen) do
     if type(s) ~= "table" or now - (s.at or 0) > DAY then seen[k] = nil end
   end
-  local base = Loot.AutoId(itemId, who, now, 0)
+  local base = Loot.AutoId(itemId, who, now, 0) .. "|" .. TLN.Key(who) -- the id can't tell some names apart
   local s = seen[base]
   if s and now - s.at < 120 then return nil end -- the same drop announced again (rolls, master loot)
   local n = (s and s.n or 0) + 1
@@ -482,7 +501,13 @@ function Loot.AutoRecord(link, player)
   local fields = { item = parsed, player = who, source = Loot.CurrentSource(itemId, who), instance = Loot.CurrentPlace(),
     event = current and current.id or "", at = now, note = "" }
   C_Timer.After(Loot.AutoWait(), function()
-    if not TLN.Active() or Store.All(COL)[id] or AlreadyRecorded(itemId, who, now) then return end
+    if not TLN.Active() or AlreadyRecorded(itemId, who, now) then return end
+    while Store.All(COL)[id] do
+      n = n + 1
+      if n > MAX_COPIES then return end
+      id = Loot.AutoId(itemId, who, now, n)
+    end
+    if (seen[base] or {}).at == now then seen[base].n = math.max(seen[base].n, n) end
     if Build(id, fields) then
       TLN.Print(who .. " got " .. parsed .. ". It's recorded in " .. TLN.TECH .. "Loot|r.")
     elseif TLN.IAmOfficer() then

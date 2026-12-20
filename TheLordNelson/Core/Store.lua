@@ -7,7 +7,7 @@
 -- A module registers each collection it owns:
 --   Store.Register("announcements", {
 --     code = "an",                 short name used on the wire
---     write = "officer",           "officer" | "owner" | "member" | function(rec, author, existing)
+--     write = "officer",           "officer" | "owner" | "member" | function(rec, author, existing, relay)
 --     channel = "GUILD",           or "OFFICER" (record is only sent to and accepted from officers)
 --     sanitize = function(rec),    validate and clamp an incoming record; return nil to reject
 --     apply = function(id, rec),   optional: fully custom handling of incoming records
@@ -103,11 +103,12 @@ end
 -- Permissions
 ---------------------------------------------------------------------------
 
-function Store.CanWrite(col, author, rec, existing)
+-- relay: the record came whispered in a catch-up, not live from its author (see Store.Apply).
+function Store.CanWrite(col, author, rec, existing, relay)
   local def = defs[col]
   if not def or not author then return false end
   local w = def.write
-  if type(w) == "function" then return w(rec, author, existing) and true or false end
+  if type(w) == "function" then return w(rec, author, existing, relay) and true or false end
   if w == "member" then return true end
   if w == "officer" then return TLN.IsOfficer(author) end
   if w == "owner" then
@@ -189,7 +190,8 @@ end
 Store.Wins = Wins
 
 -- Returns true if anything changed.
-function Store.Apply(col, id, rec)
+-- relay: true for a record whispered in a catch-up, which a write rule may treat differently.
+function Store.Apply(col, id, rec, relay)
   local def = defs[col]
   if not def or type(id) ~= "string" or id == "" or #id > 80 or type(rec) ~= "table" then return false end
   if def.channel == "OFFICER" and not TLN.IAmOfficer() then return false end
@@ -215,7 +217,7 @@ function Store.Apply(col, id, rec)
   local all = Store.All(col)
   local existing = all[id]
   if not (def.wins or Wins)(rec, existing) then return false end
-  if not Store.CanWrite(col, rec.updatedBy, rec, existing) then return false end
+  if not Store.CanWrite(col, rec.updatedBy, rec, existing, relay) then return false end
   all[id] = rec
   Recorded(col, id, rec, existing)
   if def.onChange then def.onChange(id, rec, existing == nil, existing) end

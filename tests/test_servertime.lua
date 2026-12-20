@@ -37,19 +37,29 @@ check(TLN.RealmOffset(NOW) == -8 * HOUR, "the game clock gives the realm's time 
 Realm(HOUR, "game")
 check(TLN.RealmOffset(NOW) == HOUR, "for a realm ahead of GMT too")
 
--- The realm clock is read again after a minute
+-- The realm clock is read again after a minute, and a change has to hold before it's used
 Realm(0)
 check(TLN.RealmOffset(NOW) == 0, "a UK realm in winter is on GMT")
 REALM_LEAD = 2 * HOUR
 check(TLN.RealmOffset(NOW) == 0, "the realm clock isn't read again straight away")
-SetNow(NOW + 61)
-check(TLN.RealmOffset(NOW) == 2 * HOUR, "but is after a minute")
-SetNow(NOW - 61)
+local start = NOW
+SetNow(start + 61)
+check(TLN.RealmOffset(NOW) == 0, "a different reading after a minute isn't used straight away")
+SetNow(start + 80)
+REALM_LEAD = 0
+check(TLN.RealmOffset(NOW) == 0, "and one that doesn't hold is forgotten")
+REALM_LEAD = 2 * HOUR
+SetNow(start + 141)
+check(TLN.RealmOffset(NOW) == 0, "a different reading again starts the wait again")
+SetNow(start + 165)
+check(TLN.RealmOffset(NOW) == 0, "which hasn't finished yet")
+SetNow(start + 172)
+check(TLN.RealmOffset(NOW) == 2 * HOUR and TLN_DB.realmStandard == 2 * HOUR, "once it's held for 30 seconds it's used and remembered")
+SetNow(start)
 
 -- A reading that can't be right is ignored: early in login the game can give 0
 Realm(HOUR)
 check(TLN.RealmOffset(NOW) == HOUR and TLN_DB.realmStandard == HOUR, "a good reading is used and remembered")
-local start = NOW
 SetNow(start + 61)
 REALM_LOCAL_RAW = 0
 check(TLN.RealmOffset(NOW) == HOUR, "a reading of 0 is ignored, and the last good one used")
@@ -57,13 +67,48 @@ REALM_LOCAL_RAW = NOW + HOUR + 400
 check(TLN.RealmOffset(NOW) == HOUR, "so is one that isn't on a quarter hour")
 REALM_LOCAL_RAW = NOW + 20 * HOUR
 check(TLN.RealmOffset(NOW) == HOUR, "or one more than 14 hours out")
+TLN.ResetRealmClock()
 REALM_LOCAL_RAW, REALM_API, REALM_LEAD = 0, "both", -5 * HOUR
 check(TLN.RealmOffset(NOW) == -5 * HOUR, "the game clock is used when the other reading can't be right")
 Realm(nil)
 REALM_LOCAL_RAW = 0
 check(TLN.RealmOffset(NOW) == 0, "with no good reading at all, the guild's setting")
 REALM_LOCAL_RAW, REALM_LEAD = nil, HOUR
-check(TLN.RealmOffset(NOW) == HOUR, "and a good reading is used as soon as the game gives one")
+check(TLN.RealmOffset(NOW) == HOUR, "and with nothing remembered, a good reading is used as soon as the game gives one")
+SetNow(start)
+
+-- At login the game can give the player's own clock for a moment: it isn't read before they're in
+-- the world, and a reading that's different from the one remembered has to hold first
+Realm(0)
+check(TLN.RealmOffset(NOW) == 0, "the realm's clock is remembered")
+TLN.ResetRealmClock(true)
+TLN_DB.realmStandard = 0
+REALM_LEAD = HOUR
+check(TLN.RealmOffset(NOW) == 0, "before the player's in the world, the remembered clock is used")
+FireEvent("PLAYER_ENTERING_WORLD")
+check(TLN.RealmOffset(NOW) == 0 and TLN_DB.realmStandard == 0, "a wrong reading just after isn't used or remembered")
+REALM_LEAD = 0
+SetNow(start + 31)
+check(TLN.RealmOffset(NOW) == 0 and TLN_DB.realmStandard == 0, "and once the game gives the realm's clock, that's used")
+SetNow(start)
+
+-- A US realm: in the hour before and after the clocks go back, the clock fits both winter and summer
+-- time, and the one known wins
+TLN.REALM_CLOCK = { changes = "us", standard = -5 }
+local before, after, july = 1793511000, 1793514600, 1782907200 -- 1 Nov 2026 05:30 and 06:30 GMT, 1 Jul 2026
+SetNow(after)
+Realm(-5 * HOUR)
+check(TLN.RealmOffset(after) == -5 * HOUR and TLN.RealmOffset(july) == -4 * HOUR,
+  "just after the clocks go back, a US realm is still five hours behind in winter")
+Realm(-5 * HOUR)
+TLN.REALM_CLOCK.standard = 0
+TLN_DB.realmStandard = -5 * HOUR
+check(TLN.RealmOffset(after) == -5 * HOUR and TLN_DB.realmStandard == -5 * HOUR, "the remembered clock settles it too")
+SetNow(before)
+Realm(-4 * HOUR)
+TLN.REALM_CLOCK.standard = -5
+check(TLN.RealmOffset(before) == -4 * HOUR and TLN.RealmOffset(after) == -5 * HOUR, "and just before, it's summer time")
+TLN.REALM_CLOCK = { changes = "eu", standard = 0 }
 SetNow(start)
 
 -- Going there and back, across the clocks changing

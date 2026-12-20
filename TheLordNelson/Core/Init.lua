@@ -361,21 +361,41 @@ local function RealmNow()
 end
 
 local standard, standardAt -- the realm's winter lead on GMT, in seconds, and when the clock was read
+local pending, pendingAt -- a new reading that isn't the remembered one yet, and when it was first seen
+local inWorld = false -- the game's clocks aren't read until the player is in the world (see TLN.On below)
+local CONFIRM_SECONDS = 30 -- a reading that changes the remembered one has to hold this long
+
+-- The realm's winter lead on GMT, given its clock's lead now. In the hour after US clocks go back,
+-- and the hour before, the lead fits both winter and summer time, so the one we know wins.
+local function PickStandard(lead, now, known)
+  local fits = {}
+  for _, std in ipairs({ lead - 3600, lead }) do
+    if std + SummerTime(now, std) == lead then fits[#fits + 1] = std end
+  end
+  if #fits == 2 and (fits[2] == known) then return fits[2] end
+  return fits[1] or lead
+end
 
 -- The realm's winter lead on GMT: its clock now, less an hour if it's summer time there. A good
 -- reading is kept for a minute and remembered for next time. Without one, the last good reading,
--- or TLN.REALM_CLOCK.standard, until the game gives a good one.
+-- or TLN.REALM_CLOCK.standard. A reading that's different from the one remembered has to hold for
+-- CONFIRM_SECONDS first, so a wrong one the game gives for a moment (at login, say) isn't taken.
 local function Standard()
   local now = GetServerTime()
   if standardAt and math.abs(now - standardAt) < 60 then return standard end
-  local lead = RealmNow()
-  if lead then
-    standard, standardAt = lead - SummerTime(now, lead - 3600), now
-    if TLN_DB then TLN_DB.realmStandard = standard end
-    return standard
-  end
+  local configured = math.floor((tonumber(TLN.REALM_CLOCK.standard) or 0) * 3600 + 0.5)
   local known = TLN_DB and tonumber(TLN_DB.realmStandard)
-  return known or math.floor((tonumber(TLN.REALM_CLOCK.standard) or 0) * 3600 + 0.5)
+  local lead = inWorld and RealmNow()
+  if not lead then return known or configured end
+  local std = PickStandard(lead, now, known or configured)
+  if known and std ~= known then
+    if pending ~= std then pending, pendingAt = std, now end
+    if now - pendingAt < CONFIRM_SECONDS then return known end
+  end
+  pending, pendingAt = nil, nil
+  standard, standardAt = std, now
+  if TLN_DB then TLN_DB.realmStandard = std end
+  return std
 end
 
 -- Seconds the realm's clock is ahead of GMT at time t (now by default).
@@ -385,9 +405,11 @@ function TLN.RealmOffset(t)
 end
 
 -- Forget the realm clock read last and the one remembered, so the next call reads it again (tests).
-function TLN.ResetRealmClock()
-  standard, standardAt = nil, nil
+-- atLogin: as if the player weren't in the world yet.
+function TLN.ResetRealmClock(atLogin)
+  standard, standardAt, pending, pendingAt = nil, nil, nil, nil
   if TLN_DB then TLN_DB.realmStandard = nil end
+  if atLogin then inWorld = false end
 end
 
 -- date(), in server time.
@@ -574,7 +596,9 @@ end
 -- Everything else only runs for members of The Lord Nelson (see TLN.Active below).
 local ALWAYS = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_GUILD_UPDATE = true, GUILD_ROSTER_UPDATE = true }
 
+frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function(_, event, ...)
+  if event == "PLAYER_ENTERING_WORLD" then inWorld = true end -- the realm clock can be read now
   if not ALWAYS[event] and not TLN.Active() then return end
   for _, fn in ipairs(handlers[event] or {}) do
     local ok, err = pcall(fn, ...)

@@ -388,6 +388,68 @@ check(Loot.Save(memberId, { item = MINE, player = "Collingwud Ashford", note = "
   and Loot.Get(memberId).note == "Checked", "an officer can edit a member's record")
 FromMember(memberId, Boots("Collingwud Ashford", dropAt, { later = 1 }))
 check(Loot.Get(memberId).note == "Checked", "and once an officer has, members can't replace it")
+local zeroId = Loot.AutoId(19436, "Boscawen Pryce", dropAt, 1):gsub("%-1$", "-01")
+FromMember(zeroId, { link = TRASH, item = "Cloak of Draconic Might", player = "Boscawen Pryce", at = dropAt })
+check(Loot.Get(zeroId) == nil, "a copy number written another way (-01) isn't a second id for the same drop")
+
+-- A member's record sent live has to be new; an old one only comes in a catch-up, relayed
+local pastAt = dropAt - 3 * 86400
+local pastId = Loot.AutoId(19436, "Boscawen Pryce", pastAt, 1)
+FromMember(pastId, { link = TRASH, item = "Cloak of Draconic Might", player = "Boscawen Pryce", at = pastAt })
+check(Loot.Get(pastId) == nil, "a member can't make up a drop on a past night")
+Receive(ns, "loot", pastId, { link = TRASH, item = "Cloak of Draconic Might", player = "Boscawen Pryce", at = pastAt,
+  updated = pastAt + 10, updatedBy = "Memberlass Hart" }, "WHISPER", "Altylass Hart-")
+check(Loot.Get(pastId) and Loot.Get(pastId).updatedBy == "Memberlass Hart", "but a catch-up brings in one recorded then")
+local heldAt = dropAt - 12 * 60
+local heldId = Loot.AutoId(19436, "Hargood Storm", heldAt, 1)
+FromMember(heldId, { link = TRASH, item = "Cloak of Draconic Might", player = "Hargood Storm", at = heldAt })
+check(Loot.Get(heldId) ~= nil, "one the game held back through a boss fight still comes in live")
+
+-- Near the 6am line, a copy whose realm clock is an hour out files a drop under the night either side
+local t0 = GetServerTime()
+local d = TLN.ServerDate("*t", t0)
+local dawn = TLN.ServerTime({ year = d.year, month = d.month, day = d.day, hour = 6, min = 30 })
+SetNow(dawn + 10)
+local hourOutId = Loot.AutoId(19436, "Pellew Grange", dawn - 3600, 1)
+check(hourOutId ~= Loot.AutoId(19436, "Pellew Grange", dawn, 1), "the test drop is on the 6am line")
+FromMember(hourOutId, { link = TRASH, item = "Cloak of Draconic Might", player = "Pellew Grange", at = dawn })
+check(Loot.Get(hourOutId) ~= nil, "it's still accepted")
+local farId = Loot.AutoId(19436, "Pellew Grange", dawn - 2 * 86400, 1) -- two nights before ours
+FromMember(farId, { link = TRASH, item = "Cloak of Draconic Might", player = "Pellew Grange", at = dawn })
+check(Loot.Get(farId) == nil, "but not under a night a whole day out")
+SetNow(t0)
+
+-- The same item twice to one player in a night: a copy that hadn't caught up gave the later drop the
+-- first id, so the earlier drop, written first, takes it back
+local firstAt, secondAt = t0 - 25 * 60, t0 - 60
+local twiceId = Loot.AutoId(19437, "Pellew Grange", firstAt, 1)
+FromMember(twiceId, Boots("Pellew Grange", secondAt, { later = 8 }), "Altylass Hart")
+check(Loot.Get(twiceId).at == secondAt, "the later drop holds the first id on this copy")
+FromMember(twiceId, Boots("Pellew Grange", firstAt, { later = 8 }))
+check(Loot.Get(twiceId).at == firstAt, "the earlier drop, written first, replaces it")
+FromMember(twiceId, Boots("Pellew Grange", secondAt, { later = 9 }), "Altylass Hart")
+check(Loot.Get(twiceId).at == firstAt, "and the later one can't take it back")
+
+-- Someone took a drop's id earlier in the night: the real drop gets the next one instead of being lost
+local tonight = GetServerTime()
+local takenId = Loot.AutoId(19019, "Rodneyy Swift", tonight, 1)
+SetNow(tonight - 2 * 3600)
+FromMember(takenId, { link = EPIC, item = "Thunderfury", player = "Rodneyy Swift", at = tonight - 2 * 3600 })
+SetNow(tonight)
+check(Loot.Get(takenId) ~= nil, "a member's record from earlier holds the id")
+FireEvent("CHAT_MSG_LOOT", "Rodneyy Swift receives loot: " .. EPIC .. ".", "Rodneyy Swift")
+RunTimers()
+local nextId = Loot.AutoId(19019, "Rodneyy Swift", tonight, 2)
+check(Loot.Get(nextId) and Loot.Get(nextId).at == tonight, "the real drop is recorded under the next free id")
+
+-- Names that look the same in an id (accented letters) are still different players
+FireEvent("CHAT_MSG_LOOT", "Jöhn Ashford receives loot: " .. EPIC .. ".", "Jöhn Ashford")
+FireEvent("CHAT_MSG_LOOT", "Jähn Ashford receives loot: " .. EPIC .. ".", "Jähn Ashford")
+RunTimers()
+local function GotThunderfury(player)
+  for _, r in ipairs(Loot.List()) do if r.player == player and r.itemId == 19019 then return true end end
+end
+check(GotThunderfury("Jöhn Ashford") and GotThunderfury("Jähn Ashford"), "both get a record of their own")
 
 -- A member's copy written just after an officer's (a slow connection) gives way to the officer's
 local raceId = Loot.AutoId(19436, "Boscawen Pryce", dropAt, 1)

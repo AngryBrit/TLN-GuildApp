@@ -103,7 +103,8 @@ Each module registers its collections with `Store.Register`:
 | `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
 | `onotes` | `on` | Officer | Officers (one note per member, `id` = the member's key) | Until removed |
 
-The write rules are `"officer"`, `"owner"`, `"member"`, or a function for anything finer:
+The write rules are `"officer"`, `"owner"`, `"member"`, or a function `(rec, author, existing, relay)` for
+anything finer (`relay` is true for a record whispered in a catch-up rather than sent live):
 
 - **Owner** records can't change owner, and only the owner or an officer can change them.
 - **Crafting requests**: the asker creates and edits their own request. Anyone else may only claim
@@ -292,12 +293,21 @@ capture might not fire in combat, but nothing errors.
   Every copy in the raid works out the same id and waits before writing (`Loot.AutoWait`): an officer's
   1 to 5 seconds, a member's 6 to 20, so an officer's goes first and a raid of members doesn't all
   write at once. It writes only if no record of that drop has arrived (or been removed) by then, so
-  the raid makes one record between them.
+  the raid makes one record between them. "That drop" is the same item to the same player within two
+  minutes, by the record's `player`, not its id: the id turns every letter that isn't plain A to Z into
+  `_`, so "Jöhn" and "Jähn" look the same in it. If a different drop already has the id, the next free
+  copy number is used, which every copy works out the same way.
 
-  The write rule only lets a member add a drop their copy saw: the record's id must be the one
-  `Loot.AutoId` gives for its own item, player and night (copy 1 to 20), written no more than 10
-  minutes after the drop, with no note. So a member can't record something made up, or take a real
-  drop's id first to block it. Only officers edit, remove or record by hand. Which copy wins
+  The write rule only lets a member add a drop as it happens: the record's id must be the one
+  `Loot.AutoId` gives for its own item, player and night (copy 1 to 20, written plainly), written no
+  more than 10 minutes after the drop, with no note. The night may be the one either side, for a copy
+  whose realm clock is an hour out near the 6am line. It never replaces a different drop unless it was
+  written earlier: a copy that hadn't caught up can give a second drop of the same item the first
+  drop's id. A record sent live must also be no more than 30 minutes old by the receiver's clock (the
+  game can hold addon messages back for a whole boss fight, `Sync.WAIT_SECONDS`). A catch-up relays older
+  records, so the write rule is told which it is (`Store.Apply`'s `relay`): a modified client
+  answering a catch-up could still slip in a made-up drop, which an officer can remove. Only officers
+  edit, remove or record by hand. Which copy wins
   (`LootWins`): an officer's beats a member's whatever their times, so a member's copy written just
   after an officer's on a slow connection gives way everywhere; of two members' copies the first
   written stays, so a later one can't replace it. An officer who checks drops in Waiting first sees
@@ -366,9 +376,12 @@ capture might not fire in combat, but nothing errors.
   Sunday in March to first Sunday in November, 02:00 local) or `"none"`, and `standard` is the realm's
   winter hours ahead of GMT, used only if the game gives no clock. `TLN.RealmOffset` takes the realm's
   winter time from the clock now and adds summer time by that rule. A reading more than 14 hours from
-  GMT, or not within two minutes of a quarter hour, is ignored (early in login the game can give 0);
-  a good one is kept for a minute and remembered in `TLN_DB.realmStandard`, which stands in until the
-  game gives a good one again. A guild on another realm sets
+  GMT, or not within two minutes of a quarter hour, is ignored (early in login the game can give 0),
+  and the clocks aren't read at all until `PLAYER_ENTERING_WORLD`. A good reading is kept for a minute
+  and remembered in `TLN_DB.realmStandard`, which stands in until the game gives one. A reading that's
+  different from the one remembered has to hold for 30 seconds before it's used, so a wrong one the
+  game gives for a moment isn't taken. In the hour before and after US clocks go back, the clock fits
+  both winter and summer time; the one remembered (or `standard`) decides. A guild on another realm sets
   `TLN.REALM_CLOCK` along with `TLN.GUILD`.
 
   Before 2.22 ids used UK time. For a realm on UK time that's the same thing. Otherwise a date or

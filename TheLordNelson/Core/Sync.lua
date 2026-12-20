@@ -109,6 +109,7 @@ local function SendResult(ok, r)
 end
 
 local WAIT_SECONDS = 900 -- how long a message held back by the game is kept trying (a long boss fight)
+Sync.WAIT_SECONDS = WAIT_SECONDS
 local LOADING_SECONDS = 60 -- how long a guild message waits for the guild to come back after a loading screen
 
 local function Pump()
@@ -447,7 +448,7 @@ local function OnRecord(payload, channel, sender)
     return
   end
   if channel == "WHISPER" then lastRelay = GetTime() end
-  if Store.Apply(def.name, msg.i, msg.r) and channel == "WHISPER" then NoteReceived() end
+  if Store.Apply(def.name, msg.i, msg.r, channel == "WHISPER") and channel == "WHISPER" then NoteReceived() end
 end
 
 -- Nobody answered our last request (no one else with the addon was online): someone who's just

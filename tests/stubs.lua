@@ -285,6 +285,7 @@ function Boot(db)
   TLN_DB = db
   FireEvent("ADDON_LOADED", "TheLordNelson")
   FireEvent("PLAYER_LOGIN")
+  FireEvent("PLAYER_ENTERING_WORLD")
   FireEvent("GUILD_ROSTER_UPDATE")
 end
 
