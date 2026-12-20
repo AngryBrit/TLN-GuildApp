@@ -325,17 +325,34 @@ capture might not fire in combat, but nothing errors.
   `seriesId:YYYYMMDD`. Officers' addons create any dates missing in the next 28 days, at login and
   then hourly. Because the ids are fixed, two officers doing it at once make the same record, not two.
   The check uses every stored event including tombstones, so a date that was removed or edited on
-  its own is never made again or overwritten. Start times are worked out with `time()` from the
-  first date's day and hour, so a 20:00 raid stays at 20:00 across clock changes.
+  its own is never made again or overwritten. Start times are worked out in server time from the
+  first date's day and hour, so a 20:00 raid stays at 20:00 across clock changes. Dates are also
+  matched by their start, so a date whose id has another day (made before 2.21 with the officer's own
+  day, or before 2.22 with the UK's) isn't made twice.
 - **Late sign-ups and standby.** A reply is late if its reply (coming, maybe, can't come) last changed
   after the event's cut-off (`closes` minutes before the start). That's the sign-up's optional
   `statusAt` (added in 2.21.0), or `updated` without it. A changed sign-up arriving without `statusAt`
   takes it from the copy we had when the reply's the same. Standby is the event's `bench` list.
-- **Guild time.** Record ids built from dates (repeating events' `seriesId:YYYYMMDD`, automatic loot ids,
-  raid nights) and repeating events' start times use `TLN.GuildDate` and `TLN.GuildTime` (Core/Init.lua):
-  UK time worked out from server time, with BST from 01:00 GMT on the last Sunday in March to the last
-  Sunday in October. Every officer then works out the same ids and times, whatever their own time zone.
-  The window still shows times in the player's own time.
+- **Server time.** Everything uses the realm's clock: the times the window shows and asks for
+  (`TLN.FormatDate`, `TLN.FormatDateTime`, `TLN.ServerDate`, `TLN.ServerTime`; day pickers use
+  `W.SERVER_CLOCK`), the dates in record ids (repeating events' `seriesId:YYYYMMDD`, automatic loot
+  ids), raid nights and repeating events' start times. Server time is the same for every player, so
+  every officer works out the same ids and times whatever their own time zone. Event times
+  (`TLN.FormatEventTime`) add the player's own time when that's different. Quiet hours are the only
+  thing on the player's own clock: they're about when the player is asleep.
+
+  The game gives the realm's clock now (`C_DateAndTime.GetServerTimeLocal`, or `GetGameTime` without
+  it), rounded to 15 minutes, but not when it changes. `TLN.REALM_CLOCK` (top of Core/Init.lua) says
+  that: `changes` is `"eu"` (last Sunday in March to last Sunday in October, 01:00 GMT), `"us"` (second
+  Sunday in March to first Sunday in November, 02:00 local) or `"none"`, and `standard` is the realm's
+  winter hours ahead of GMT, used only if the game gives no clock. `TLN.RealmOffset` takes the realm's
+  winter time from the clock now and adds summer time by that rule. A guild on another realm sets
+  `TLN.REALM_CLOCK` along with `TLN.GUILD`.
+
+  Before 2.22 ids used UK time. For a realm on UK time that's the same thing. Otherwise a date or
+  drop near midnight can have another day in its id on an older version, so repeating dates are also
+  matched by their start, and an automatic loot record isn't written if one for the same item and
+  player, under any id, is less than two minutes old.
 - **Officer data and alts.** `TLN_DB` is shared by every character on the account, so the characters seen
   as officers are kept in `TLN_DB.officerChars`. Officer-channel collections and the officer log are
   wiped only when a character in that list is found without officer rank and no other is left. Others in

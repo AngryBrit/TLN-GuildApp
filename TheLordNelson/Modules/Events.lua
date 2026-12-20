@@ -254,17 +254,17 @@ local function OnEventChange(id, rec, isNew, previous)
   if not mine or mine.status == "decline" or (previous.start or 0) < GetServerTime() then return end
   local title = previous.title or "An event"
   if rec.deleted or (rec.cancelled and not previous.cancelled) then
-    TLN.Notify(TLN.TECH .. title .. "|r on " .. TLN.FormatDateTime(previous.start) .. " has been cancelled.",
+    TLN.Notify(TLN.TECH .. title .. "|r on " .. TLN.FormatEventTime(previous.start) .. " has been cancelled.",
       TLN.TECH .. title .. "|r has been cancelled", "reminder")
   elseif previous.cancelled and not rec.cancelled then
     if TLN_DB.reminded then TLN_DB.reminded[id] = nil end
-    TLN.Notify(TLN.TECH .. title .. "|r is back on, " .. TLN.FormatDateTime(rec.start) .. ". You're down as "
+    TLN.Notify(TLN.TECH .. title .. "|r is back on, " .. TLN.FormatEventTime(rec.start) .. ". You're down as "
       .. strlower(EV.STATUS_LABEL[mine.status]) .. ".", TLN.TECH .. title .. "|r is back on", "reminder")
   elseif rec.start ~= previous.start and not rec.cancelled then
     if TLN_DB.reminded then TLN_DB.reminded[id] = nil end -- remind me at the new time
-    TLN.Notify(TLN.TECH .. title .. "|r has moved from " .. TLN.FormatDateTime(previous.start) .. " to "
-      .. TLN.FormatDateTime(rec.start) .. ". You're still down as " .. strlower(EV.STATUS_LABEL[mine.status]) .. ".",
-      TLN.TECH .. title .. "|r has moved to " .. TLN.FormatDateTime(rec.start), "reminder")
+    TLN.Notify(TLN.TECH .. title .. "|r has moved from " .. TLN.FormatEventTime(previous.start) .. " to "
+      .. TLN.FormatEventTime(rec.start) .. ". You're still down as " .. strlower(EV.STATUS_LABEL[mine.status]) .. ".",
+      TLN.TECH .. title .. "|r has moved to " .. TLN.FormatEventTime(rec.start), "reminder")
   end
 end
 
@@ -612,15 +612,18 @@ end
 
 function EV.Series(id) return id and id ~= "" and Store.Get(SERIES, id) or nil end
 
--- Start of a series' nth date (0 is the first): the same time of day as the first, in guild time, so
+-- Start of a series' nth date (0 is the first): the same time of day as the first, in server time, so
 -- a 20:00 raid stays at 20:00 when the clocks change, and every officer works out the same dates
 -- whatever their own time zone.
 function EV.SeriesStart(s, n)
-  local f = TLN.GuildDate("*t", s.first)
-  return TLN.GuildTime({ year = f.year, month = f.month, day = f.day + n * s.every, hour = f.hour, min = f.min, sec = 0 })
+  local f = TLN.ServerDate("*t", s.first)
+  return TLN.ServerTime({ year = f.year, month = f.month, day = f.day + n * s.every, hour = f.hour, min = f.min, sec = 0 })
 end
 
-function EV.SeriesEventId(seriesId, start) return seriesId .. ":" .. TLN.GuildDate("%Y%m%d", start) end
+-- A date's id: the series and the server's day. Before 2.22 the day was the UK's (and before 2.21 the
+-- officer's own), so an older date can have another day in its id: TopUpSeries and SaveSeries match
+-- dates by their start too.
+function EV.SeriesEventId(seriesId, start) return seriesId .. ":" .. TLN.ServerDate("%Y%m%d", start) end
 
 -- The dates of a series from `from` up to `to`: { [eventId] = start }.
 local function SeriesDates(sid, s, from, to)
@@ -646,8 +649,8 @@ function EV.TopUpSeries()
   if not TLN_DB or not TLN.Active() or not TLN.IAmOfficer() then return 0 end
   local now, made = GetServerTime(), 0
   local all = Store.All(EVENTS) -- includes removed dates, so they aren't made again
-  -- Dates already made, by their start too: before 2.21 the day in a date's id was the officer's own,
-  -- which isn't always the guild's, so an older date can have a different id.
+  -- Dates already made, by their start too: an older date can have another day in its id (see
+  -- EV.SeriesEventId).
   local have = {}
   for _, e in pairs(all) do
     if e.series then have[e.series .. "@" .. tostring(e.start)] = true end
@@ -695,7 +698,7 @@ function EV.SaveSeries(id, fields, fromStart)
     local all, taken = Store.All(EVENTS), {}
     for _, e in ipairs(Store.List(EVENTS, function(e) return e.series == sid and e.start >= from end)) do
       local start = dates[e.id]
-      -- A date made before 2.21 can have the officer's own day in its id: match it by the guild's day.
+      -- An older date can have another day in its id (see EV.SeriesEventId): match it by the server's day.
       local alt = EV.SeriesEventId(sid, e.start)
       if not start and alt ~= e.id and dates[alt] and not all[alt] and not taken[alt] then
         start, taken[alt] = dates[alt], true
@@ -754,7 +757,7 @@ function EV.SignUp(eventId, status, role, note)
     statusAt = sameReply and EV.StatusAt(current) or GetServerTime(),
   })
   if r and closes and EV.IsLate(e, r) and not (sameReply and EV.IsLate(e, current)) then
-    TLN.Print("Sign-ups for " .. e.title .. " closed at " .. date("%H:%M", closes) .. ", so your reply is marked late.")
+    TLN.Print("Sign-ups for " .. e.title .. " closed at " .. TLN.FormatEventTime(closes, "%H:%M") .. ", so your reply is marked late.")
   end
   local AT = TLN.Attunements
   local a = r and r.status ~= "decline" and (e.attune or "") ~= "" and AT and AT.Get(e.attune)
@@ -833,7 +836,7 @@ function EV.Check()
       if TLN_DB.settings.eventAlerts and not mine and not TLN_DB.reminded[nudged]
         and untilStart >= EV.NUDGE_FROM_HOURS * 3600 and untilStart <= EV.NUDGE_TO_HOURS * 3600 then
         TLN_DB.reminded[nudged] = true
-        TLN.Print(TLN.TECH .. e.title .. "|r is on " .. TLN.FormatDateTime(e.start) .. " and you haven't replied yet. Open "
+        TLN.Print(TLN.TECH .. e.title .. "|r is on " .. TLN.FormatEventTime(e.start) .. " and you haven't replied yet. Open "
           .. TLN.TECH .. "Events|r to say if you're coming.")
       end
       local prompted = "prompt:" .. e.id
@@ -866,7 +869,7 @@ TLN.AddCommand({ "events" }, "events", "list upcoming guild events", function()
   if #list == 0 then TLN.Print("No upcoming events.") return end
   for _, e in ipairs(list) do
     local mine = EV.MySignUp(e.id)
-    TLN.Print(TLN.FormatDateTime(e.start) .. "  |cffffffff" .. e.title .. "|r  (" .. EV.KIND_LABEL[e.kind] .. ")  "
+    TLN.Print(TLN.FormatEventTime(e.start) .. "  |cffffffff" .. e.title .. "|r  (" .. EV.KIND_LABEL[e.kind] .. ")  "
       .. (e.cancelled and "Cancelled" or EV.SummaryText(e.id))
       .. (mine and ("  ·  you: " .. EV.STATUS_LABEL[mine.status]) or ""))
   end

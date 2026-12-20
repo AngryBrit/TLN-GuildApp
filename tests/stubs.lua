@@ -12,6 +12,17 @@ NOW = 1765000000
 function SetNow(t) NOW = t end
 function GetServerTime() return NOW end
 function GetTime() return NOW end
+-- The realm's clock: REALM_LEAD seconds ahead of GMT, read through REALM_API, "local"
+-- (C_DateAndTime.GetServerTimeLocal) or "game" (GetGameTime). With no lead the game doesn't say.
+REALM_LEAD, REALM_API = nil, "local"
+C_DateAndTime = { GetServerTimeLocal = function()
+  if REALM_LEAD and REALM_API == "local" then return NOW + REALM_LEAD end
+end }
+function GetGameTime()
+  if not (REALM_LEAD and REALM_API == "game") then return nil end
+  local d = os.date("!*t", NOW + REALM_LEAD)
+  return d.hour, d.min
+end
 -- The test VM's os.date only does "!" (GMT) for "!*t", so format GMT strings from that table here.
 local DAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

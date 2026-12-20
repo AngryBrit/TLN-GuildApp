@@ -35,7 +35,7 @@ SetNow(t0)
 -- Repeating events wait for the login catch-up before making dates ------------------------------
 local series = EV.SaveSeries(nil, { title = "Molten Core", kind = "raid", start = NOW + 2 * DAY, duration = 180, need = {},
   every = 7 })
-for _, x in ipairs(Store.List("events", function(x) return x.series == series.id and x.id ~= series.id .. ":" .. TLN.GuildDate("%Y%m%d", NOW + 2 * DAY) end)) do
+for _, x in ipairs(Store.List("events", function(x) return x.series == series.id and x.id ~= series.id .. ":" .. TLN.ServerDate("%Y%m%d", NOW + 2 * DAY) end)) do
   Store.All("events")[x.id] = nil -- as if only the first date had been made
 end
 local before = #Store.List("events", function(x) return x.series == series.id end)

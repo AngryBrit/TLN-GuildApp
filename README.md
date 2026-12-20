@@ -45,7 +45,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 |-----|--------------|-----------------------|
 | Home | Who's online, what's new since you were last on, your next three events with quick replies, open groups, craft requests you can make, and announcements | Officers post announcements |
 | Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
-| Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
+| Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly, in server time, with your own time alongside when it's different. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
 | Games | Challenge a guildie to noughts and crosses, Connect four or Battleships, with sounds and a guild leaderboard | Everyone |
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked and keep private notes on members |
@@ -97,7 +97,8 @@ control panel that simulates guild life: someone signs up, a boss drops loot, a 
 craft, someone applies to the guild or votes in a poll. Open it straight from disk, or run
 `.\dev.ps1`. Add `#polls`, `#events`, `#groups`, `#roster`, `#professions`, `#loot`, `#recruitment`,
 `#log`, `#blacklist` or `#settings` to the address to start on that tab. Your changes are kept in the
-browser until you select **Reset demo data**.
+browser until you select **Reset demo data**. The demo's server is on UK time; add `?realm=America/New_York`
+(or any time zone) before the `#` to see times for a player whose clock is different.
 
 ## Good to know
 
@@ -111,6 +112,9 @@ browser until you select **Reset demo data**.
 - **Combat and instances.** The game hides some player and chat information from addons in combat and
   inside instances. The addon skips anything it can't read, so a few warnings and loot captures won't
   fire there. Loot is only collected for officers, while they're in a group.
+- **Times are server time.** Every date and time in the window is the realm's clock, the same for
+  everyone. If your computer's clock is different, event times show yours alongside. Quiet hours follow
+  your own clock.
 - **Syncing needs someone online.** Changes reach everyone online at the time. When you log in, the
   addon fetches what you missed from whoever's online.
 - **Poll votes aren't secret.** Results show counts, not names, but votes travel between addons like
@@ -152,6 +156,10 @@ You need [Node.js](https://nodejs.org/) (LTS) for the tests, and PowerShell for 
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+To use the addon for another guild, set `TLN.GUILD` to its name and `TLN.REALM_CLOCK` to when its
+realm's clocks change (`"eu"`, `"us"` or `"none"`), both at the top of
+[Core/Init.lua](TheLordNelson/Core/Init.lua). The realm's time zone comes from the game.
 
 ## Documentation
 

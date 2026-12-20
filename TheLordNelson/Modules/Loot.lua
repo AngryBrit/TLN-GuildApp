@@ -146,7 +146,7 @@ function Loot.Nights()
   for _, r in ipairs(Loot.List()) do
     local evening = (r.at or 0) - Loot.NIGHT_HOURS * 3600
     local instance = r.instance or ""
-    local key = strlower(instance) .. "|" .. TLN.GuildDate("%Y%m%d", evening)
+    local key = strlower(instance) .. "|" .. TLN.ServerDate("%Y%m%d", evening)
     local n = byKey[key]
     if not n then
       n = { key = key, instance = instance, event = "", night = evening, items = {},
@@ -358,12 +358,27 @@ local function AutoSeen()
   return TLN_DB.autoLoot
 end
 
--- The id of a drop recorded automatically: the item, who got it, the raid night and which copy it is
--- that night. Every officer in the raid works out the same id for the same drop, so their copies of
--- the addon make one record between them, not one each.
-function Loot.AutoId(itemId, player, at, n)
+-- The id of a drop recorded automatically: the item, who got it, the raid night (by server time) and
+-- which copy it is that night. Every officer in the raid works out the same id for the same drop, so
+-- their copies of the addon make one record between them, not one each.
+local function AutoPrefix(itemId, player)
   local who = (TLN.Key(player) or "x"):gsub("[^%w]", "_"):sub(1, 40)
-  return string.format("auto-%d-%s-%s-%d", itemId or 0, who, TLN.GuildDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600), n or 1)
+  return string.format("auto-%d-%s-", itemId or 0, who)
+end
+
+function Loot.AutoId(itemId, player, at, n)
+  return AutoPrefix(itemId, player) .. TLN.ServerDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600) .. "-" .. (n or 1)
+end
+
+-- True if another officer has already recorded (or removed) this drop: the same item for the same
+-- player within two minutes, whatever its id. Before 2.22 the night in the id was the UK's, so an
+-- officer on an older version can give the same drop another id.
+local function AlreadyRecorded(itemId, player, at)
+  local prefix = AutoPrefix(itemId, player)
+  for id, r in pairs(Store.All(COL)) do
+    if id:sub(1, #prefix) == prefix and math.abs((tonumber(r.at) or 0) - at) < 120 then return true end
+  end
+  return false
 end
 
 Loot.AUTO_WAIT = 5 -- at most this many seconds before writing, so another officer's record can arrive first
@@ -388,7 +403,7 @@ function Loot.AutoRecord(link, player)
   local fields = { item = parsed, player = who, source = Loot.CurrentSource(itemId, who), instance = Loot.CurrentPlace(),
     event = current and current.id or "", at = now, note = "" }
   C_Timer.After(math.random(1, Loot.AUTO_WAIT), function()
-    if not TLN.Active() or Store.All(COL)[id] then return end
+    if not TLN.Active() or Store.All(COL)[id] or AlreadyRecorded(itemId, who, now) then return end
     if Loot.Save(id, fields) then
       TLN.Print(who .. " got " .. parsed .. ". It's recorded in " .. TLN.TECH .. "Loot|r.")
     else

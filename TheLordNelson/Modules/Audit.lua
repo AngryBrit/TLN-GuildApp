@@ -24,7 +24,7 @@ end
 -- only showing a tab to members and hiding it again are logged (addOnly), not each new look at it.
 AU.KINDS = {
   announcements = { "announcement", function(r) return r.title end },
-  events = { "event", function(r) return Title(r) .. ", " .. TLN.FormatDateTime(r.start or 0) end },
+  events = { "event", function(r) return Title(r) .. ", " .. ((r.start or 0) > 0 and (TLN.ServerDate("%a %d %b, %H:%M", r.start) .. " server time") or "unknown date") end },
   series = { "repeating event", function(r) return r.title end },
   signups = { "sign-up", function(r)
     local label = TLN.Events and TLN.Events.STATUS_LABEL[r.status] or r.status

@@ -79,7 +79,7 @@ function Tab:RefreshList()
     local nights, items = Loot.Nights(), 0
     for _, n in ipairs(nights) do items = items + #n.items end
     self.nights:SetItems(nights, function(c, n)
-      c[1]:SetText(date("%a %d %b", n.night))
+      c[1]:SetText(TLN.ServerDate("%a %d %b", n.night))
       c[2]:SetText(Loot.NightText(n))
       c[3]:SetText(#n.items)
       c[4]:SetText(table.concat(n.players, ", "))
@@ -92,7 +92,7 @@ function Tab:RefreshList()
   end
   local list = Loot.List(self.search:GetText())
   self.list:SetItems(list, function(c, r)
-    c[1]:SetText(date("%d %b", r.at))
+    c[1]:SetText(TLN.ServerDate("%d %b", r.at))
     c[2]:SetText(Loot.ItemText(r))
     c[3]:SetText(r.player)
     c[4]:SetText(Loot.PlaceText(r))
@@ -141,12 +141,12 @@ function Tab:ShowNight(key)
   self.nightMeta:ClearAllPoints()
   self.nightMeta:SetPoint("TOPLEFT", x, -24)
   self.nightTitle:SetText(Loot.NightTitle(n))
-  local meta = { date("%A %d %B %Y", n.night), #n.items .. " item(s)", #n.players .. " player(s)" }
+  local meta = { TLN.ServerDate("%A %d %B %Y", n.night), #n.items .. " item(s)", #n.players .. " player(s)" }
   local ev = EventTitle(n.event)
   if ev and ev ~= n.instance and ev ~= Loot.NightTitle(n) then table.insert(meta, 2, ev) end
   self.nightMeta:SetText(table.concat(meta, "  ·  "))
   self.nightList:SetItems(n.items, function(c, r)
-    c[1]:SetText(date("%H:%M", r.at))
+    c[1]:SetText(TLN.ServerDate("%H:%M", r.at))
     c[2]:SetText(Loot.ItemText(r))
     c[3]:SetText(r.player)
     c[4]:SetText(r.source ~= "" and r.source or Loot.PlaceText(r))
@@ -218,7 +218,7 @@ function Tab:ShowDetail(id, from)
   if from then self.from = from end
   local d = self.d
   d.itemText:SetText(Loot.ItemText(r))
-  local meta = { "Went to " .. r.player .. " on " .. date("%a %d %b %Y", r.at) }
+  local meta = { "Went to " .. r.player .. " on " .. TLN.ServerDate("%a %d %b %Y", r.at) }
   local place = Loot.PlaceText(r, true)
   if place ~= "" then meta[#meta + 1] = "from " .. place end
   local ev = EventTitle(r.event)
@@ -233,7 +233,7 @@ function Tab:ShowDetail(id, from)
   for i = 1, math.min(20, #list) do
     local x = list[i]
     local from = Loot.PlaceText(x)
-    lines[#lines + 1] = TLN.MUTED .. date("%d %b", x.at) .. "|r   " .. Loot.ItemText(x)
+    lines[#lines + 1] = TLN.MUTED .. TLN.ServerDate("%d %b", x.at) .. "|r   " .. Loot.ItemText(x)
       .. (x.player ~= r.player and (TLN.MUTED .. "  on " .. x.player .. "|r") or "")
       .. (from ~= "" and (TLN.MUTED .. "  ·  " .. from .. "|r") or "")
   end
@@ -355,7 +355,7 @@ end
 function Tab:RefreshPending()
   local list = Loot.Pending()
   self.pending:SetItems(list, function(c, p)
-    c[1]:SetText(date("%a %H:%M", p.at))
+    c[1]:SetText(TLN.ServerDate("%a %H:%M", p.at))
     c[2]:SetText(p.link)
     c[3]:SetText(p.player)
     c[4]:SetText(Loot.PlaceText(p))
@@ -384,13 +384,13 @@ local function FillEvents(keep)
   for _, e in ipairs(TLN.Events.Past()) do
     if e.start >= now - 14 * DAY and not e.cancelled then
       eventValues[#eventValues + 1] = e.id
-      eventLabels[e.id] = e.title .. " (" .. date("%d %b", e.start) .. ")"
+      eventLabels[e.id] = e.title .. " (" .. TLN.ServerDate("%d %b", e.start) .. ")"
     end
   end
   for _, e in ipairs(TLN.Events.Upcoming()) do
     if e.start <= now + DAY and not e.cancelled then
       table.insert(eventValues, 2, e.id)
-      eventLabels[e.id] = e.title .. " (" .. date("%d %b", e.start) .. ")"
+      eventLabels[e.id] = e.title .. " (" .. TLN.ServerDate("%d %b", e.start) .. ")"
     end
   end
   if keep and keep ~= "" and not eventLabels[keep] then

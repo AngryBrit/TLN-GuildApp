@@ -352,7 +352,7 @@
             <button class="btn" id="evStop" style="right:118px;top:0;width:110px">Stop repeating</button>
             <img class="abs" id="evArt" alt="" style="left:0;top:0;width:96px;height:96px;display:none">
             <div class="abs" id="evHead" style="left:0;top:0;font-size:20px"><span id="evTitle"></span><span class="tech" id="evState" style="font-size:12px;margin-left:12px"></span></div>
-            <div class="abs muted" id="evMeta" style="left:0;top:32px;width:650px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div class="abs muted" id="evMeta" style="left:0;top:32px;width:650px;white-space:pre;line-height:1.3;overflow:hidden;text-overflow:ellipsis"></div>
             <div class="abs" id="evDesc" style="left:0;top:54px;width:650px;max-height:46px;overflow:hidden;white-space:pre-wrap;line-height:1.3"></div>
             <div class="hline" style="top:104px"></div>
             <div class="scrolltext" id="evLineup" style="left:0;right:0;top:114px;bottom:72px;white-space:normal"></div>
@@ -389,7 +389,8 @@
             <input class="inp" id="efTitle" style="left:372px;top:50px;width:286px" placeholder="e.g. Onyxia's Lair" maxlength="60">
             <div class="lbl" style="left:0;top:88px">Day</div>
             <button class="dd" id="efDay" style="left:0;top:104px;width:216px"></button>
-            <div class="lbl" style="left:236px;top:88px">Start time</div>
+            <div class="lbl" style="left:236px;top:88px">Start (server time)</div>
+            <div class="muted" id="efYours" style="position:absolute;left:236px;top:130px;font-size:10px"></div>
             <button class="dd" id="efHour" style="left:236px;top:104px;width:62px"></button>
             <div style="position:absolute;left:301px;top:106px;font-size:14px">:</div>
             <button class="dd" id="efMin" style="left:310px;top:104px;width:62px"></button>
@@ -984,6 +985,20 @@ const TAG = '<span class="c-tech">The Lord Nelson:</span> ';
 const ALERT_COOLDOWN = 20; // seconds in the demo; 300 in the addon
 const ZONE = "Stranglethorn Vale";
 const DAY = 86400, NOW = Math.floor(Date.now() / 1000);
+// Server time (mirrors TLN.ServerDate, TLN.ServerTime and TLN.FormatEventTime in Core/Init.lua): every time is
+// entered and shown in the realm's clock, and event times add the player's own time when it's different. The
+// demo's realm is in the UK; open it with ?realm=America/New_York (any time zone) to see a different one.
+const REALM_ZONE = (() => { const z = new URLSearchParams(location.search).get("realm") || "Europe/London";
+  try { new Intl.DateTimeFormat("en-GB", { timeZone: z }); return z; } catch { return "Europe/London"; } })();
+const realmFmt = new Intl.DateTimeFormat("en-GB", { timeZone: REALM_ZONE, hourCycle: "h23", year: "numeric", month: "numeric",
+  day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+// A time on the realm's clock: { year, month, day, hour, min, wday (0 is Sunday), offset (seconds ahead of GMT) }.
+const srvParts = t => { const p = Object.fromEntries(realmFmt.formatToParts(new Date(t * 1000)).map(x => [x.type, +x.value]));
+  const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
+  return { year: p.year, month: p.month, day: p.day, hour: p.hour, min: p.minute, wday: new Date(wall * 1000).getUTCDay(), offset: wall - t }; };
+// The time of a realm-clock date and time (the day may run past the month's end).
+const srvTime = f => { const wall = Date.UTC(f.year, f.month - 1, f.day, f.hour, f.min, 0) / 1000, off = srvParts(wall).offset;
+  let t = wall - off; const off2 = srvParts(t).offset; if (off2 !== off) t = wall - off2; return t; };
 
 // ============ Demo data ============
 // The guild vault as an officer last saw it (mirrors the bank and bankall collections).
@@ -1143,7 +1158,7 @@ function seed() {
     "collingwud ashford": ["1:16921:0:76,3:16924:0:76,5:16923:0:76,7:16922:0:76,13:19395:0:77,16:17103:2504:71", 74],
   }).forEach(([k, [gear, ilvl]]) => { if (profiles[k]) Object.assign(profiles[k], { gear, ilvl }); });
 
-  const at = (days, hour, min = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, min, 0, 0); return Math.floor(d / 1000); };
+  const at = (days, hour, min = 0) => { const p = srvParts(NOW + days * DAY); return srvTime({ year: p.year, month: p.month, day: p.day, hour, min }); }; // server time
   const events = {}, signups = {};
   const ev = (id, title, kind, start, duration, need, desc, author, attended) => events[id] = { title, kind, start, duration, need, desc, author,
     cancelled: false, attended: attended || [], attendanceAt: attended ? start + 1800 : null, attendanceBy: attended ? "Hardyy Blackmoor" : "",
@@ -1167,8 +1182,8 @@ function seed() {
     ["Rodneyy Swift", "healer", "depends on work", "tentative"], ["Rutherfurd Moss", "dps"], ["Hargood Storm", "dps"], ["Capel Thistle", "dps"], ["Stirling Bray", "dps"]]);
   events.e1.bench = ["Boscawen Pryce", "Hargood Storm", "Capel Thistle", "Stirling Bray"]; // on standby: it's full but for a healer
   // The first Onyxia's date is made when the demo starts (evTopUp), with this id.
-  const ony = new Date(series.s1.first * 1000), two = n => String(n).padStart(2, "0");
-  many(`s1:${ony.getFullYear()}${two(ony.getMonth() + 1)}${two(ony.getDate())}`, 2, [["Hardyy Blackmoor", "tank"], ["Ballard Ember", "dps"], ["Anson Fairley", "healer"],
+  const ony = srvParts(series.s1.first), two = n => String(n).padStart(2, "0");
+  many(`s1:${ony.year}${two(ony.month)}${two(ony.day)}`, 2, [["Hardyy Blackmoor", "tank"], ["Ballard Ember", "dps"], ["Anson Fairley", "healer"],
     ["Maitland Quick", "dps"], ["Broke Harding", "dps"], ["Collingwud Ashford", "healer"], ["Bullen Crowe", "dps"], ["Victorybell Drake", "dps"], ["Howe Larkin", "healer"],
     ["Digby Nightly", "dps"], ["Cookson Winters", "dps"], ["Cornwallis Reed", "tank"], ["Laforey Dusk", "dps"], ["Keithly Moor", "healer"], ["Tylerr Brook", "dps"],
     ["Duckworth Grey", "dps"], ["Lydiard Crane", "dps"], ["Exmouth Gale", "dps"], ["Saumarez Cole", "dps"], ["Rodneyy Swift", "healer"], ["Cochrane Vane", "dps"],
@@ -1359,7 +1374,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const key = n => (typeof n === "string" && n.trim()) ? n.trim().split("-")[0].trim().replace(/\s+/g, " ").toLowerCase() : null; // full name, surname included, as TLN.Key
 const pretty = n => String(n || "").replace(/\|/g, "").trim().split("-")[0].trim().replace(/(^|\s)([a-z])/g, (m, sp, c) => sp + c.toUpperCase()); // each name capitalised, as TLN.Pretty
 const now = () => Math.floor(Date.now() / 1000);
-const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "unknown date";
+const fmtDate = t => { if (!t) return "unknown date"; const p = srvParts(t); return `${pad(p.day)} ${MS[p.month - 1]} ${p.year}`; }; // in server time (mirrors TLN.FormatDate)
 const amOfficer = () => db.role === "officer";
 // Guild only (mirrors TLN.Active): a character outside The Lord Nelson gets nothing from the addon.
 const inGuild = () => db.role !== "outsider";
@@ -1602,10 +1617,23 @@ const pad = n => String(n).padStart(2, "0");
 const DS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], DL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ML = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const hm = t => { const d = new Date(t * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const fmtWhen = t => { const d = new Date(t * 1000); return `${DS[d.getDay()]} ${pad(d.getDate())} ${MS[d.getMonth()]}, ${hm(t)}`; };
-const fmtDay = t => { const d = new Date(t * 1000); return `${DS[d.getDay()]} ${pad(d.getDate())} ${MS[d.getMonth()]} ${d.getFullYear()}`; };
-const fmtLong = t => { const d = new Date(t * 1000); return `${DL[d.getDay()]} ${pad(d.getDate())} ${ML[d.getMonth()]}, ${hm(t)}`; };
+// The player's own clock: only for the "your time" after an event's time.
+const ownHm = t => { const d = new Date(t * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const ownDay = t => DS[new Date(t * 1000).getDay()];
+const srvHm = t => { const p = srvParts(t); return `${pad(p.hour)}:${pad(p.min)}`; };
+const srvWhen = t => { const p = srvParts(t); return `${DS[p.wday]} ${pad(p.day)} ${MS[p.month - 1]}, ${srvHm(t)}`; };
+const srvDay = t => { const p = srvParts(t); return `${DS[p.wday]} ${pad(p.day)} ${MS[p.month - 1]} ${p.year}`; };
+const srvShort = t => { const p = srvParts(t); return `${pad(p.day)} ${MS[p.month - 1]}`; };
+// The player's own time in brackets, if it's different from the server's.
+const yourTime = (t, ends) => { const server = `${DS[srvParts(t).wday]} ${srvHm(t)}`, mine = `${ownDay(t)} ${ownHm(t)}`;
+  if (server === mine) return "";
+  return ` server time (${server.slice(0, 3) !== mine.slice(0, 3) ? mine : mine.slice(4)}${ends ? " to " + ownHm(ends) : ""} your time)`; };
+// Every other time, in server time with nothing added (mirrors TLN.FormatDateTime).
+const hm = srvHm, fmtWhen = srvWhen, fmtDay = srvDay;
+const fmtEventTime = (t, fmt) => t ? (fmt || srvWhen)(t) + yourTime(t) : "unknown date";
+const fmtEventSpan = (start, ends) => { const p = srvParts(start); return `${DL[p.wday]} ${pad(p.day)} ${ML[p.month - 1]}, ${srvHm(start)} to ${srvHm(ends)}` + yourTime(start, ends); };
+// The clock a day picker shows its days in (mirrors W.SERVER_CLOCK in UI/Widgets.lua).
+const SERVER_CLOCK = { parts: srvParts, onDay: (t, y, m, d) => { const p = srvParts(t); return srvTime({ year: y, month: m, day: d, hour: p.hour, min: p.min }); } };
 
 const EV = {
   get: id => { const e = db.events[id]; return e && !e.deleted ? { id, ...e } : null; },
@@ -1714,7 +1742,7 @@ function evSignUp(id, status, role) {
   const same = cur && cur.status === status, wasLate = same && EV.isLate(e, cur), closes = EV.closesAt(e);
   const s = db.signups[id + ":" + MEK] = { owner: MEK, name: ME, event: id, start: e.start, status, role, note: cur ? cur.note : "", first: cur && !(cur.status === "decline" && status !== "decline") ? EV.firstReply(cur) : now(), statusAt: same ? EV.statusAt(cur) : now() };
   touch(s);
-  if (EV.isLate(e, s) && !wasLate) print(TAG + `Sign-ups for ${esc(e.title)} closed at ${hm(closes)}, so your reply is marked late.`);
+  if (EV.isLate(e, s) && !wasLate) print(TAG + `Sign-ups for ${esc(e.title)} closed at ${fmtEventTime(closes, srvHm)}, so your reply is marked late.`);
   const a = status !== "decline" && AT.get(e.attune);
   if (a && AT.status(ME, a.id) === false) print(TAG + `You're not attuned to ${esc(a.name)} yet. Type <span class="c-tech">/tln attune</span> to see what's needed.`);
 }
@@ -1731,9 +1759,9 @@ function evSetStandby(id, name, on) {
 const REPEATS = [0, 7, 14], REPEAT_LABEL = { 0: "Doesn't repeat", 7: "Weekly", 14: "Every 2 weeks" };
 const CLOSES = [0, 60, 120, 240, 1440];
 const CLOSES_LABEL = { 0: "No cut-off", 60: "1 hour before", 120: "2 hours before", 240: "4 hours before", 1440: "1 day before" };
-const ymd = t => { const d = new Date(t * 1000); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`; };
+const ymd = t => { const p = srvParts(t); return `${p.year}${pad(p.month)}${pad(p.day)}`; }; // the server's day
 // Same local time of day as the first date, even when the clocks change.
-function seriesStart(s, n) { const d = new Date(s.first * 1000); d.setDate(d.getDate() + n * s.every); return Math.floor(d / 1000); }
+function seriesStart(s, n) { const p = srvParts(s.first); return srvTime({ year: p.year, month: p.month, day: p.day + n * s.every, hour: p.hour, min: p.min }); } // same server time of day
 function seriesDates(sid, s, from, to) {
   const out = {};
   let n = Math.max(0, Math.floor((from - s.first) / (s.every * DAY)) - 1), start = seriesStart(s, n);
@@ -1813,7 +1841,7 @@ function evCheck() {
     const nk = "nudge:" + e.id;
     if (db.settings.eventAlerts !== false && !mine && !db.reminded[nk] && until >= 12 * 3600 && until <= 36 * 3600) {
       db.reminded[nk] = true; save();
-      print(TAG + `<span class="c-tech">${esc(e.title)}</span> is on ${fmtWhen(e.start)} and you haven't replied yet. Open <span class="c-tech">Events</span> to say if you're coming.`);
+      print(TAG + `<span class="c-tech">${esc(e.title)}</span> is on ${fmtEventTime(e.start)} and you haven't replied yet. Open <span class="c-tech">Events</span> to say if you're coming.`);
     }
     const pk = "prompt:" + e.id;
     if (amOfficer() && group.length && !e.attendanceAt && !db.reminded[pk] && now() >= e.start + 15 * 60 && now() <= EV.ends(e)) {
@@ -1887,7 +1915,7 @@ function rosterGear(k) {
   $("shSlots").innerHTML = html;
   setView("roster", "gear");
 }
-const fmtShort = t => { const d = new Date(t * 1000); return `${pad(d.getDate())} ${MS[d.getMonth()]}`; };
+const fmtShort = srvShort;
 // Where it came from: short "Ragnaros  ·  Molten Core", long "Ragnaros in Molten Core". No difficulty:
 // WoW Forever's dungeons and raids have none.
 function placeText(r, long) {
@@ -1910,8 +1938,8 @@ const LOOT = {
   nights() {
     const by = {}, out = [];
     LOOT.list().forEach(r => {
-      const evening = r.at - 6 * 3600, dd = new Date(evening * 1000), inst = r.instance || "";
-      const k = inst.toLowerCase() + "|" + dd.getFullYear() + pad(dd.getMonth() + 1) + pad(dd.getDate());
+      const evening = r.at - 6 * 3600, inst = r.instance || "";
+      const k = inst.toLowerCase() + "|" + ymd(evening); // the server's night
       let n = by[k];
       if (!n) { n = by[k] = { key: k, instance: inst, event: "", night: evening, items: [], players: [], seen: new Set() }; out.push(n); }
       n.items.push(r);
@@ -2278,7 +2306,7 @@ makeToggle($("gbShare"), on => { GB.setShared(bankSel, on); bankView(); });
 // Demo collection names: wishlists is plural here. Profiles, recipes, groups and poll votes
 // aren't logged.
 const AU_KINDS = {
-  announcements: ["announcement", r => r.title], events: ["event", r => r.title + ", " + fmtWhen(r.start || 0)],
+  announcements: ["announcement", r => r.title], events: ["event", r => r.title + ", " + (r.start ? srvWhen(r.start) + " server time" : "unknown date")],
   series: ["repeating event", r => r.title],
   signups: ["sign-up", r => `${r.name} for ${(db.events[r.event] || {}).title || "an event"} (${SU_LABEL[r.status] || r.status})`],
   loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
@@ -2539,7 +2567,7 @@ function homeView(v) {
     + (crafts ? `  ·  ${crafts} craft ${crafts === 1 ? "request" : "requests"} you can make` : "") + `  ·  ${t} on the blacklist, ${r} awaiting review`;
   $("homePost").style.display = amOfficer() ? "" : "none";
   homeEvents.setItems(EV.upcoming().slice(0, 3), (c, e) => {
-    c[0].textContent = fmtWhen(e.start); c[1].innerHTML = evTitleHtml(e);
+    c[0].textContent = srvWhen(e.start); c[1].innerHTML = evTitleHtml(e);
     c[2].textContent = e.cancelled ? "Cancelled" : EV.summaryText(e.id);
     // Quick reply (mirrors Home.lua): the current reply in the accent colour (white in the game's look).
     const mine = EV.mine(e.id);
@@ -2666,7 +2694,7 @@ function eventsView(v) {
   $("eShow").textContent = past ? "Past" : "Upcoming";
   $("eCreate").style.display = amOfficer() ? "" : "none";
   eventsList.setItems(list, (c, e) => {
-    c[0].textContent = fmtWhen(e.start); c[1].innerHTML = evTitleHtml(e); c[2].textContent = KIND_LABEL[e.kind];
+    c[0].textContent = srvWhen(e.start); c[1].innerHTML = evTitleHtml(e); c[2].textContent = KIND_LABEL[e.kind];
     if (e.cancelled) { c[3].textContent = "Cancelled"; c[4].textContent = ""; }
     else if (past) {
       c[3].textContent = e.attendanceAt ? `${e.attended.length} attended` : "No attendance taken";
@@ -2696,10 +2724,13 @@ function evDetail(id) {
   $("evState").textContent = e.cancelled ? "Cancelled" : EV.isNow(e) ? "Happening now" : KIND_LABEL[e.kind];
   const series = e.series && db.series[e.series] && !db.series[e.series].deleted ? db.series[e.series] : null, closes = EV.closesAt(e);
   const dungeon = dungeonOf(e);
-  $("evMeta").textContent = `${fmtLong(e.start)} to ${hm(EV.ends(e))}  ·  ${KIND_LABEL[e.kind]}`
+  // The time has a line to itself when it has the player's own time after it, and the description moves down (mirrors ShowDetail).
+  const span = fmtEventSpan(e.start, EV.ends(e)), yours = span.includes(" your time)");
+  $("evDesc").style.top = (yours ? 70 : 54) + "px"; $("evDesc").style.maxHeight = (yours ? 31 : 46) + "px";
+  $("evMeta").textContent = `${span}${yours ? "\n" : "  ·  "}${KIND_LABEL[e.kind]}`
     + (dungeon ? `  ·  Levels ${dungeon.levels}, ${dungeon.zone}` : "")
     + (series && !series.ended ? `  ·  Repeats ${REPEAT_LABEL[series.every].toLowerCase()}` : "")
-    + (closes !== null ? `  ·  Sign-ups close ${DS[new Date(closes * 1000).getDay()]} ${hm(closes)}` : "")
+    + (closes !== null ? `  ·  Sign-ups close ${DS[srvParts(closes).wday]} ${srvHm(closes)}` : "")
     + (AT.get(e.attune) ? `  ·  Needs ${AT.get(e.attune).short}` : "") + `  ·  Posted by ${e.author}`;
   $("evDesc").innerHTML = e.desc ? esc(e.desc) : '<span class="muted">No description.</span>';
   const s = EV.summary(id);
@@ -2739,7 +2770,7 @@ function evForm(id) {
     series: e && e.series && db.series[e.series] ? e.series : null, originalStart: e ? e.start : null, apply: "one" };
   document.querySelectorAll(".efRepeat").forEach(x => x.style.display = e ? "none" : "");
   $("efApply").style.display = ef.series ? "" : "none";
-  if (e) ef.start = e.start; else { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 0, 0, 0); ef.start = Math.floor(d / 1000); }
+  if (e) ef.start = e.start; else { const p = srvParts(now() + DAY); ef.start = srvTime({ year: p.year, month: p.month, day: p.day, hour: 20, min: 0 }); }
   $("efHeading").textContent = e ? "Edit event" : "Create an event";
   $("efSave").textContent = e ? "Save changes" : "Create event";
   $("efTitle").value = e ? e.title : ""; $("efDesc").value = e ? e.desc : "";
@@ -2774,7 +2805,9 @@ function efShow() { $("efEvery").textContent = REPEAT_LABEL[ef.every]; $("efClos
   const isRaid = !!efPlaces(ef.kind), tx = isRaid ? 372 : 136;
   $("efRaidLbl").textContent = ef.kind === "dungeon" ? "Dungeon" : "Raid";
   $("efRaid").style.display = $("efRaidLbl").style.display = isRaid ? "" : "none";
-  $("efTitle").style.left = $("efTitleLbl").style.left = tx + "px"; $("efTitle").style.width = (658 - tx) + "px"; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = fmtDay(ef.start); $("efHour").textContent = hm(ef.start).slice(0, 2); $("efMin").textContent = hm(ef.start).slice(3); }
+  $("efTitle").style.left = $("efTitleLbl").style.left = tx + "px"; $("efTitle").style.width = (658 - tx) + "px"; $("efDur").textContent = DUR_LABEL[ef.duration] || "3 hours"; $("efDay").textContent = srvDay(ef.start); $("efHour").textContent = srvHm(ef.start).slice(0, 2); $("efMin").textContent = srvHm(ef.start).slice(3);
+  const server = `${DS[srvParts(ef.start).wday]} ${srvHm(ef.start)}`, mine = `${ownDay(ef.start)} ${ownHm(ef.start)}`;
+  $("efYours").textContent = server === mine ? "" : `That's ${server.slice(0, 3) !== mine.slice(0, 3) ? mine : mine.slice(4)} your time`; }
 $("eShow").onclick = () => openDropdown($("eShow"), ["upcoming", "past"], { upcoming: "Upcoming", past: "Past" }, eShow,
   v => { eShow = v; eventsList.offset = 0; eventsView("list"); });
 $("eCreate").onclick = () => evForm();
@@ -2823,11 +2856,11 @@ function standbyView(id) {
 }
 // Start: a day from the calendar, then an hour and minutes from two lists (mirrors BuildForm in UI/Tabs/Events.lua)
 const TWO_DIGITS = Object.fromEntries(Array.from({ length: 60 }, (_, n) => [n, pad(n)]));
-function efSetTime(h, m) { const d = new Date(ef.start * 1000); d.setHours(h ?? d.getHours(), m ?? d.getMinutes(), 0, 0); ef.start = Math.floor(d / 1000); efShow(); }
+function efSetTime(h, m) { const p = srvParts(ef.start); ef.start = srvTime({ year: p.year, month: p.month, day: p.day, hour: h ?? p.hour, min: m ?? p.min }); efShow(); }
 $("efDay").onclick = () => openCalendar($("efDay"), ef.start, t => { ef.start = t; efShow(); });
-$("efHour").onclick = () => openDropdown($("efHour"), Array.from({ length: 24 }, (_, n) => n), TWO_DIGITS, new Date(ef.start * 1000).getHours(), h => efSetTime(h, null));
+$("efHour").onclick = () => openDropdown($("efHour"), Array.from({ length: 24 }, (_, n) => n), TWO_DIGITS, srvParts(ef.start).hour, h => efSetTime(h, null));
 $("efMin").onclick = () => {
-  const cur = new Date(ef.start * 1000).getMinutes(), mins = [0, 15, 30, 45]; // quarter hours, and an existing event's own minutes
+  const cur = srvParts(ef.start).min, mins = [0, 15, 30, 45]; // quarter hours, and an existing event's own minutes
   if (!mins.includes(cur)) { mins.push(cur); mins.sort((a, b) => a - b); }
   openDropdown($("efMin"), mins, TWO_DIGITS, cur, m => efSetTime(null, m));
 };
@@ -3270,13 +3303,13 @@ function lootNight(k) {
   const n = k && LOOT.night(k);
   if (!n) { lootView("list"); return; }
   tabState.lNight = k;
-  const title = LOOT.nightTitle(n), ev = n.event && EV.get(n.event), dd = new Date(n.night * 1000);
+  const title = LOOT.nightTitle(n), ev = n.event && EV.get(n.event), dd = srvParts(n.night);
   // The picture sits on its own beside the title and date (mirrors the Lua), not inline in the title.
   const r = raidNamed(n.instance) || (n.event && raidOf(EV.get(n.event))), art = r && RAID_ART[r.id], x = art ? 46 : 0;
   $("lnArt").style.display = art ? "" : "none"; if (art) $("lnArt").src = art;
   $("lnTitle").style.left = $("lnMeta").style.left = x + "px";
   $("lnTitle").textContent = title;
-  $("lnMeta").textContent = [`${DL[dd.getDay()]} ${pad(dd.getDate())} ${ML[dd.getMonth()]} ${dd.getFullYear()}`, ev && ev.title !== title && ev.title !== n.instance && ev.title,
+  $("lnMeta").textContent = [`${DL[dd.wday]} ${pad(dd.day)} ${ML[dd.month - 1]} ${dd.year}`, ev && ev.title !== title && ev.title !== n.instance && ev.title,
     `${n.items.length} item(s)`, `${n.players.length} player(s)`].filter(Boolean).join("  ·  ");
   lnList.setItems(n.items, (c, r) => { c[0].textContent = hm(r.at); c[1].innerHTML = itemHtml(r); c[2].textContent = r.player; c[3].textContent = r.source || placeText(r); c[4].textContent = r.note; });
   lnList.footer.textContent = `${n.items.length} item(s)  ·  click one for its details` + lnList.pageText();
@@ -3295,7 +3328,7 @@ function lootView(v) {
   hideTip();
   if (v === "pending") {
     const list = LOOT.pending();
-    pendingList.setItems(list, (c, p) => { c[0].textContent = `${DS[new Date(p.at * 1000).getDay()]} ${hm(p.at)}`; c[1].innerHTML = itemHtml(p); c[2].textContent = p.player; c[3].textContent = placeText(p);
+    pendingList.setItems(list, (c, p) => { c[0].textContent = `${DS[srvParts(p.at).wday]} ${hm(p.at)}`; c[1].innerHTML = itemHtml(p); c[2].textContent = p.player; c[3].textContent = placeText(p);
       const n = WL.whoWants(p.item, lootGroupOnly ? WL.groupKeys() : null).length; c[4].innerHTML = n ? `<span class="tech">${n}</span>` : ""; });
     pendingList.empty.textContent = !db.settings.lootCapture ? "Recording drops is turned off in Settings."
       : db.settings.lootAuto ? "Nothing waiting. Drops are recorded straight away. Untick that in Settings to check each one here first."
@@ -3310,7 +3343,7 @@ function lootView(v) {
   $("nightList").style.display = s ? "none" : ""; $("lootList").style.display = s ? "" : "none";
   if (!s) {
     const nights = LOOT.nights();
-    nightList.setItems(nights, (c, n) => { const dd = new Date(n.night * 1000); c[0].textContent = `${DS[dd.getDay()]} ${pad(dd.getDate())} ${MS[dd.getMonth()]}`;
+    nightList.setItems(nights, (c, n) => { const dd = srvParts(n.night); c[0].textContent = `${DS[dd.wday]} ${pad(dd.day)} ${MS[dd.month - 1]}`;
       c[1].innerHTML = LOOT.nightHtml(n); c[2].textContent = n.items.length; c[3].textContent = n.players.join(", "); });
     nightList.empty.textContent = officer ? "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid." : "No loot recorded yet. Officers record who gets what.";
     nightList.footer.textContent = `${nights.length} raid night(s), ${list.length} item(s)  ·  click one to see its loot` + nightList.pageText();
@@ -3340,8 +3373,8 @@ function lootDetail(id, from) {
 let lf = {};
 function lootEventChoices(keep) {
   const t = now(), out = [["", "None"]];
-  EV.upcoming().filter(e => e.start <= t + DAY && !e.cancelled).forEach(e => out.push([e.id, `${e.title} (${fmtShort(e.start)})`]));
-  EV.past().filter(e => e.start >= t - 14 * DAY && !e.cancelled).forEach(e => out.push([e.id, `${e.title} (${fmtShort(e.start)})`]));
+  EV.upcoming().filter(e => e.start <= t + DAY && !e.cancelled).forEach(e => out.push([e.id, `${e.title} (${srvShort(e.start)})`]));
+  EV.past().filter(e => e.start >= t - 14 * DAY && !e.cancelled).forEach(e => out.push([e.id, `${e.title} (${srvShort(e.start)})`]));
   if (keep && !out.some(([id]) => id === keep)) { const e = EV.get(keep); out.push([keep, e ? e.title : "An older event"]); }
   return out;
 }
@@ -4381,7 +4414,7 @@ function exEvent(fmt, id) {
   const s = EV.summary(id), present = new Set((e.attended || []).map(key)), rows = [];
   ["accept", "tentative", "decline"].forEach(st => s[st].forEach(su => rows.push([su.name, SU_LABEL[st], ROLE_PLURAL[su.role], evFlags(e, su), su.note,
     e.attendanceAt ? (present.has(su.owner) ? "Yes" : "No") : ""])));
-  return `${e.title}, ${fmtWhen(e.start)}\n` + exTable(fmt, ["Name", "Reply", "Role", "Flags", "Note", "Attended"], rows);
+  return `${e.title}, ${srvWhen(e.start)} server time\n` + exTable(fmt, ["Name", "Reply", "Role", "Flags", "Note", "Attended"], rows);
 }
 // Short notes on a sign-up for the line-up and exports (mirrors EV.LineUpFlags).
 function evFlags(e, su) { return [EV.onStandby(e, su.name) && "Standby", EV.isLate(e, su) && "Late", su.status !== "decline" && evNotAttuned(e, su.name) && "Not attuned"].filter(Boolean).join(", "); }
@@ -4494,19 +4527,19 @@ function monthDays(y, m) {
   return Array.from({ length: 42 }, (_, i) => { const d = new Date(y, m - 1, 1 - back + i, 12); return [d.getFullYear(), d.getMonth() + 1, d.getDate()]; });
 }
 // t moved to another day, keeping its time of day
-function onDay(t, y, m, d) { const x = new Date(t * 1000); x.setFullYear(y, m - 1, d); return Math.floor(x / 1000); }
-function openCalendar(field, current, onPick) {
+// Its days are in server time (mirrors W.DayPicker).
+function openCalendar(field, current, onPick, clock = SERVER_CLOCK) {
   if (ddOpen && ddOpen.owner === field) { closeDropdown(); return; } // clicking the field again closes it
   closeDropdown();
   const list = document.createElement("div");
   list.className = "ddlist cal"; list.owner = field;
   list.style.left = field.offsetLeft + "px"; list.style.top = (field.offsetTop + field.offsetHeight + 2) + "px";
-  const picked = new Date(current * 1000);
-  let y = picked.getFullYear(), m = picked.getMonth() + 1; // opens on the chosen day's month
-  const same = (d, x) => d[0] === x.getFullYear() && d[1] === x.getMonth() + 1 && d[2] === x.getDate();
+  const picked = clock.parts(current);
+  let y = picked.year, m = picked.month; // opens on the chosen day's month
+  const same = (d, x) => d[0] === x.year && d[1] === x.month && d[2] === x.day;
   const step = n => { const d = new Date(y, m - 1 + n, 1, 12); y = d.getFullYear(); m = d.getMonth() + 1; draw(); };
   function draw() {
-    const today = new Date(now() * 1000);
+    const today = clock.parts(now());
     const title = new Date(y, m - 1, 1, 12).toLocaleString("en-GB", { month: "long", year: "numeric" });
     list.innerHTML = `<div class="calhead"><button class="btn calprev">&lt;</button>${title}<button class="btn calnext">&gt;</button></div>
       <div class="calgrid">${["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(n => `<div class="calwd muted">${n}</div>`).join("")}
@@ -4515,7 +4548,7 @@ function openCalendar(field, current, onPick) {
     list.querySelector(".calnext").onclick = () => step(1);
     const days = monthDays(y, m);
     list.querySelectorAll(".calday").forEach(c => c.onclick = () => {
-      const d = days[c.dataset.i], t = onDay(current, d[0], d[1], d[2]);
+      const d = days[c.dataset.i], t = clock.onDay(current, d[0], d[1], d[2]);
       closeDropdown(); if (t !== current) onPick(t);
     });
   }
@@ -4874,8 +4907,8 @@ $("simMoveEvent").onclick = () => {
   const r = db.events[e.id], was = r.start, mine = EV.mine(e.id);
   r.start += 3600; r.updated = now(); r.updatedBy = "Hardyy Blackmoor"; delete (db.reminded || {})[e.id]; save(); refresh();
   if (mine && mine.status !== "decline" && db.settings.eventAlerts !== false) {
-    print(TAG + `<span class="c-tech">${esc(r.title)}</span> has moved from ${fmtWhen(was)} to ${fmtWhen(r.start)}. You're still down as ${SU_LABEL[mine.status].toLowerCase()}.`);
-    raidWarning(`<span class="c-tech">${esc(r.title)}</span> has moved to ${fmtWhen(r.start)}`); beep("reminder");
+    print(TAG + `<span class="c-tech">${esc(r.title)}</span> has moved from ${fmtEventTime(was)} to ${fmtEventTime(r.start)}. You're still down as ${SU_LABEL[mine.status].toLowerCase()}.`);
+    raidWarning(`<span class="c-tech">${esc(r.title)}</span> has moved to ${fmtEventTime(r.start)}`); beep("reminder");
   } else print(`(Demo) Hardyy Blackmoor moved ${esc(r.title)} an hour later. You're only told about events you've said you're coming to, or might.`);
 };
 $("simStart").onclick = () => {
@@ -4968,7 +5001,7 @@ $("chatInput").addEventListener("keydown", ev => {
     const l = EV.upcoming().slice(0, 5);
     if (!l.length) print(TAG + "No upcoming events.");
     l.forEach(e => { const mine = EV.mine(e.id);
-      print(TAG + `<span style="color:#fff">${esc(e.title)}</span> - ${fmtWhen(e.start)}${e.cancelled ? " (cancelled)" : ", " + EV.summaryText(e.id) + (mine ? ". You: " + SU_LABEL[mine.status] : ". You haven't replied")}`); });
+      print(TAG + `<span style="color:#fff">${esc(e.title)}</span> - ${fmtEventTime(e.start)}${e.cancelled ? " (cancelled)" : ", " + EV.summaryText(e.id) + (mine ? ". You: " + SU_LABEL[mine.status] : ". You haven't replied")}`); });
   } else if (cmd === "sync") $("rail").querySelector("button").click();
   else if (cmd === "theme") {
     const a = arg.toLowerCase();

@@ -90,7 +90,7 @@ function Tab:RefreshMain()
     if #upcoming < 3 then upcoming[#upcoming + 1] = e end
   end
   self.events:SetItems(upcoming, function(cells, e)
-    cells[1]:SetText(TLN.FormatDateTime(e.start))
+    cells[1]:SetText(TLN.ServerDate("%a %d %b, %H:%M", e.start))
     cells[2]:SetText(EV.TitleText(e))
     cells[3]:SetText(e.cancelled and "Cancelled" or EV.SummaryText(e.id))
     cells[4]:SetText("")

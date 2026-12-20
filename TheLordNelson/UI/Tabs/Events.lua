@@ -23,7 +23,7 @@ local ART_SIZE, ART_GAP = 96, 12 -- a raid's picture on an event's page, and the
 local PICK_WIDTH = 220 -- the form's raid or dungeon picker ("Scarlet Monastery – Cathedral" fits)
 
 local function When(e)
-  return TLN.FormatDateTime(e.start)
+  return TLN.ServerDate("%a %d %b, %H:%M", e.start)
 end
 
 ---------------------------------------------------------------------------
@@ -312,7 +312,7 @@ local function ShowLineUp(e, updating)
   end
   if e.attendanceAt then
     lines[#lines + 1] = TLN.TECH .. "Attended (" .. #e.attended .. ")|r  " .. TLN.MUTED .. "taken by " .. (e.attendanceBy or "?")
-      .. " at " .. date("%H:%M", e.attendanceAt) .. "|r\n" .. table.concat(e.attended, ", ")
+      .. " at " .. TLN.ServerDate("%H:%M", e.attendanceAt) .. "|r\n" .. table.concat(e.attended, ", ")
   end
   d.rest:SetPoint("TOPLEFT", 0, y)
   d.rest:SetText(table.concat(lines, "\n"))
@@ -331,21 +331,24 @@ function Tab:ShowDetail(id)
   d.art:SetShown(art ~= nil)
   local x = art and (ART_SIZE + ART_GAP) or 0
   d.title:SetPoint("TOPLEFT", x, -2)
+  -- The time has a line to itself when it has the player's own time after it, and the description
+  -- moves down a line to make room.
+  local span, yours = TLN.FormatEventSpan(e.start, EV.Ends(e))
   d.meta:SetPoint("TOPLEFT", x, -32)
   d.meta:SetWidth(650 - x)
-  d.desc:SetPoint("TOPLEFT", x, -54)
+  d.desc:SetPoint("TOPLEFT", x, yours and -70 or -54)
   d.desc:SetWidth(650 - x)
+  if d.desc.SetMaxLines then d.desc:SetMaxLines(yours and 2 or 3) end
   d.title:SetText(e.title)
   d.state:SetText(e.cancelled and "Cancelled" or (EV.IsNow(e) and "Happening now" or EV.KIND_LABEL[e.kind]))
   local series = EV.Series(e.series)
   local closes = EV.ClosesAt(e)
   local needs = TLN.Attunements.Get(e.attune)
   local dungeon = EV.DungeonOf(e)
-  d.meta:SetText(date("%A %d %B, %H:%M", e.start) .. " to " .. date("%H:%M", EV.Ends(e))
-    .. "  ·  " .. EV.KIND_LABEL[e.kind]
+  d.meta:SetText(span .. (yours and "\n" or "  ·  ") .. EV.KIND_LABEL[e.kind]
     .. (dungeon and ("  ·  Levels " .. dungeon.levels .. ", " .. dungeon.zone) or "")
     .. (series and not series.ended and ("  ·  Repeats " .. strlower(EV.REPEAT_LABEL[series.every])) or "")
-    .. (closes and ("  ·  Sign-ups close " .. date("%a %H:%M", closes)) or "")
+    .. (closes and ("  ·  Sign-ups close " .. TLN.ServerDate("%a %H:%M", closes)) or "")
     .. (needs and ("  ·  Needs " .. needs.short) or "")
     .. "  ·  Posted by " .. (e.author or "?"))
   d.desc:SetText(e.desc ~= "" and e.desc or TLN.MUTED .. "No description.|r")
@@ -458,11 +461,18 @@ local function BuildForm(v)
   f.title = W.Input(v, 336, "e.g. Onyxia's Lair", 60)
   f.title.onChange = function() Tab:MatchPicker() end
 
-  -- Start: a day from the calendar, then an hour and minutes from two lists.
+  -- Start, in server time: a day from the calendar, then an hour and minutes from two lists. The
+  -- player's own time shows under them when it's different.
   f.minutes = {}
+  local function ShowYourTime()
+    local server, mine = TLN.ServerDate("%a %H:%M", f.start), date("%a %H:%M", f.start)
+    f.yours:SetText(server == mine and "" or
+      ("That's " .. (server:sub(1, 3) ~= mine:sub(1, 3) and mine or mine:sub(5)) .. " your time"))
+  end
   local function ShowTime()
-    local t = date("*t", f.start)
+    local t = TLN.ServerDate("*t", f.start)
     f.day:SetValue(f.start)
+    ShowYourTime()
     -- quarter hours, and an existing event's own minutes if they're something else
     wipe(f.minutes)
     for m = 0, 45, 15 do f.minutes[#f.minutes + 1] = m end
@@ -474,14 +484,20 @@ local function BuildForm(v)
     f.minute:SetValue(t.min)
   end
   local function SetTime(hour, minute)
-    local t = date("*t", f.start)
-    t.hour, t.min, t.sec, t.isdst = hour or t.hour, minute or t.min, 0, nil
-    f.start = time(t)
+    local t = TLN.ServerDate("*t", f.start)
+    t.hour, t.min, t.sec = hour or t.hour, minute or t.min, 0
+    f.start = TLN.ServerTime(t)
+    ShowYourTime()
   end
   W.FieldLabel(v, "Day", 0, -88)
-  f.day = W.DayPicker(v, 216, function(at) f.start = at end)
+  f.day = W.DayPicker(v, 216, function(at)
+    f.start = at
+    ShowYourTime()
+  end)
   f.day:SetPoint("TOPLEFT", 0, -104)
-  W.FieldLabel(v, "Start time", 236, -88)
+  W.FieldLabel(v, "Start (server time)", 236, -88)
+  f.yours = W.Label(v, 10, W.MUTED)
+  f.yours:SetPoint("TOPLEFT", 236, -130)
   f.hour = W.Dropdown(v, HOURS, TWO_DIGITS, 62, nil, function(h) SetTime(h, nil) end)
   f.hour:SetPoint("TOPLEFT", 236, -104)
   local colon = W.Label(v, 14)
@@ -625,9 +641,9 @@ function Tab:OpenForm(id)
   if e then
     f.start = e.start
   else
-    local t = date("*t", GetServerTime() + 86400)
+    local t = TLN.ServerDate("*t", GetServerTime() + 86400)
     t.hour, t.min, t.sec = 20, 0, 0
-    f.start = time(t)
+    f.start = TLN.ServerTime(t)
   end
   f.ShowTime()
   f.duration:SetValue(e and e.duration or 180)

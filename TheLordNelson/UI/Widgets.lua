@@ -466,8 +466,8 @@ function W.Dropdown(parent, values, labels, width, prefix, onChange)
 end
 
 ---------------------------------------------------------------------------
--- Day picker: a field showing a date; clicking it opens a month calendar to pick a day from. Its
--- value is a time, and picking a day keeps the time of day. onChange(newTime) runs on a change.
+-- Day picker: a field showing a date, in server time; clicking it opens a month calendar to pick a day
+-- from. Its value is a time, and picking a day keeps the time of day. onChange(newTime) runs on a change.
 ---------------------------------------------------------------------------
 
 -- The 42 days a month calendar shows: six weeks, Monday first, starting with the week of the 1st.
@@ -483,11 +483,17 @@ function W.MonthDays(year, month)
   return days
 end
 
--- The time at, moved to another day at the same time of day, even across a clock change.
-function W.OnDay(at, year, month, day)
-  local t = date("*t", at)
+-- The clocks a day picker can show its days in: the player's own (the default), or the server's.
+W.LOCAL_CLOCK = { date = function(fmt, t) return date(fmt, t) end, time = function(f) return time(f) end }
+W.SERVER_CLOCK = { date = function(fmt, t) return TLN.ServerDate(fmt, t) end, time = function(f) return TLN.ServerTime(f) end }
+
+-- The time at, moved to another day at the same time of day on the clock given (the player's own by
+-- default), even across a clock change.
+function W.OnDay(at, year, month, day, clock)
+  clock = clock or W.LOCAL_CLOCK
+  local t = clock.date("*t", at)
   t.year, t.month, t.day, t.isdst = year, month, day, nil
-  return time(t)
+  return clock.time(t)
 end
 
 local CAL_W, CAL_H = 30, 22 -- one day's square
@@ -526,14 +532,15 @@ local function BuildCalendar()
     c:SetScript("OnClick", function(self)
       local owner, day = m.owner, self.day
       m:Hide()
-      if owner and day then owner:Choose(W.OnDay(owner.value, day[1], day[2], day[3])) end
+      if owner and day then owner:Choose(W.OnDay(owner.value, day[1], day[2], day[3], owner.clock)) end
     end)
     m.cells[i] = c
   end
 
   -- Today in the accent colour, the chosen day filled, days from the months either side dimmed.
   function m:Draw()
-    local picked, today = date("*t", self.owner.value), date("*t", GetServerTime())
+    local clock = self.owner.clock
+    local picked, today = clock.date("*t", self.owner.value), clock.date("*t", GetServerTime())
     self.title:SetText(date("%B %Y", time({ year = self.year, month = self.month, day = 1, hour = 12 })))
     for i, d in ipairs(W.MonthDays(self.year, self.month)) do
       local c = self.cells[i]
@@ -563,20 +570,22 @@ local function OpenCalendar(d)
   if cal and cal.look ~= W.look then cal:Hide() cal = nil end
   cal = cal or BuildCalendar()
   cal.owner = d
-  local t = date("*t", d.value)
+  local t = d.clock.date("*t", d.value)
   cal.year, cal.month = t.year, t.month -- opens on the chosen day's month
   cal:Draw()
   ShowPopup(cal, d, 12 + 7 * CAL_W, 52 + 6 * CAL_H)
 end
 
--- format: how the field shows the day (default "Sat 13 Dec 2026").
-function W.DayPicker(parent, width, onChange, format)
+-- format: how the field shows the day (default "Sat 13 Dec 2026"). clock: the clock its days are in,
+-- W.SERVER_CLOCK (the default) or W.LOCAL_CLOCK.
+function W.DayPicker(parent, width, onChange, format, clock)
   local d = Field(parent, width)
+  d.clock = clock or W.SERVER_CLOCK
   -- While the calendar is open, its cover takes clicks, so clicking the field again closes it.
   d:SetScript("OnClick", function(self) OpenCalendar(self) end)
   function d:SetValue(at)
     self.value = at
-    self.text:SetText(date(format or "%a %d %b %Y", at))
+    self.text:SetText(self.clock.date(format or "%a %d %b %Y", at))
   end
   function d:Choose(at)
     if at == self.value then return end

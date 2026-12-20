@@ -287,6 +287,17 @@ check(Loot.Get(other) and Loot.Get(other).updatedBy == "Otherofficer Quayle" and
   and #SentRecords(ns) == 0, "two officers in one raid make one record between them")
 check(Loot.AutoId(19364, "Altylass Hart", GetServerTime(), 1) == other and #other <= 80, "every officer works out the same id")
 
+-- An officer on an older version put another night in its id: it's still the same drop, so mine isn't written
+local older = "auto-19019-altylass_hart-20000101-1"
+local before = AutoCount()
+ClearSent()
+FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. EPIC .. ".", "Altylass Hart")
+Receive(ns, "loot", older, { link = EPIC, item = "Item 19019", player = "Altylass Hart", instance = "Molten Core",
+  at = GetServerTime() - 30, updated = GetServerTime(), updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
+RunTimers()
+check(Loot.Get(older) and AutoCount() == before + 1 and not Loot.Get(Loot.AutoId(19019, "Altylass Hart", GetServerTime(), 1))
+  and #SentRecords(ns) == 0, "a drop another officer recorded under an older id isn't recorded twice")
+
 -- Members and switched-off collection record nothing
 local count = AutoCount()
 SetMe("Memberlass Hart", 4)

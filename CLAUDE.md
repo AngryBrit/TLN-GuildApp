@@ -95,9 +95,12 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   roster has loaded, so nothing is filed under a first name by mistake. Everywhere else the game uses
   full names (group lists, loot and chat messages, nameplates, targets), so names taken from those can
   be stored and compared as they are.
-- **Dates in ids use guild time.** Anything every copy must work out the same (record ids, repeating
-  events' dates) uses `TLN.GuildDate`/`TLN.GuildTime` (UK time from server time), never `date()`/`time()`,
-  which follow each player's own clock. Show times with `date()`.
+- **Everything uses server time** (the realm's clock). Ids built from dates, repeating events' dates,
+  raid nights and every time shown or entered use `TLN.ServerDate`/`TLN.ServerTime` (or
+  `TLN.FormatDate`/`TLN.FormatDateTime`), never `date()`/`time()`, which follow each player's own
+  clock. Event times use `TLN.FormatEventTime`, which adds the player's own time when it's different.
+  Quiet hours are the one thing on the player's clock. The game doesn't say when the realm's clocks
+  change: `TLN.REALM_CLOCK` beside `TLN.GUILD` does, and a guild on another realm sets both.
 - **Codec limits**: tokens are `~`-separated, `MAX_TOKENS` 4000, depth 6. Big lists (recipe IDs) are
   stored as one comma-separated string to stay under the limit.
 - **The catch-up request is two messages.** `Q` lists the 17 guild collections it had in 2.20.0

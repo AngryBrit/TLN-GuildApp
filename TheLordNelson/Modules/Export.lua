@@ -116,7 +116,7 @@ function EX.Event(fmt, id)
       rows[#rows + 1] = { su.name, EV.STATUS_LABEL[status], EV.ROLE_PLURAL[su.role], extra, su.note, attended }
     end
   end
-  local title = e.title .. ", " .. TLN.FormatDateTime(e.start)
+  local title = e.title .. ", " .. TLN.ServerDate("%a %d %b, %H:%M", e.start) .. " server time"
   local body = EX.Table(fmt, { "Name", "Reply", "Role", "Flags", "Note", "Attended" }, rows)
   return title .. "\n" .. body
 end

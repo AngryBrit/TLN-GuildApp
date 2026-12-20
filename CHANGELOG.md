@@ -28,8 +28,20 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Changed
 
-Nothing yet.
+- Every date and time is shown and entered in server time, the realm's own clock, so everyone talks about
+  the same 20:00 wherever they live: events, loot, announcements, polls, the blacklist, the officer log
+  and the rest. When your computer's clock is different, event times show your own time alongside:
+  "Sat 21 Dec, 20:00 server time (19:00 your time)" on the event's page, in reminders and in chat, and
+  under the start time when an officer creates or edits an event. The lists show server time only.
+  Quiet hours still follow your own clock.
+- Raid nights, repeating events' dates and the dates in record ids follow the realm's clock too, not
+  UK time, so the addon works for a guild on a realm in any time zone. Set `TLN.REALM_CLOCK` beside
+  `TLN.GUILD` in `Core/Init.lua` to say when the realm's clocks change: European, American or never.
+  For a realm on UK time nothing changes. For any other realm, an officer still on an older version can give a
+  repeating date or a drop near midnight another id. Repeating dates are matched by their start time and
+  drops by the item, player and time, so neither is recorded twice.
 
 ## [2.21.0] - 2026-12-18
 ### Added

@@ -9,6 +9,12 @@ TheLordNelson = TLN
 
 TLN.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "2.21.0"
 TLN.GUILD = "The Lord Nelson"
+-- The realm's clock (see "Server time" below). changes: when it changes for summer time, "eu" (an hour
+-- forward from 01:00 GMT on the last Sunday in March to 01:00 GMT on the last Sunday in October), "us"
+-- (from 02:00 on the second Sunday in March to 02:00 on the first Sunday in November) or "none".
+-- standard: its hours ahead of GMT in winter, used only if the game doesn't give its clock. A guild
+-- on another realm sets these for its own.
+TLN.REALM_CLOCK = { changes = "eu", standard = 0 }
 TLN.DOWNLOAD = "curseforge.com/wow/addons/the-lord-nelson" -- where to get updates, for the update notice
 TLN.TAG = "|cff32a0b1The Lord Nelson:|r "
 TLN.TECH = "|cff32a0b1"
@@ -265,21 +271,25 @@ function TLN.Invite(name)
   if invite and name then pcall(invite, name) end
 end
 
+-- Dates and times are shown in server time, the realm's clock (TLN.ServerDate, below). Event times
+-- also give the player's own time when it's different (TLN.FormatEventTime).
 function TLN.FormatDate(t)
   if not t or t == 0 then return "unknown date" end
-  return date("%d %b %Y", t)
+  return TLN.ServerDate("%d %b %Y", t)
 end
 
 function TLN.FormatDateTime(t)
   if not t or t == 0 then return "unknown date" end
-  return date("%a %d %b, %H:%M", t)
+  return TLN.ServerDate("%a %d %b, %H:%M", t)
 end
 
 ---------------------------------------------------------------------------
--- Guild time: the UK's clock, worked out from server time, so every copy of the addon agrees on
--- dates whatever the player's own time zone. Used for record ids and repeating events' dates; the
--- window still shows times in the player's own time. GMT, or BST (an hour ahead) from 01:00 GMT on
--- the last Sunday in March to 01:00 GMT on the last Sunday in October.
+-- Server time: the realm's own clock, the one the game shows in server mode. Everything uses it: the
+-- times the window shows and asks for, the dates in record ids and repeating events' dates. Server
+-- time is the same for everyone, so every copy of the addon works out the same ids and dates whatever
+-- the player's own time zone. Event times also give the player's own time when that's different.
+-- Quiet hours are the one thing on the player's own clock: they're about when the player is asleep.
+-- The game gives the realm's clock now but not when it changes, which TLN.REALM_CLOCK says.
 ---------------------------------------------------------------------------
 
 -- Days since 1 January 1970 for a calendar date (the day may run past the month's end).
@@ -298,34 +308,116 @@ local function UtcTime(y, mo, d, h, mi, s)
   return DaysFromCivil(y, mo, d) * 86400 + (h or 0) * 3600 + (mi or 0) * 60 + (s or 0)
 end
 
+-- Days of the week count from Sunday (0); 1 January 1970 was a Thursday.
+local function Weekday(days) return (days + 4) % 7 end
+
 -- Day of the month of the last Sunday in March or October (both have 31 days).
 local function LastSunday(y, m)
-  local last = DaysFromCivil(y, m, 31)
-  return 31 - (last + 4) % 7 -- 1 January 1970 was a Thursday
+  return 31 - Weekday(DaysFromCivil(y, m, 31))
 end
 
--- Seconds the guild's clock is ahead of GMT at server time t.
-function TLN.GuildOffset(t)
+-- Day of the month of the first Sunday in a month.
+local function FirstSunday(y, m)
+  return 1 + (7 - Weekday(DaysFromCivil(y, m, 1))) % 7
+end
+
+-- Seconds of summer time on the realm's clock at time t, given its winter lead on GMT.
+local function SummerTime(t, standard)
+  local rule = TLN.REALM_CLOCK.changes
   local y = tonumber(date("!%Y", t))
-  local from = UtcTime(y, 3, LastSunday(y, 3), 1, 0, 0)
-  local to = UtcTime(y, 10, LastSunday(y, 10), 1, 0, 0)
+  local from, to
+  if rule == "eu" then
+    from, to = UtcTime(y, 3, LastSunday(y, 3), 1), UtcTime(y, 10, LastSunday(y, 10), 1)
+  elseif rule == "us" then
+    from = UtcTime(y, 3, FirstSunday(y, 3) + 7, 2) - standard
+    to = UtcTime(y, 11, FirstSunday(y, 11), 2) - standard - 3600
+  else
+    return 0
+  end
   return (t >= from and t < to) and 3600 or 0
 end
 
--- date(), in guild time.
-function TLN.GuildDate(fmt, t)
-  t = t or GetServerTime()
-  return date("!" .. fmt, t + TLN.GuildOffset(t))
+-- The realm clock's lead on GMT right now, rounded to 15 minutes, or nil if the game won't say.
+local function RealmNow()
+  local now = GetServerTime()
+  local lead
+  local api = C_DateAndTime and C_DateAndTime.GetServerTimeLocal
+  local here = api and Safe(api)
+  if type(here) == "number" then
+    lead = here - now
+  else
+    local h, m = Safe(GetGameTime)
+    if type(h) ~= "number" or type(m) ~= "number" then return nil end
+    local g = date("!*t", now)
+    lead = ((h * 60 + m - g.hour * 60 - g.min + 720) % 1440 - 720) * 60
+  end
+  return math.floor(lead / 900 + 0.5) * 900
 end
 
--- The server time of a guild-clock date and time, given time()'s fields (the day may run past the
--- month's end).
-function TLN.GuildTime(f)
+local standard, standardAt -- the realm's winter lead on GMT, in seconds, and when the clock was read
+
+-- The realm's winter lead on GMT: its clock now, less an hour if it's summer time there. Read again
+-- after a minute. If the game won't give the clock, TLN.REALM_CLOCK.standard.
+local function Standard()
+  local now = GetServerTime()
+  if not standardAt or math.abs(now - standardAt) >= 60 then
+    local lead = RealmNow()
+    if lead then
+      standard = lead - SummerTime(now, lead - 3600)
+    else
+      standard = math.floor((tonumber(TLN.REALM_CLOCK.standard) or 0) * 3600 + 0.5)
+    end
+    standardAt = now
+  end
+  return standard
+end
+
+-- Seconds the realm's clock is ahead of GMT at time t (now by default).
+function TLN.RealmOffset(t)
+  local lead = Standard()
+  return lead + SummerTime(t or GetServerTime(), lead)
+end
+
+-- Forget the realm clock read last, so the next call reads it again (tests).
+function TLN.ResetRealmClock() standard, standardAt = nil, nil end
+
+-- date(), in server time.
+function TLN.ServerDate(fmt, t)
+  t = t or GetServerTime()
+  return date("!" .. fmt, t + TLN.RealmOffset(t))
+end
+
+-- The time of a server-clock date and time, given time()'s fields (the day may run past the month's end).
+function TLN.ServerTime(f)
   local wall = UtcTime(f.year, f.month, f.day, f.hour or 12, f.min or 0, f.sec or 0)
-  local t = wall - TLN.GuildOffset(wall)
-  local off = TLN.GuildOffset(t)
-  if off ~= TLN.GuildOffset(wall) then t = wall - off end
+  local t = wall - TLN.RealmOffset(wall)
+  local off = TLN.RealmOffset(t)
+  if off ~= TLN.RealmOffset(wall) then t = wall - off end
   return t
+end
+
+-- The player's own time of t in brackets, if it's different from the server's: " (19:00 your time)",
+-- with the day when that's different too (" (Sun 03:00 your time)"). "" when they match.
+local function YourTime(t, ends)
+  local server, mine = TLN.ServerDate("%a %H:%M", t), date("%a %H:%M", t)
+  if server == mine then return "" end
+  local text = (server:sub(1, 3) ~= mine:sub(1, 3)) and mine or mine:sub(5)
+  if ends then text = text .. " to " .. date("%H:%M", ends) end
+  return " server time (" .. text .. " your time)"
+end
+
+-- An event's time in server time: "Sat 21 Dec, 20:00", with the player's own time after it when
+-- it's different ("Sat 21 Dec, 20:00 server time (19:00 your time)").
+function TLN.FormatEventTime(t, fmt)
+  if not t or t == 0 then return "unknown date" end
+  return TLN.ServerDate(fmt or "%a %d %b, %H:%M", t) .. YourTime(t)
+end
+
+-- An event's start and end, for its page: "Saturday 21 December, 20:00 to 23:00", with the player's
+-- own times after them when they're different. Also returns true if it added the player's times.
+function TLN.FormatEventSpan(start, ends)
+  local yours = YourTime(start, ends)
+  return TLN.ServerDate("%A %d %B, %H:%M", start) .. " to " .. TLN.ServerDate("%H:%M", ends) .. yours, yours ~= ""
 end
 
 ---------------------------------------------------------------------------
