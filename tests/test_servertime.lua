@@ -46,6 +46,26 @@ SetNow(NOW + 61)
 check(TLN.RealmOffset(NOW) == 2 * HOUR, "but is after a minute")
 SetNow(NOW - 61)
 
+-- A reading that can't be right is ignored: early in login the game can give 0
+Realm(HOUR)
+check(TLN.RealmOffset(NOW) == HOUR and TLN_DB.realmStandard == HOUR, "a good reading is used and remembered")
+local start = NOW
+SetNow(start + 61)
+REALM_LOCAL_RAW = 0
+check(TLN.RealmOffset(NOW) == HOUR, "a reading of 0 is ignored, and the last good one used")
+REALM_LOCAL_RAW = NOW + HOUR + 400
+check(TLN.RealmOffset(NOW) == HOUR, "so is one that isn't on a quarter hour")
+REALM_LOCAL_RAW = NOW + 20 * HOUR
+check(TLN.RealmOffset(NOW) == HOUR, "or one more than 14 hours out")
+REALM_LOCAL_RAW, REALM_API, REALM_LEAD = 0, "both", -5 * HOUR
+check(TLN.RealmOffset(NOW) == -5 * HOUR, "the game clock is used when the other reading can't be right")
+Realm(nil)
+REALM_LOCAL_RAW = 0
+check(TLN.RealmOffset(NOW) == 0, "with no good reading at all, the guild's setting")
+REALM_LOCAL_RAW, REALM_LEAD = nil, HOUR
+check(TLN.RealmOffset(NOW) == HOUR, "and a good reading is used as soon as the game gives one")
+SetNow(start)
+
 -- Going there and back, across the clocks changing
 for _, lead in ipairs({ 0, -5 * HOUR, 9 * HOUR + 1800 }) do
   Realm(lead)

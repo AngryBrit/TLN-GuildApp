@@ -337,39 +337,45 @@ local function SummerTime(t, standard)
   return (t >= from and t < to) and 3600 or 0
 end
 
+-- A lead on GMT the game gave, rounded to 15 minutes, or nil if it can't be right: more than 14 hours
+-- either way, or not within two minutes of a quarter hour (early in login the game can give 0, or
+-- its clock before it has the realm's).
+local function Plausible(lead)
+  if type(lead) ~= "number" or lead ~= lead then return nil end
+  local rounded = math.floor(lead / 900 + 0.5) * 900
+  if math.abs(rounded) > 14 * 3600 or math.abs(lead - rounded) > 120 then return nil end
+  return rounded
+end
+
 -- The realm clock's lead on GMT right now, rounded to 15 minutes, or nil if the game won't say.
 local function RealmNow()
   local now = GetServerTime()
-  local lead
   local api = C_DateAndTime and C_DateAndTime.GetServerTimeLocal
   local here = api and Safe(api)
-  if type(here) == "number" then
-    lead = here - now
-  else
-    local h, m = Safe(GetGameTime)
-    if type(h) ~= "number" or type(m) ~= "number" then return nil end
-    local g = date("!*t", now)
-    lead = ((h * 60 + m - g.hour * 60 - g.min + 720) % 1440 - 720) * 60
-  end
-  return math.floor(lead / 900 + 0.5) * 900
+  local lead = type(here) == "number" and Plausible(here - now)
+  if lead then return lead end
+  local h, m = Safe(GetGameTime)
+  if type(h) ~= "number" or type(m) ~= "number" then return nil end
+  local g = date("!*t", now)
+  return Plausible(((h * 60 + m - g.hour * 60 - g.min + 720) % 1440 - 720) * 60)
 end
 
 local standard, standardAt -- the realm's winter lead on GMT, in seconds, and when the clock was read
 
--- The realm's winter lead on GMT: its clock now, less an hour if it's summer time there. Read again
--- after a minute. If the game won't give the clock, TLN.REALM_CLOCK.standard.
+-- The realm's winter lead on GMT: its clock now, less an hour if it's summer time there. A good
+-- reading is kept for a minute and remembered for next time. Without one, the last good reading,
+-- or TLN.REALM_CLOCK.standard, until the game gives a good one.
 local function Standard()
   local now = GetServerTime()
-  if not standardAt or math.abs(now - standardAt) >= 60 then
-    local lead = RealmNow()
-    if lead then
-      standard = lead - SummerTime(now, lead - 3600)
-    else
-      standard = math.floor((tonumber(TLN.REALM_CLOCK.standard) or 0) * 3600 + 0.5)
-    end
-    standardAt = now
+  if standardAt and math.abs(now - standardAt) < 60 then return standard end
+  local lead = RealmNow()
+  if lead then
+    standard, standardAt = lead - SummerTime(now, lead - 3600), now
+    if TLN_DB then TLN_DB.realmStandard = standard end
+    return standard
   end
-  return standard
+  local known = TLN_DB and tonumber(TLN_DB.realmStandard)
+  return known or math.floor((tonumber(TLN.REALM_CLOCK.standard) or 0) * 3600 + 0.5)
 end
 
 -- Seconds the realm's clock is ahead of GMT at time t (now by default).
@@ -378,8 +384,11 @@ function TLN.RealmOffset(t)
   return lead + SummerTime(t or GetServerTime(), lead)
 end
 
--- Forget the realm clock read last, so the next call reads it again (tests).
-function TLN.ResetRealmClock() standard, standardAt = nil, nil end
+-- Forget the realm clock read last and the one remembered, so the next call reads it again (tests).
+function TLN.ResetRealmClock()
+  standard, standardAt = nil, nil
+  if TLN_DB then TLN_DB.realmStandard = nil end
+end
 
 -- date(), in server time.
 function TLN.ServerDate(fmt, t)

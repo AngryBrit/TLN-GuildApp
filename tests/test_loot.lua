@@ -341,31 +341,76 @@ RunTimers()
 check(AutoCount() == count + 1, "nor does an officer")
 TLN_DB.settings.lootCapture, TLN_DB.settings.lootQuality = true, 4
 
--- What a member may write: a new automatic record, or another member's copy of the same drop
+-- What a member may write: only a drop their copy saw, under the id every copy works out for it.
+-- later: how many seconds after the drop the record was written.
 local function FromMember(id, fields, who)
-  fields.updated, fields.updatedBy = GetServerTime() + (fields.later or 0), who or "Memberlass Hart"
+  fields.updated, fields.updatedBy = (fields.at or GetServerTime()) + (fields.later or 10), who or "Memberlass Hart"
   fields.later = nil
   Receive(ns, "loot", id, fields, "GUILD", (who or "Memberlass Hart") .. "-")
 end
-local memberId = "auto-19437-collingwud_ashford-20251206-1"
-FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime() })
+local function Boots(player, at, extra)
+  local f = { link = MINE, item = "Boots of Pure Thought", player = player, at = at }
+  for k, v in pairs(extra or {}) do f[k] = v end
+  return f
+end
+local dropAt = GetServerTime()
+local memberId = Loot.AutoId(19437, "Collingwud Ashford", dropAt, 1)
+FromMember(memberId, Boots("Collingwud Ashford", dropAt, { later = 12 }))
 check(Loot.Get(memberId) and Loot.Get(memberId).updatedBy == "Memberlass Hart", "a member's automatic record is accepted")
-FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime(),
-  source = "Ragnaros", later = 1 }, "Altylass Hart")
+FromMember(memberId, Boots("Collingwud Ashford", dropAt, { later = 15, source = "Ragnaros" }), "Altylass Hart")
+check(Loot.Get(memberId).updatedBy == "Memberlass Hart" and Loot.Get(memberId).source ~= "Ragnaros",
+  "another member's copy written later doesn't replace it")
+FromMember(memberId, Boots("Collingwud Ashford", dropAt, { later = 8, source = "Ragnaros" }), "Altylass Hart")
 check(Loot.Get(memberId).updatedBy == "Altylass Hart" and Loot.Get(memberId).source == "Ragnaros",
-  "another member's copy of the same drop can replace it, so copies settle on one")
-FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Rodneyy Swift", at = GetServerTime(), later = 2 })
-check(Loot.Get(memberId).player == "Collingwud Ashford", "but not to say someone else got it")
-FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", deleted = true, later = 3 })
+  "one written first does, so every copy settles on the first")
+FromMember(memberId, Boots("Rodneyy Swift", dropAt, { later = 6 }))
+check(Loot.Get(memberId).player == "Collingwud Ashford", "a member can't say someone else got it")
+local otherId = Loot.AutoId(19436, "Rodneyy Swift", dropAt, 1)
+FromMember(otherId, Boots("Rodneyy Swift", dropAt))
+check(Loot.Get(otherId) == nil, "or put another item under a drop's id, to block the real one")
+FromMember(otherId, { link = TRASH, item = "Cloak of Draconic Might", player = "Rodneyy Swift", at = dropAt, note = "lol" })
+check(Loot.Get(otherId) == nil, "or add a note")
+local lateId = Loot.AutoId(19436, "Rodneyy Swift", dropAt - 3600, 1)
+FromMember(lateId, { link = TRASH, item = "Cloak of Draconic Might", player = "Rodneyy Swift", at = dropAt - 3600, later = 3600 })
+check(Loot.Get(lateId) == nil, "or record a drop long after it happened")
+local manyId = Loot.AutoId(19436, "Rodneyy Swift", dropAt, 99)
+FromMember(manyId, { link = TRASH, item = "Cloak of Draconic Might", player = "Rodneyy Swift", at = dropAt })
+check(Loot.Get(manyId) == nil, "or the 99th copy of one item to one player in a night")
+FromMember(otherId, { link = TRASH, item = "Cloak of Draconic Might", player = "Rodneyy Swift", at = dropAt })
+check(Loot.Get(otherId) and Loot.Get(otherId).player == "Rodneyy Swift", "while the real drop under its own id is fine")
+FromMember(memberId, Boots("Collingwud Ashford", dropAt, { deleted = true, later = 7 }))
 check(Loot.Get(memberId) and not Loot.Get(memberId).deleted, "members can't remove loot")
-FromMember("x-handmade", { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime() })
+FromMember("x-handmade", Boots("Collingwud Ashford", dropAt))
 check(Loot.Get("x-handmade") == nil, "or record anything but a drop they saw")
-FromMember(autoId, { link = EPIC, item = "Thunderfury", player = "Memberlass Hart", at = now, note = "mine really", later = 4 })
-check(Loot.Get(autoId).note ~= "mine really", "or change one an officer recorded")
+FromMember(autoId, { link = EPIC, item = "Thunderfury", player = "Memberlass Hart", at = now, later = 1 })
+check(Loot.Get(autoId).updatedBy == "Officerguy Steele", "or replace one an officer recorded, even with an earlier copy")
 check(Loot.Save(memberId, { item = MINE, player = "Collingwud Ashford", note = "Checked" })
   and Loot.Get(memberId).note == "Checked", "an officer can edit a member's record")
-FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime(), later = 5 })
+FromMember(memberId, Boots("Collingwud Ashford", dropAt, { later = 1 }))
 check(Loot.Get(memberId).note == "Checked", "and once an officer has, members can't replace it")
+
+-- A member's copy written just after an officer's (a slow connection) gives way to the officer's
+local raceId = Loot.AutoId(19436, "Boscawen Pryce", dropAt, 1)
+FromMember(raceId, { link = TRASH, item = "Cloak of Draconic Might", player = "Boscawen Pryce", at = dropAt, later = 7 })
+check(Loot.Get(raceId) and Loot.Get(raceId).updatedBy == "Memberlass Hart", "a member's copy arrives first")
+Receive(ns, "loot", raceId, { link = TRASH, item = "Cloak of Draconic Might", player = "Boscawen Pryce", at = dropAt,
+  source = "Ragnaros", updated = dropAt + 3, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
+check(Loot.Get(raceId).updatedBy == "Otherofficer Quayle" and Loot.Get(raceId).source == "Ragnaros",
+  "then the officer's, written earlier, still wins")
+
+-- An officer who checks each drop first: one a member's copy has recorded is updated, not recorded twice
+TLN_DB.settings.lootAuto = false
+local seenAt = GetServerTime()
+local seenId = Loot.AutoId(19437, "Hargood Storm", seenAt, 1)
+FromMember(seenId, Boots("Hargood Storm", seenAt, { later = 8 }))
+FireEvent("CHAT_MSG_LOOT", "Hargood Storm receives loot: " .. MINE .. ".", "Hargood Storm")
+local waiting = Loot.Pending()[1]
+check(waiting and waiting.player == "Hargood Storm" and Loot.RecordedAs(waiting) == seenId, "Waiting knows it's already recorded")
+local total = #Loot.List()
+local confirmed = Loot.ConfirmPending(waiting.pid, { note = "Checked" })
+check(confirmed and confirmed.id == seenId and #Loot.List() == total and Loot.Get(seenId).note == "Checked"
+  and Loot.Get(seenId).updatedBy == "Officerguy Steele", "recording it updates that record instead of adding another")
+TLN_DB.settings.lootAuto = true
 count = AutoCount()
 
 -- Only in raids: not in a dungeon or the open world, even in a group

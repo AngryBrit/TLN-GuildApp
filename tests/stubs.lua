@@ -13,13 +13,15 @@ function SetNow(t) NOW = t end
 function GetServerTime() return NOW end
 function GetTime() return NOW end
 -- The realm's clock: REALM_LEAD seconds ahead of GMT, read through REALM_API, "local"
--- (C_DateAndTime.GetServerTimeLocal) or "game" (GetGameTime). With no lead the game doesn't say.
-REALM_LEAD, REALM_API = nil, "local"
+-- (C_DateAndTime.GetServerTimeLocal), "game" (GetGameTime) or "both". With no lead the game doesn't
+-- say. REALM_LOCAL_RAW makes GetServerTimeLocal give that instead (a bad reading, such as 0).
+REALM_LEAD, REALM_API, REALM_LOCAL_RAW = nil, "local", nil
 C_DateAndTime = { GetServerTimeLocal = function()
-  if REALM_LEAD and REALM_API == "local" then return NOW + REALM_LEAD end
+  if REALM_LOCAL_RAW then return REALM_LOCAL_RAW end
+  if REALM_LEAD and (REALM_API == "local" or REALM_API == "both") then return NOW + REALM_LEAD end
 end }
 function GetGameTime()
-  if not (REALM_LEAD and REALM_API == "game") then return nil end
+  if not (REALM_LEAD and (REALM_API == "game" or REALM_API == "both")) then return nil end
   local d = os.date("!*t", NOW + REALM_LEAD)
   return d.hour, d.min
 end

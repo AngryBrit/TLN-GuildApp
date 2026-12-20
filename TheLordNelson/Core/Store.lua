@@ -13,6 +13,8 @@
 --     apply = function(id, rec),   optional: fully custom handling of incoming records
 --     wire = function(rec),        optional: trimmed copy to send
 --     expired = function(rec, now) optional: true if the record should be dropped
+--     wins = function(rec, existing) optional: true if an incoming record should replace the stored
+--                                  one (default Store.Wins: newer wins)
 --     onChange = function(id, rec, isNew, previous)  optional: called after an incoming record is stored
 --   })
 
@@ -212,7 +214,7 @@ function Store.Apply(col, id, rec)
 
   local all = Store.All(col)
   local existing = all[id]
-  if not Wins(rec, existing) then return false end
+  if not (def.wins or Wins)(rec, existing) then return false end
   if not Store.CanWrite(col, rec.updatedBy, rec, existing) then return false end
   all[id] = rec
   Recorded(col, id, rec, existing)

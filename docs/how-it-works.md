@@ -226,7 +226,8 @@ never reports a time past that, and `Store.Init` brings any such time already sa
 Otherwise one record could win every merge and stop catch-up for its collection.
 
 **Same-second changes** are settled the same way on every copy (`Store.Wins`): newer wins; on a tie the
-author whose key sorts first; then the record whose canonical text (keys sorted) sorts first.
+author whose key sorts first; then the record whose canonical text (keys sorted) sorts first. A
+collection can give its own rule (`wins` in `Store.Register`): loot does (see "Loot capture").
 
 **Catching up at login.** About 15 seconds after login, the addon sends `Q` (and `R`, for officers)
 with the newest `updated` time it holds for each collection. Everyone who can answer waits a random
@@ -291,10 +292,20 @@ capture might not fire in combat, but nothing errors.
   Every copy in the raid works out the same id and waits before writing (`Loot.AutoWait`): an officer's
   1 to 5 seconds, a member's 6 to 20, so an officer's goes first and a raid of members doesn't all
   write at once. It writes only if no record of that drop has arrived (or been removed) by then, so
-  the raid makes one record between them. The write rule lets a member add an automatic record, and
-  replace another member's copy of the same drop (same item and player) until an officer has touched
-  it, so copies that raced settle on one. Only officers edit, remove or record by hand. Before 2.22
-  loot was officers' only, so older copies refuse members' records until they update. Each loot
+  the raid makes one record between them.
+
+  The write rule only lets a member add a drop their copy saw: the record's id must be the one
+  `Loot.AutoId` gives for its own item, player and night (copy 1 to 20), written no more than 10
+  minutes after the drop, with no note. So a member can't record something made up, or take a real
+  drop's id first to block it. Only officers edit, remove or record by hand. Which copy wins
+  (`LootWins`): an officer's beats a member's whatever their times, so a member's copy written just
+  after an officer's on a slow connection gives way everywhere; of two members' copies the first
+  written stays, so a later one can't replace it. An officer who checks drops in Waiting first sees
+  "Already recorded" on one a member's copy has recorded (`Loot.RecordedAs`), and recording it updates
+  that record instead of adding another. Before 2.22 loot was officers' only, so older copies refuse
+  members' records until they update.
+
+  Each loot
   record has `source` (boss or mob), plus the optional `instance` field, which comes from
   `GetInstanceInfo` in a dungeon, raid or scenario. The optional `difficulty` field is still part of
   the record but is left empty and never shown, because WoW Forever's dungeons and raids have no
@@ -354,7 +365,10 @@ capture might not fire in combat, but nothing errors.
   that: `changes` is `"eu"` (last Sunday in March to last Sunday in October, 01:00 GMT), `"us"` (second
   Sunday in March to first Sunday in November, 02:00 local) or `"none"`, and `standard` is the realm's
   winter hours ahead of GMT, used only if the game gives no clock. `TLN.RealmOffset` takes the realm's
-  winter time from the clock now and adds summer time by that rule. A guild on another realm sets
+  winter time from the clock now and adds summer time by that rule. A reading more than 14 hours from
+  GMT, or not within two minutes of a quarter hour, is ignored (early in login the game can give 0);
+  a good one is kept for a minute and remembered in `TLN_DB.realmStandard`, which stands in until the
+  game gives a good one again. A guild on another realm sets
   `TLN.REALM_CLOCK` along with `TLN.GUILD`.
 
   Before 2.22 ids used UK time. For a realm on UK time that's the same thing. Otherwise a date or

@@ -77,19 +77,50 @@ local function Sanitize(r)
   }
 end
 
--- Officers record, edit and remove loot. A member's copy may add a drop it saw (an automatic record,
--- id "auto-…"), and while no officer has touched it, another member's copy of the same drop may replace
--- it, so copies that raced each other settle on one. Members never edit or remove. Before 2.22 loot was
--- officers' only, so older copies refuse members' records.
-local function CanWrite(rec, author, existing)
-  if TLN.IsOfficer(author) then return true end
-  if rec.deleted or type(rec.id) ~= "string" or rec.id:sub(1, 5) ~= "auto-" then return false end
-  if not existing then return true end
-  return not existing.deleted and not TLN.IsOfficer(existing.updatedBy) and existing.itemId == rec.itemId
-    and TLN.Key(existing.player) ~= nil and TLN.Key(existing.player) == TLN.Key(rec.player)
+-- The start of an automatic record's id: the item and who got it (see Loot.AutoId).
+local function AutoPrefix(itemId, player)
+  local who = (TLN.Key(player) or "x"):gsub("[^%w]", "_"):sub(1, 40)
+  return string.format("auto-%d-%s-", itemId or 0, who)
 end
 
-Store.Register(COL, { code = "lo", write = CanWrite, sanitize = Sanitize,
+local MEMBER_LATE = 600 -- a member's record must be written within this many seconds of the drop
+local MAX_COPIES = 20 -- more of one item to one player in one night than this isn't a real drop
+
+-- Officers record, edit and remove loot. A member's copy may only add a drop it saw: a record whose id
+-- is the one every copy works out for that item, player and night (Loot.AutoId), written within
+-- MEMBER_LATE seconds of the drop, with no note. So a member can't record something made up, or take a
+-- real drop's id first to block it. Another member's copy of the same drop is let in too (LootWins
+-- keeps the first written), but never over a record an officer has written. Members never edit or
+-- remove. Before 2.22 loot was officers' only, so older copies refuse members' records.
+local function CanWrite(rec, author, existing)
+  if TLN.IsOfficer(author) then return true end
+  if rec.deleted or (tonumber(rec.itemId) or 0) <= 0 or (rec.note or "") ~= "" or type(rec.id) ~= "string" then
+    return false
+  end
+  local at = tonumber(rec.at) or 0
+  local updated = tonumber(rec.updated) or GetServerTime() -- a record of mine not yet saved: now
+  if updated < at or updated > at + MEMBER_LATE then return false end
+  local base = AutoPrefix(rec.itemId, rec.player) .. TLN.ServerDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600) .. "-"
+  if rec.id:sub(1, #base) ~= base then return false end
+  local n = tonumber(rec.id:sub(#base + 1):match("^%d+$") or "")
+  if not n or n < 1 or n > MAX_COPIES then return false end
+  return not existing or (not existing.deleted and not TLN.IsOfficer(existing.updatedBy)
+    and math.abs((tonumber(existing.at) or 0) - at) <= 120)
+end
+
+-- Which of two copies of a loot record to keep. An officer's beats a member's whatever their times, so
+-- a member's copy written just after an officer's (on a slow connection) gives way everywhere. Of two
+-- members' copies of a drop the first written stays, so a later one can't replace it. Otherwise newer
+-- wins, as for every collection.
+local function LootWins(rec, existing)
+  if not existing then return true end
+  local mine, theirs = TLN.IsOfficer(rec.updatedBy), TLN.IsOfficer(existing.updatedBy)
+  if mine ~= theirs then return mine end
+  if not mine and rec.updated ~= existing.updated then return rec.updated < existing.updated end
+  return Store.Wins(rec, existing)
+end
+
+Store.Register(COL, { code = "lo", write = CanWrite, wins = LootWins, sanitize = Sanitize,
   expired = function(r, now) return (r.at or r.updated or 0) < now - KEEP_DAYS * DAY end,
   -- an item you get comes off your wishlist
   onChange = function(_, rec) if TLN.Wishlist then TLN.Wishlist.OnLoot(rec) end end })
@@ -364,13 +395,27 @@ function Loot.ClearPending()
 end
 
 -- Records a pending drop (with any changes made in the form) and removes it from the list.
+-- The id of the automatic record another copy in the raid has already made for a waiting drop (a
+-- member's, say): the same item for the same player within five minutes. nil if there isn't one.
+function Loot.RecordedAs(p)
+  if not p or (p.itemId or 0) == 0 then return nil end
+  local prefix = AutoPrefix(p.itemId, p.player)
+  for id, r in pairs(Store.All(COL)) do
+    if not r.deleted and id:sub(1, #prefix) == prefix and math.abs((r.at or 0) - (p.at or 0)) <= 300 then
+      return id
+    end
+  end
+end
+
+-- Records a waiting drop. If it's already been recorded (another copy in the raid got there), that
+-- record is updated with what the officer says, so there's still one record of the drop.
 function Loot.ConfirmPending(pid, fields)
   local p = Loot.GetPending(pid)
   if not p then return nil, "That drop is no longer waiting." end
   local merged = { item = p.link, player = p.player, source = p.source, instance = p.instance or "",
     event = p.event, at = p.at }
   for k, v in pairs(fields or {}) do merged[k] = v end
-  local r, err = Loot.Save(nil, merged)
+  local r, err = Loot.Save(Loot.RecordedAs(p), merged)
   if r then Loot.DismissPending(pid) end
   return r, err
 end
@@ -390,11 +435,6 @@ end
 -- The id of a drop recorded automatically: the item, who got it, the raid night (by server time) and
 -- which copy it is that night. Every officer in the raid works out the same id for the same drop, so
 -- their copies of the addon make one record between them, not one each.
-local function AutoPrefix(itemId, player)
-  local who = (TLN.Key(player) or "x"):gsub("[^%w]", "_"):sub(1, 40)
-  return string.format("auto-%d-%s-", itemId or 0, who)
-end
-
 function Loot.AutoId(itemId, player, at, n)
   return AutoPrefix(itemId, player) .. TLN.ServerDate("%Y%m%d", at - Loot.NIGHT_HOURS * 3600) .. "-" .. (n or 1)
 end

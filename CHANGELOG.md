@@ -35,8 +35,10 @@ Bullets under any other heading aren't picked up, so anything you want published
 - Every member's addon now records epic drops in raids, not just officers', so the loot history fills
   in even when no officer is there or running the addon. Officers' copies still go first, and officers
   can still edit or remove any record and choose their own quality setting. Members can turn it off
-  with **Record good drops in raids** in Settings. Players need this version to see records made by
-  members.
+  with **Record good drops in raids** in Settings. A member's copy can only record a drop it saw, so
+  nobody can add made-up loot. If you check each drop in Waiting first, one a member's copy has already
+  recorded says **Already recorded**, and recording it updates that record instead of adding a second.
+  Players need this version to see records made by members.
 - Drops are only recorded in raids. Loot from dungeons, scenarios and the open world is no longer
   collected, even in a group. The setting is now called **Record good drops in raids**.
 - Every date and time is shown and entered in server time, the realm's own clock, so everyone talks about
