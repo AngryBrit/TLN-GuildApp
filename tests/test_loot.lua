@@ -95,12 +95,19 @@ check(#Loot.Pending() == 4, "threshold can be lowered to rare")
 RunTimers()
 check(#SentRecords(ns) == 0, "pending drops stay on this client")
 
+-- A member's copy doesn't use Waiting: it records the drop itself (more below)
 SetMe("Memberlass Hart", 4)
+local craftedId = Loot.AutoId(1234, "Altylass Hart", GetServerTime(), 1)
 FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. CRAFTED .. ".", "Altylass Hart")
+check(#Loot.Pending() == 4, "a member's copy doesn't put drops in Waiting")
+RunTimers()
+check(Loot.Get(craftedId) and Loot.Get(craftedId).updatedBy == "Memberlass Hart", "it records them itself")
 SetMe("Officerguy Steele", 1)
+Loot.Delete(craftedId)
+ClearSent()
 GROUP = {}
 FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. CRAFTED .. ".", "Altylass Hart")
-check(#Loot.Pending() == 4, "only officers in a group collect drops")
+check(#Loot.Pending() == 4, "nobody collects drops outside a group")
 
 -- Confirming and dismissing
 local before = #Loot.List()
@@ -298,17 +305,68 @@ RunTimers()
 check(Loot.Get(older) and AutoCount() == before + 1 and not Loot.Get(Loot.AutoId(19019, "Altylass Hart", GetServerTime(), 1))
   and #SentRecords(ns) == 0, "a drop another officer recorded under an older id isn't recorded twice")
 
--- Members and switched-off collection record nothing
+-- Members' copies record drops too, Epic and better, waiting longer so an officer in the raid goes first
 local count = AutoCount()
+local soonest, latest = math.huge, 0
+for _ = 1, 50 do
+  local w = Loot.AutoWait()
+  soonest, latest = math.min(soonest, w), math.max(latest, w)
+end
+check(soonest >= 1 and latest <= Loot.AUTO_WAIT, "an officer waits up to five seconds before writing a drop")
 SetMe("Memberlass Hart", 4)
-FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. TRASH .. ".", "Altylass Hart")
+soonest, latest = math.huge, 0
+for _ = 1, 50 do
+  local w = Loot.AutoWait()
+  soonest, latest = math.min(soonest, w), math.max(latest, w)
+end
+check(soonest >= 6 and latest <= 20 and soonest > Loot.AUTO_WAIT, "a member waits 6 to 20 seconds, after any officer")
+TLN_DB.settings.lootQuality = 3 -- a member's own setting doesn't count
+ClearSent()
+FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. RARE .. ".", "Altylass Hart")
 RunTimers()
-SetMe("Officerguy Steele", 1)
+check(AutoCount() == count, "a member's copy doesn't record a rare, whatever its own setting")
+local trashId = Loot.AutoId(19436, "Altylass Hart", GetServerTime(), 1)
+FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. TRASH .. ".", "Altylass Hart")
+check(Loot.Get(trashId) == nil, "a member's copy waits before writing")
+RunTimers()
+check(AutoCount() == count + 1 and Loot.Get(trashId) and Loot.Get(trashId).updatedBy == "Memberlass Hart"
+  and #SentRecords(ns) == 1, "then records an epic drop and shares it, with no officer there")
 TLN_DB.settings.lootCapture = false
 FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. MINE .. ".", "Altylass Hart")
 RunTimers()
-check(AutoCount() == count, "members, and officers who turned collecting off, don't record drops")
-TLN_DB.settings.lootCapture = true
+check(AutoCount() == count + 1, "a member who turned recording off records nothing")
+SetMe("Officerguy Steele", 1)
+FireEvent("CHAT_MSG_LOOT", "Altylass Hart receives loot: " .. MINE .. ".", "Altylass Hart")
+RunTimers()
+check(AutoCount() == count + 1, "nor does an officer")
+TLN_DB.settings.lootCapture, TLN_DB.settings.lootQuality = true, 4
+
+-- What a member may write: a new automatic record, or another member's copy of the same drop
+local function FromMember(id, fields, who)
+  fields.updated, fields.updatedBy = GetServerTime() + (fields.later or 0), who or "Memberlass Hart"
+  fields.later = nil
+  Receive(ns, "loot", id, fields, "GUILD", (who or "Memberlass Hart") .. "-")
+end
+local memberId = "auto-19437-collingwud_ashford-20251206-1"
+FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime() })
+check(Loot.Get(memberId) and Loot.Get(memberId).updatedBy == "Memberlass Hart", "a member's automatic record is accepted")
+FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime(),
+  source = "Ragnaros", later = 1 }, "Altylass Hart")
+check(Loot.Get(memberId).updatedBy == "Altylass Hart" and Loot.Get(memberId).source == "Ragnaros",
+  "another member's copy of the same drop can replace it, so copies settle on one")
+FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Rodneyy Swift", at = GetServerTime(), later = 2 })
+check(Loot.Get(memberId).player == "Collingwud Ashford", "but not to say someone else got it")
+FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", deleted = true, later = 3 })
+check(Loot.Get(memberId) and not Loot.Get(memberId).deleted, "members can't remove loot")
+FromMember("x-handmade", { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime() })
+check(Loot.Get("x-handmade") == nil, "or record anything but a drop they saw")
+FromMember(autoId, { link = EPIC, item = "Thunderfury", player = "Memberlass Hart", at = now, note = "mine really", later = 4 })
+check(Loot.Get(autoId).note ~= "mine really", "or change one an officer recorded")
+check(Loot.Save(memberId, { item = MINE, player = "Collingwud Ashford", note = "Checked" })
+  and Loot.Get(memberId).note == "Checked", "an officer can edit a member's record")
+FromMember(memberId, { link = MINE, item = "Boots of Pure Thought", player = "Collingwud Ashford", at = GetServerTime(), later = 5 })
+check(Loot.Get(memberId).note == "Checked", "and once an officer has, members can't replace it")
+count = AutoCount()
 
 -- Only in raids: not in a dungeon or the open world, even in a group
 local pending = #Loot.Pending()

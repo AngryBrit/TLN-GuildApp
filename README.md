@@ -50,7 +50,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 | Games | Challenge a guildie to noughts and crosses, Connect four or Battleships, with sounds and a guild leaderboard | Everyone |
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked and keep private notes on members |
 | Professions | Who can make what, searchable by recipe. Ask for a craft; a crafter claims it and marks it done | Everyone |
-| Loot | Who got what on each raid night, from which boss, instance and event. Your wishlist, and who wants a drop. Officers' copies record good drops in raids automatically | Officers record loot, everyone keeps a wishlist |
+| Loot | Who got what on each raid night, from which boss, instance and event. Your wishlist, and who wants a drop. Everyone's copy records epic drops in raids automatically, so nothing's missed when no officer is there | Officers record loot by hand, edit and remove it; everyone keeps a wishlist |
 | Guild bank | What's in the guild vault and the guild's gold, as an officer last saw it, with a search across every tab | Officers' visits to the vault update it; officers choose which tabs members see |
 | Recruitment | Applicants, trials, notes and one vote per officer | Officers only (members never see it) |
 | Officer log | Who added, changed or removed what, as your copy of the addon saw it | Officers only |
@@ -111,8 +111,11 @@ browser until you select **Reset demo data**. The demo's server is on UK time; a
   each player's own addon against the guild roster. Everyone should leave it at the same value.
 - **Combat and instances.** The game hides some player and chat information from addons in combat and
   inside instances. The addon skips anything it can't read, so a few warnings and loot captures won't
-  fire there. Loot is only collected for officers, while they're in a raid instance: not in
-  dungeons or the open world.
+  fire there. Loot is only collected in a raid instance, not in dungeons or the open world.
+- **Everyone records drops.** In a raid, every guild member's copy records epic drops into the loot
+  history, so it's complete even when no officer is there. Officers wait less, so theirs usually goes
+  in first, and they can edit or remove any record. Turn it off with **Record good drops in raids** in
+  Settings.
 - **Times are server time.** Every date and time in the window is the realm's clock, the same for
   everyone. If your computer's clock is different, event times show yours alongside. Quiet hours follow
   your own clock.

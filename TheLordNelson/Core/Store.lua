@@ -127,11 +127,11 @@ function Store.Put(col, id, rec)
   local existing = all[id]
   -- Until the roster's loaded, we may only know our first name, not the full name records go under.
   if not TLN.RosterLoaded() then return nil, "Still loading the guild roster. Try again in a moment." end
+  rec.id = id -- before the check, so a write rule can see which record it is
   if not Store.CanWrite(col, TLN.Me(), rec, existing) then
     TLN.Print("You don't have permission to do that.")
     return nil
   end
-  rec.id = id
   rec.createdBy = (existing and existing.createdBy) or rec.createdBy or TLN.Me()
   rec.updated = math.max(GetServerTime(), ((existing and existing.updated) or 0) + 1)
   rec.updatedBy = TLN.Me()

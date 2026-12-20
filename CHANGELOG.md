@@ -32,6 +32,11 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 - New players start with the **Blizzard UI** theme, the game's own look. If you already have the addon,
   your theme doesn't change. Switch any time with **Theme** in Settings or `/tln theme`.
+- Every member's addon now records epic drops in raids, not just officers', so the loot history fills
+  in even when no officer is there or running the addon. Officers' copies still go first, and officers
+  can still edit or remove any record and choose their own quality setting. Members can turn it off
+  with **Record good drops in raids** in Settings. Players need this version to see records made by
+  members.
 - Drops are only recorded in raids. Loot from dungeons, scenarios and the open world is no longer
   collected, even in a group. The setting is now called **Record good drops in raids**.
 - Every date and time is shown and entered in server time, the realm's own clock, so everyone talks about

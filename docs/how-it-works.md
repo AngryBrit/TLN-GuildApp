@@ -89,7 +89,7 @@ Each module registers its collections with `Store.Register`:
 | `signups` | `su` | Guild | The owner, one per event (`eventId:member`) | With the event |
 | `polls` | `po` | Guild | Officers | 30 days after it closes |
 | `pollvotes` | `pv` | Guild | See below (`pollId:member`) | 30 days after the poll closes |
-| `loot` | `lo` | Guild | Officers | 365 days |
+| `loot` | `lo` | Guild | Officers; members add drops they see in raids | 365 days |
 | `wishlist` | `wl` | Guild | The owner, one list each; each item `{ i, n, l, p }`, where the optional `p` is `b` best in slot, `u` upgrade or `o` off-spec (older versions drop it) | 180 days after it last changed |
 | `groups` | `gf` | Guild | The owner, one post each | Until it expires (2 hours at most) |
 | `attunements` | `at` | Guild | Officers | Until removed |
@@ -282,12 +282,19 @@ capture might not fire in combat, but nothing errors.
 
 - **Loot capture** builds patterns from the game's own `LOOT_ITEM` strings, so it reads "X receives
   loot" in any language. Drops are only collected in a raid instance (`Loot.InRaid`: `GetInstanceInfo`'s
-  type is `raid`), never in dungeons, scenarios or the open world. Each officer in the group records a drop straight away (the `lootAuto`
-  setting), or puts it in `pendingLoot` on their own computer to check first. An automatic record's id
-  is `auto-<item id>-<player>-<night>-<n>`: the night is the raid night's date (before 6am counts as
-  the day before) and `n` counts copies of that item to that player that night. Every officer in the
-  raid works out the same id, waits 1 to 5 seconds at random, and writes it only if no record with
-  that id has arrived (or been removed) by then, so two officers make one record between them. Each loot
+  type is `raid`), never in dungeons, scenarios or the open world. Every member's copy in the group
+  records drops, so the history fills in even when no officer is there. An officer's copy records the
+  quality they choose (`lootQuality`), straight away (`lootAuto`) or into `pendingLoot` on their own
+  computer to check first. A member's copy records Epic and better (`Loot.MEMBER_QUALITY`), straight away.
+  An automatic record's id is `auto-<item id>-<player>-<night>-<n>`: the night is the raid night's date
+  (before 6am counts as the day before) and `n` counts copies of that item to that player that night.
+  Every copy in the raid works out the same id and waits before writing (`Loot.AutoWait`): an officer's
+  1 to 5 seconds, a member's 6 to 20, so an officer's goes first and a raid of members doesn't all
+  write at once. It writes only if no record of that drop has arrived (or been removed) by then, so
+  the raid makes one record between them. The write rule lets a member add an automatic record, and
+  replace another member's copy of the same drop (same item and player) until an officer has touched
+  it, so copies that raced settle on one. Only officers edit, remove or record by hand. Before 2.22
+  loot was officers' only, so older copies refuse members' records until they update. Each loot
   record has `source` (boss or mob), plus the optional `instance` field, which comes from
   `GetInstanceInfo` in a dungeon, raid or scenario. The optional `difficulty` field is still part of
   the record but is left empty and never shown, because WoW Forever's dungeons and raids have no

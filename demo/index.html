@@ -1966,8 +1966,9 @@ const LOOT = {
   },
   pending: () => (db.pendingLoot || []).filter(p => p.at >= now() - 7 * DAY),
   pendingCount: () => amOfficer() ? LOOT.pending().length : 0,
-  save(id, f) {
-    if (!amOfficer()) return [null, "Only officers can record loot."];
+  // auto: a drop this copy saw in a raid, which any member's copy may record (mirrors Build and the write rule)
+  save(id, f, auto = false) {
+    if (!amOfficer() && !auto) return [null, "Only officers can record loot."];
     const typed = (f.item || "").replace(/\|/g, "").trim().replace(/^\[|\]$/g, "");
     const item = Object.keys(ITEMS).find(n => n.toLowerCase() === typed.toLowerCase()) || typed.slice(0, 80);
     if (!item) return [null, "Add the item: shift-click it into the box, or type its name."];
@@ -3345,7 +3346,7 @@ function lootView(v) {
     const nights = LOOT.nights();
     nightList.setItems(nights, (c, n) => { const dd = srvParts(n.night); c[0].textContent = `${DS[dd.wday]} ${pad(dd.day)} ${MS[dd.month - 1]}`;
       c[1].innerHTML = LOOT.nightHtml(n); c[2].textContent = n.items.length; c[3].textContent = n.players.join(", "); });
-    nightList.empty.textContent = officer ? "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid." : "No loot recorded yet. Officers record who gets what.";
+    nightList.empty.textContent = officer ? "No loot recorded yet. Drops in raids are recorded as they happen, or use Record loot." : "No loot recorded yet. Epic drops in raids are recorded as they happen.";
     nightList.footer.textContent = `${nights.length} raid night(s), ${list.length} item(s)  ·  click one to see its loot` + nightList.pageText();
     return;
   }
@@ -4465,10 +4466,13 @@ function renderSettings() {
     <div class="tog${db.settings.quietCombat ? " on" : ""}" data-k="quietCombat" style="left:430px;top:390px"><div class="box"><i></i></div>In combat</div>
     <div class="tog${db.settings.quietInstance ? " on" : ""}" data-k="quietInstance" style="left:430px;top:416px"><div class="box"><i></i></div>In dungeons and raids</div>`;
   section("Blacklist warnings"); toggles(BL_SETTINGS); y += 6;
+  // Loot: everyone records drops in raids; officers also choose how good, and whether to check each one first
+  section("Loot"); toggles([["lootCapture", "Record good drops in raids"]]);
   if (amOfficer()) {
-    section("Loot (officers)"); toggles([["lootCapture", "Record good drops in raids"]]);
-    html += `<button class="dd" id="sQuality" style="left:24px;top:${y}px;width:200px">Record: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 32;
+    html += `<button class="dd" id="sQuality" style="left:24px;top:${y + 2}px;width:200px">Record: ${QUALITY_LABEL[db.settings.lootQuality]}</button>`; y += 34;
     html += `<div class="tog${db.settings.lootAuto ? " on" : ""}" data-k="lootAuto" style="left:24px;top:${y}px"><div class="box"><i></i></div>Straight away (untick to check each one in Waiting first)</div>`; y += 32;
+  } else {
+    html += `<div class="abs muted" style="left:24px;top:${y + 2}px;font-size:11px">Epic and better, straight into the guild's loot history.</div>`; y += 24;
   }
   y = Math.max(y, 442); // below the quiet hours block too
   html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.21.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
@@ -4746,18 +4750,21 @@ function simRaid() {
   print(`(Demo) You join a Molten Core raid with ${group.length} guildies.`);
 }
 // A drop in the demo's Molten Core raid. source: the boss, or the mob (only named if you looted it yourself).
+// Every member's copy records drops (mirrors Loot.OnLootMessage): officers choose how good and can check
+// each one in Waiting first; members record Epic and better straight away.
 function simDrop(source, item, who) {
   chat(who === ME ? `You receive loot: ${itemHtml({ item, q: itemQ(item) })}.` : `${esc(who)} receives loot: ${itemHtml({ item, q: itemQ(item) })}.`, "c-loot");
-  if (!amOfficer()) { print("(Demo) Officers' copies of the addon record drops. Switch to officer to see it happen."); return; }
   if (!db.settings.lootCapture) { print("(Demo) Recording drops is turned off in Settings."); return; }
-  if (itemQ(item) < db.settings.lootQuality) return;
-  if (!db.settings.lootAuto) { lootAddPending(item, who, source, "Molten Core"); return; }
-  // Recorded straight away (mirrors Loot.AutoRecord): after a short wait, in case another officer got there first
+  const officer = amOfficer();
+  if (itemQ(item) < (officer ? db.settings.lootQuality : 4)) return;
+  if (officer && !db.settings.lootAuto) { lootAddPending(item, who, source, "Molten Core"); return; }
+  // Recorded after a wait (mirrors Loot.AutoWait), in case another copy got there first: an officer's up to
+  // 5 seconds, a member's 6 to 20 in the addon (6 to 8 here, so the demo doesn't keep you waiting).
   const cur = EV.list().find(e => EV.isNow(e)), at = now();
   setTimeout(() => {
-    const [r] = LOOT.save(null, { item, player: who, source, instance: "Molten Core", event: cur ? cur.id : "", at });
+    const [r] = LOOT.save(null, { item, player: who, source, instance: "Molten Core", event: cur ? cur.id : "", at }, true);
     if (r) { print(TAG + `${esc(who)} got ${itemHtml(r)}. It's recorded in <span class="c-tech">Loot</span>.`); refresh(); }
-  }, 1000 + Math.random() * 2000);
+  }, officer ? 1000 + Math.random() * 2000 : 6000 + Math.random() * 2000);
 }
 $("simBoss").onclick = () => {
   simRaid();

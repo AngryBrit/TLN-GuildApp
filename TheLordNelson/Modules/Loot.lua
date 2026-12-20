@@ -1,7 +1,8 @@
 -- The Lord Nelson – guild addon
--- Loot: a history of who got what. Officers record it. While an officer is in a group, good drops
--- are recorded straight away (lootAuto), or collected into a pending list on their own client, ready
--- to confirm or dismiss.
+-- Loot: a history of who got what. Every member's copy records good drops it sees in a raid, so the
+-- history fills in even when no officer is there. Officers also record loot by hand, edit and remove
+-- it, and can have drops collected into a pending list on their own client to confirm or dismiss
+-- instead (lootAuto off).
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -76,7 +77,19 @@ local function Sanitize(r)
   }
 end
 
-Store.Register(COL, { code = "lo", write = "officer", sanitize = Sanitize,
+-- Officers record, edit and remove loot. A member's copy may add a drop it saw (an automatic record,
+-- id "auto-…"), and while no officer has touched it, another member's copy of the same drop may replace
+-- it, so copies that raced each other settle on one. Members never edit or remove. Before 2.22 loot was
+-- officers' only, so older copies refuse members' records.
+local function CanWrite(rec, author, existing)
+  if TLN.IsOfficer(author) then return true end
+  if rec.deleted or type(rec.id) ~= "string" or rec.id:sub(1, 5) ~= "auto-" then return false end
+  if not existing then return true end
+  return not existing.deleted and not TLN.IsOfficer(existing.updatedBy) and existing.itemId == rec.itemId
+    and TLN.Key(existing.player) ~= nil and TLN.Key(existing.player) == TLN.Key(rec.player)
+end
+
+Store.Register(COL, { code = "lo", write = CanWrite, sanitize = Sanitize,
   expired = function(r, now) return (r.at or r.updated or 0) < now - KEEP_DAYS * DAY end,
   -- an item you get comes off your wishlist
   onChange = function(_, rec) if TLN.Wishlist then TLN.Wishlist.OnLoot(rec) end end })
@@ -199,11 +212,9 @@ end
 -- Changes (officers)
 ---------------------------------------------------------------------------
 
--- Records (id nil) or edits loot.
--- fields: item (link or name), player, source, instance, event, at, note.
--- instance is kept as it was when left out. difficulty is only kept from older records (see PlaceText).
-function Loot.Save(id, fields)
-  if not TLN.IAmOfficer() then return nil, "Only officers can record loot." end
+-- Makes and saves a loot record (id nil for a new one), as Loot.Save. Whether I may is up to the
+-- collection's write rule: anything for an officer, a new automatic record for a member.
+local function Build(id, fields)
   local link, itemId, name = Loot.ParseLink(fields.item)
   -- A link that's been typed over can't be trusted, but its [name] can still be used.
   local typed = type(fields.item) == "string" and (fields.item:match("%[(.-)%]") or fields.item) or ""
@@ -228,6 +239,14 @@ function Loot.Save(id, fields)
   local saved = Store.Put(COL, id or Store.NewId(), r)
   if saved and TLN.Wishlist then TLN.Wishlist.OnLoot(saved) end
   return saved
+end
+
+-- Officers: records (id nil) or edits loot.
+-- fields: item (link or name), player, source, instance, event, at, note.
+-- instance is kept as it was when left out. difficulty is only kept from older records (see PlaceText).
+function Loot.Save(id, fields)
+  if not TLN.IAmOfficer() then return nil, "Only officers can record loot." end
+  return Build(id, fields)
 end
 
 function Loot.Delete(id)
@@ -391,10 +410,20 @@ local function AlreadyRecorded(itemId, player, at)
   return false
 end
 
-Loot.AUTO_WAIT = 5 -- at most this many seconds before writing, so another officer's record can arrive first
+Loot.AUTO_WAIT = 5 -- an officer waits up to this many seconds before writing, so another's record can arrive first
+-- A member waits longer, and more spread out, so an officer in the raid writes first and a raid full
+-- of members doesn't all write the same drop at once: between MEMBER_WAIT[1] and MEMBER_WAIT[2] seconds.
+Loot.MEMBER_WAIT = { 6, 20 }
+Loot.MEMBER_QUALITY = 4 -- members record Epic and better, so the history's the same whoever's there
+
+-- How long this copy waits before writing a drop.
+function Loot.AutoWait()
+  if TLN.IAmOfficer() then return math.random(1, Loot.AUTO_WAIT) end
+  return Loot.MEMBER_WAIT[1] + math.random() * (Loot.MEMBER_WAIT[2] - Loot.MEMBER_WAIT[1])
+end
 
 -- Records a drop for the guild. Returns the record's id, or nil if it was a repeat. It's written after
--- a short random wait, and only if nobody has written (or removed) that drop by then.
+-- a random wait (Loot.AutoWait), and only if nobody has written (or removed) that drop by then.
 function Loot.AutoRecord(link, player)
   local parsed, itemId = Loot.ParseLink(link)
   local who = TLN.Pretty(TLN.Clean(player, 48))
@@ -412,12 +441,13 @@ function Loot.AutoRecord(link, player)
   local current = TLN.Events and TLN.Events.Current()
   local fields = { item = parsed, player = who, source = Loot.CurrentSource(itemId, who), instance = Loot.CurrentPlace(),
     event = current and current.id or "", at = now, note = "" }
-  C_Timer.After(math.random(1, Loot.AUTO_WAIT), function()
+  C_Timer.After(Loot.AutoWait(), function()
     if not TLN.Active() or Store.All(COL)[id] or AlreadyRecorded(itemId, who, now) then return end
-    if Loot.Save(id, fields) then
+    if Build(id, fields) then
       TLN.Print(who .. " got " .. parsed .. ". It's recorded in " .. TLN.TECH .. "Loot|r.")
-    else
-      -- can't write yet (the roster hasn't loaded): keep it to record by hand
+    elseif TLN.IAmOfficer() then
+      -- can't write yet (the roster hasn't loaded): keep it to record by hand. A member's copy leaves it
+      -- to the others in the raid.
       local p = Loot.AddPending(parsed, who)
       if p then TLN.Print(who .. " got " .. parsed .. ". It's waiting in " .. TLN.TECH .. "Loot|r for you to record.") end
     end
@@ -463,20 +493,23 @@ function Loot.Looter(text)
   end
 end
 
+-- A loot message: in a raid, in a group, a good drop is recorded (or, for an officer who's chosen to check
+-- each one, kept in Waiting). Officers choose how good; members record Epic and better.
 function Loot.OnLootMessage(text, looterArg)
   local s = TLN_DB and TLN_DB.settings
-  if not s or not s.lootCapture or not TLN.IAmOfficer() or not IsInGroup() or not Loot.InRaid() then return end
+  if not s or not s.lootCapture or not IsInGroup() or not Loot.InRaid() then return end
   if type(text) ~= "string" or TLN.IsSecret(text) then return end
   local link = Loot.ParseLink(text)
   if not link then return end
+  local officer = TLN.IAmOfficer()
   local q = Loot.Quality(link)
-  if not q or q < (s.lootQuality or 4) then return end
+  if not q or q < (officer and s.lootQuality or Loot.MEMBER_QUALITY) then return end
   local who = Loot.Looter(text)
   if not who then return end
   if type(looterArg) == "string" and looterArg ~= "" and not TLN.IsSecret(looterArg) and who ~= TLN.Me() then
     who = looterArg
   end
-  if s.lootAuto then
+  if s.lootAuto or not officer then
     Loot.AutoRecord(link, who)
     return
   end

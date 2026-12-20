@@ -48,10 +48,10 @@ function Tab:Refresh()
   self.quietFrom:SetValue(tonumber(TLN_DB.settings.quietFrom) or 23)
   self.quietTo:SetValue(tonumber(TLN_DB.settings.quietTo) or 8)
   local officer = TLN.IAmOfficer()
-  self.lootHeading:SetShown(officer)
   self.lootFrame:SetShown(officer)
-  -- below the left column, and below the quiet hours block on the right
-  self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 114), self.quietBottom))
+  self.lootNote:SetShown(not officer)
+  -- below the left column (a member's loot section is shorter), and below the quiet hours block on the right
+  self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 42), self.quietBottom))
   local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Update it in the CurseForge app, or get it from "
     .. TLN.DOWNLOAD .. ", then restart the game.|r\n") or ""
   -- With an update to mention, the line about syncing makes way for it, so the text still fits.
@@ -139,24 +139,25 @@ UI.RegisterTab("settings", {
     y = Section(frame, "Blacklist warnings", y)
     y = AddToggles(frame, TLN.Blacklist.SETTINGS, y) - 6
 
-    -- Officers only: loot collection
-    Tab.lootHeading = W.Label(frame, 13, W.TECH)
-    Tab.lootHeading:SetPoint("TOPLEFT", 0, y)
-    Tab.lootHeading:SetText("Loot (officers)")
-    y = y - 24
+    -- Loot collection: everyone records drops in raids. Members record Epic and better straight away;
+    -- officers choose how good, and whether to check each one first.
+    y = Section(frame, "Loot", y)
+    y = AddToggles(frame, LOOT, y)
+    Tab.lootNote = W.Label(frame, 11, W.MUTED)
+    Tab.lootNote:SetPoint("TOPLEFT", 24, y - 2)
+    Tab.lootNote:SetText("Epic and better, straight into the guild's loot history.")
     Tab.lootFrame = CreateFrame("Frame", nil, frame)
     Tab.lootFrame:SetPoint("TOPLEFT", 0, y)
-    Tab.lootFrame:SetSize(400, 84)
-    AddToggles(Tab.lootFrame, LOOT, 0)
+    Tab.lootFrame:SetSize(400, 60)
     Tab.quality = W.Dropdown(Tab.lootFrame, TLN.Loot.QUALITIES, TLN.Loot.QUALITY_LABEL, 200, "Record: ", function(q)
       TLN_DB.settings.lootQuality = q
     end)
-    Tab.quality:SetPoint("TOPLEFT", 24, -26)
+    Tab.quality:SetPoint("TOPLEFT", 24, -2)
     local auto = W.Toggle(Tab.lootFrame, "Straight away (untick to check each one in Waiting first)",
       function(on) TLN_DB.settings.lootAuto = on end)
-    auto:SetPoint("TOPLEFT", 24, -58)
+    auto:SetPoint("TOPLEFT", 24, -34)
     Tab.toggles.lootAuto = auto
-    y = y - 90
+    y = y - 66
 
     Tab.info = W.Label(frame, 11, W.MUTED)
     Tab.info:SetPoint("TOPLEFT", 0, y)

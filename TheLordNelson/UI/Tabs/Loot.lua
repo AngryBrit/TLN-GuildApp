@@ -84,8 +84,8 @@ function Tab:RefreshList()
       c[3]:SetText(#n.items)
       c[4]:SetText(table.concat(n.players, ", "))
     end)
-    self.nights.empty:SetText(officer and "No loot recorded yet. Use Record loot, or confirm drops from Waiting after a raid."
-      or "No loot recorded yet. Officers record who gets what.")
+    self.nights.empty:SetText(officer and "No loot recorded yet. Drops in raids are recorded as they happen, or use Record loot."
+      or "No loot recorded yet. Epic drops in raids are recorded as they happen.")
     self.nights.footer:SetText(#nights .. " raid night(s), " .. items .. " item(s)  ·  click one to see its loot"
       .. self.nights:PageText())
     return
