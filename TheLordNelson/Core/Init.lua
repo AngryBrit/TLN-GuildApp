@@ -7,7 +7,7 @@ local TLN = {}
 ns.TLN = TLN
 TheLordNelson = TLN
 
-TLN.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "2.22.0"
+TLN.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "2.23.0"
 TLN.GUILD = "The Lord Nelson"
 -- The realm's clock (see "Server time" below). changes: when it changes for summer time, "eu" (an hour
 -- forward from 01:00 GMT on the last Sunday in March to 01:00 GMT on the last Sunday in October), "us"
