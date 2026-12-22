@@ -8,6 +8,8 @@
 --   Store.Register("announcements", {
 --     code = "an",                 short name used on the wire
 --     write = "officer",           "officer" | "owner" | "member" | function(rec, author, existing, relay)
+--                                  (a function may return "later": refused for now, but held and tried
+--                                  again when the roster updates; see Store.Hold)
 --     channel = "GUILD",           or "OFFICER" (record is only sent to and accepted from officers)
 --     sanitize = function(rec),    validate and clamp an incoming record; return nil to reject
 --     apply = function(id, rec),   optional: fully custom handling of incoming records
@@ -106,11 +108,16 @@ end
 ---------------------------------------------------------------------------
 
 -- relay: the record came whispered in a catch-up, not live from its author (see Store.Apply).
+-- Returns true or false, and as a second value true if the write rule said "later".
 function Store.CanWrite(col, author, rec, existing, relay)
   local def = defs[col]
   if not def or not author then return false end
   local w = def.write
-  if type(w) == "function" then return w(rec, author, existing, relay) and true or false end
+  if type(w) == "function" then
+    local ok = w(rec, author, existing, relay)
+    if ok == "later" then return false, true end
+    return ok and true or false
+  end
   if w == "member" then return true end
   if w == "officer" then return TLN.IsOfficer(author) end
   if w == "owner" then
@@ -219,12 +226,68 @@ function Store.Apply(col, id, rec, relay)
   local all = Store.All(col)
   local existing = all[id]
   if not (def.wins or Wins)(rec, existing) then return false end
-  if not Store.CanWrite(col, rec.updatedBy, rec, existing, relay) then return false end
+  local ok, later = Store.CanWrite(col, rec.updatedBy, rec, existing, relay)
+  if not ok then
+    if later then Store.Hold(col, id, rec, relay) end
+    return false
+  end
   all[id] = rec
   Recorded(col, id, rec, existing)
   if def.onChange then def.onChange(id, rec, existing == nil, existing) end
   TLN.Changed()
   return true
+end
+
+-- Records a write rule refused "later": the author may be allowed once our roster catches up, such as
+-- a member just promoted to raid leader whose first event arrives before our roster shows the new rank.
+-- A refused record isn't kept, and catch-up only goes back a day before the newest record held, so it
+-- might never be asked for again. Held here for HOLD_SECONDS and tried again when the roster updates;
+-- a fresh roster is asked for. At most HOLD_PER_AUTHOR from one author (enough for a repeating event's
+-- dates) and HOLD_MAX in all: when full, the oldest goes, so junk can't keep a real one out for long.
+local held, heldCount, holdingSince = {}, 0, nil
+Store.HOLD_SECONDS, Store.HOLD_MAX, Store.HOLD_PER_AUTHOR = 600, 100, 20
+
+local function DropOldestHeld(author)
+  local oldest, ok
+  for k, h in pairs(held) do
+    if (not author or h.author == author) and (not oldest or h.at < held[oldest].at) then oldest = k end
+  end
+  if oldest then held[oldest], heldCount, ok = nil, heldCount - 1, true end
+  return ok
+end
+
+function Store.Hold(col, id, rec, relay)
+  local author = TLN.Key(rec.updatedBy)
+  if not author then return end
+  local k = col .. "\0" .. id
+  local h = held[k]
+  if h and (h.rec.updated or 0) > (rec.updated or 0) then return end
+  if not h then
+    local mine = 0
+    for _, x in pairs(held) do if x.author == author then mine = mine + 1 end end
+    if mine >= Store.HOLD_PER_AUTHOR then DropOldestHeld(author) end
+    if heldCount >= Store.HOLD_MAX then DropOldestHeld() end
+    heldCount = heldCount + 1
+  end
+  held[k] = { col = col, id = id, rec = Copy(rec), relay = relay, author = author,
+    at = h and h.at or holdingSince or GetTime() }
+  -- Ask for a fresh roster, but not for a record that's only being held again after one.
+  if not holdingSince then TLN.RequestRoster() end
+end
+
+function Store.HeldCount() return heldCount end
+
+function Store.RetryHeld()
+  if heldCount == 0 or not TLN.Active() then return end
+  local list, now = held, GetTime()
+  held, heldCount = {}, 0
+  for _, h in pairs(list) do
+    if now - h.at <= Store.HOLD_SECONDS then
+      holdingSince = h.at -- held again: it keeps its first time, so it still expires
+      Store.Apply(h.col, h.id, h.rec, h.relay)
+      holdingSince = nil
+    end
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -284,6 +347,7 @@ end
 -- event arrives even while the addon's dormant, when the roster is another guild's, so check first.
 local tidied = false
 TLN.On("GUILD_ROSTER_UPDATE", function()
+  Store.RetryHeld()
   if tidied or not TLN.Active() or not TLN.RosterLoaded() then return end
   tidied = true
   Store.TidyFirstNames()

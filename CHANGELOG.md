@@ -28,8 +28,16 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Changed
 
-Nothing yet.
+- **Raid leaders are now a guild rank.** Everyone at the third rank down is a raid leader, and
+  promoting or demoting someone in the game's guild panel is all it takes. Officers no longer name
+  raid leaders one by one, so **Make raid leader** and `/tln raidleader add|remove` are gone;
+  `/tln raidleaders` lists everyone at the rank. Officers' addons keep players still on 2.23.0 in
+  step with the rank. A new raid leader's first events wait for a player's guild roster to catch up
+  with the promotion rather than being turned away. Events from before someone stepped down still
+  reach players catching up, as long as their addon or an officer's saw them at the rank. Players who
+  update ask again for the events they turned away before, for the first few days.
 
 ## [2.23.0] - 2026-12-22
 ### Added

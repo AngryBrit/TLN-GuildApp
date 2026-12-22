@@ -1,7 +1,9 @@
--- Raid leaders: officers name them, the list syncs, and they run events (not loot or anything else).
+-- Raid leaders: the guild's raid leader rank (TLN.RAID_LEADER_RANK) runs events, not loot or anything else.
+-- Officers' copies mirror the rank in the raidleaders collection, for 2.23.0 copies and for when someone
+-- stepped down.
 
-ROSTER[#ROSTER + 1] = { "Raidlead Morrow-", 3, true }
-ROSTER[#ROSTER + 1] = { "Spareguy Penrose-", 4, true }
+ROSTER[#ROSTER + 1] = { "Raidlead Morrow-", 2, true }
+ROSTER[#ROSTER + 1] = { "Spareguy Penrose-", 3, true }
 local ns = LoadAddon()
 Boot({})
 RunTimers()
@@ -14,41 +16,37 @@ local function event(title, by, extra)
   return r
 end
 
--- Not a raid leader yet: a member like any other
-SetMe("Raidlead Morrow", 3)
-check(not TLN.IAmRaidLeader(), "a member isn't a raid leader until an officer says so")
-check(select(2, EV.Save(nil, { title = "Hyjal Summit", start = NOW + DAY })) == "Only officers and raid leaders can create events.",
-  "so they can't create events")
-SetMe("Officerguy Steele", 1)
-Receive(ns, "events", "early", event("Early raid", "Raidlead Morrow"), "GUILD", "Raidlead Morrow-")
-check(EV.Get("early") == nil, "and others refuse their events")
+-- Changes someone's rank in the game, and the roster update that follows.
+local function setRank(name, rank)
+  for _, r in ipairs(ROSTER) do if r[1] == name .. "-" then r[2] = rank end end
+  FireEvent("GUILD_ROSTER_UPDATE")
+end
 
--- Only officers choose raid leaders
-SetMe("Memberlass Hart", 4)
-check(select(2, RL.Set("Raidlead Morrow", true)) == "Only officers can choose raid leaders.", "a member can't make a raid leader")
-SetMe("Officerguy Steele", 1)
-Receive(ns, "raidleaders", "memberlass hart", { name = "Memberlass Hart", updated = NOW, updatedBy = "Memberlass Hart" },
-  "GUILD", "Memberlass Hart-")
-check(not TLN.IsRaidLeader("Memberlass Hart"), "a member's own say-so is refused")
-check(select(2, RL.Set("Otherofficer Quayle", true)) == "Otherofficer Quayle is an officer, so they can run raids already.",
-  "officers aren't named: they count anyway")
-check(select(2, RL.Set("Nobody Here", true)) == "There's no one called Nobody Here in the guild.", "only guild members")
+-- Who counts
+check(TLN.RAID_LEADER_RANK == 2, "the third rank down is the raid leader rank")
+check(TLN.IsRaidLeader("Raidlead Morrow") and not TLN.IsOfficer("Raidlead Morrow"), "the raid leader rank counts")
+check(TLN.IsRaidLeader("Officerguy Steele") and TLN.IsRaidLeader("Otherofficer Quayle"), "and officers do too")
+check(not TLN.IsRaidLeader("Spareguy Penrose") and not TLN.IsRaidLeader("Memberlass Hart"), "lower ranks don't")
+check(not TLN.IsRaidLeader("Nobody Here"), "nor does anyone outside the guild")
+check(TLN.RankIndex("Raidlead Morrow") == 2 and TLN.RankIndex("Nobody Here") == nil, "rank numbers from the roster")
+local list = RL.List()
+check(#list == 1 and list[1].name == "Raidlead Morrow", "the list is the raid leader rank, without officers")
 
-ClearSent()
-local r = RL.Set("Raidlead Morrow", true)
-check(r and r.id == "raidlead morrow" and r.name == "Raidlead Morrow", "an officer makes a member a raid leader")
-RunTimers()
-local sent = SentRecords(ns)
-check(#sent == 1 and sent[1].code == "rl" and sent[1].channel == "GUILD", "the whole guild is told")
-check(TLN.IsRaidLeader("Raidlead Morrow") and TLN.IsRaidLeader("Officerguy Steele"), "raid leaders, and officers, count")
-check(not TLN.IsRaidLeader("Memberlass Hart"), "other members don't")
-check(RL.Set("Raidlead Morrow", true) == r, "making them one again changes nothing")
-check(#RL.List() == 1 and RL.IsNamed("raidlead") and not RL.IsNamed("Officerguy Steele"), "the list, by first name too")
+-- An officer's copy mirrors the rank, for copies on 2.23.0
+local rl = Store.Get("raidleaders", "raidlead morrow")
+check(rl and rl.name == "Raidlead Morrow" and rl.updatedBy == "Officerguy Steele", "an officer's copy records the raid leader rank")
+check(Store.Get("raidleaders", "officerguy steele") == nil and Store.Get("raidleaders", "spareguy penrose") == nil,
+  "and no one else: officers count anyway, and lower ranks don't")
 check(ns.Sync.RequestKind(Store.Def("raidleaders")) == "U", "asked for in U (Q is frozen)")
+ClearSent()
+check(RL.Mirror() == 0, "mirroring again changes nothing")
+RunTimers()
+check(#SentRecords(ns) == 0, "and sends nothing")
 
 -- A raid leader runs events
-SetMe("Raidlead Morrow", 3)
+SetMe("Raidlead Morrow", 2)
 check(TLN.IAmRaidLeader() and not TLN.IAmOfficer(), "I'm a raid leader, not an officer")
+check(RL.Mirror() == 0, "a raid leader's copy doesn't mirror anything")
 local e = EV.Save(nil, { title = "Hyjal Summit", kind = "raid", start = NOW + 2 * DAY, duration = 180, need = { tank = 2 } })
 check(e and e.author == "Raidlead Morrow", "a raid leader creates an event")
 check(EV.Save(e.id, { title = "Hyjal Summit (moved)", kind = "raid", start = NOW + 3 * DAY, duration = 180 }), "and changes it")
@@ -70,34 +68,124 @@ check(select(2, TLN.Announcements.Save(nil, "Hi", "There")) == "Only officers ca
   "nor post announcements")
 check(select(2, TLN.Recruitment.Save({ name = "Newbie Fairweather" })) == "Only officers can use recruitment.",
   "nor use recruitment")
-check(select(2, RL.Set("Spareguy Penrose", true)) == "Only officers can choose raid leaders.", "nor choose raid leaders")
+
+-- A lower rank can't
+SetMe("Spareguy Penrose", 3)
+check(not TLN.IAmRaidLeader(), "a member below the raid leader rank isn't a raid leader")
+check(select(2, EV.Save(nil, { title = "Mine", start = NOW + DAY })) == "Only officers and raid leaders can create events.",
+  "so they can't create events")
+check(Store.HeldCount() == 0, "and their own refused event isn't held")
 
 -- Everyone else takes a raid leader's events
 SetMe("Officerguy Steele", 1)
 Receive(ns, "events", "rl-live", event("Live raid", "Raidlead Morrow"), "GUILD", "Raidlead Morrow-")
 check(EV.Get("rl-live") ~= nil, "a raid leader's live event is taken")
-Receive(ns, "events", "early", event("Early raid", "Raidlead Morrow", { updated = NOW + 1 }), "GUILD", "Raidlead Morrow-")
-check(EV.Get("early") ~= nil, "including one sent again after it was refused")
+Receive(ns, "events", "rl-relay", event("Relayed raid", "Raidlead Morrow"), "WHISPER", "Memberlass Hart-")
+check(EV.Get("rl-relay") ~= nil, "and one relayed in a catch-up")
+Receive(ns, "events", "out-live", event("Outsider raid", "Nobody Here"), "GUILD", "Nobody Here-")
+check(EV.Get("out-live") == nil and Store.HeldCount() == 0, "someone outside the guild is refused outright")
+Receive(ns, "events", "low-relay", event("Low relayed", "Spareguy Penrose"), "WHISPER", "Memberlass Hart-")
+check(EV.Get("low-relay") == nil and Store.HeldCount() == 0, "a lower rank's relayed event is refused, not held")
 
--- Stepping down
-SetNow(NOW + 600)
+-- Promoted, but our roster hasn't caught up: their event is held, not lost
+Receive(ns, "events", "promo", event("Promotion raid", "Spareguy Penrose"), "GUILD", "Spareguy Penrose-")
+check(EV.Get("promo") == nil and Store.HeldCount() == 1, "a lower rank's event is held back")
+FireEvent("GUILD_ROSTER_UPDATE")
+check(EV.Get("promo") == nil and Store.HeldCount() == 1, "still a lower rank: still held")
+setRank("Spareguy Penrose", 2)
+check(EV.Get("promo") ~= nil and Store.HeldCount() == 0, "once the roster shows the promotion, it's taken")
+RunTimers()
+check(Store.Get("raidleaders", "spareguy penrose") ~= nil, "and an officer's copy records the new raid leader")
+setRank("Spareguy Penrose", 3)
+RunTimers()
+
+-- Held records don't stay for ever
+Receive(ns, "events", "stale", event("Stale raid", "Spareguy Penrose"), "GUILD", "Spareguy Penrose-")
+check(Store.HeldCount() == 1, "held")
+SetNow(NOW + Store.HOLD_SECONDS + 1)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(Store.HeldCount() == 0 and EV.Get("stale") == nil, "and dropped after a while")
+RunTimers()
+
+-- A record alone never lets anyone in: the rank decides
+SetMe("Memberlass Hart", 4)
+Receive(ns, "raidleaders", "spareguy penrose", { name = "Spareguy Penrose", updated = NOW, updatedBy = "Otherofficer Quayle" },
+  "GUILD", "Otherofficer Quayle-")
+check(Store.Get("raidleaders", "spareguy penrose") ~= nil and not TLN.IsRaidLeader("Spareguy Penrose"),
+  "a raid leader named by hand (by a 2.23.0 officer) without the rank isn't one")
+Receive(ns, "events", "named", event("Named raid", "Spareguy Penrose"), "GUILD", "Spareguy Penrose-")
+check(EV.Get("named") == nil, "so their events are refused")
+RunTimers()
+check(Store.Get("raidleaders", "spareguy penrose") ~= nil, "a member's copy doesn't undo an officer's record")
+SetNow(NOW + Store.HOLD_SECONDS + 1)
+FireEvent("GUILD_ROSTER_UPDATE")
+RunTimers()
+
+-- An officer's copy undoes it, once its roster is newer than the record
+SetMe("Officerguy Steele", 1)
+ClearSent()
+FireEvent("GUILD_ROSTER_UPDATE")
+RunTimers()
+check(Store.Get("raidleaders", "spareguy penrose") == nil, "an officer's copy undoes it")
+local sent = SentRecords(ns)
+check(#sent == 1 and sent[1].code == "rl" and sent[1].rec.deleted and sent[1].channel == "GUILD", "and tells the guild")
+SetNow(NOW + 5)
+Receive(ns, "raidleaders", "memberlass hart", { name = "Memberlass Hart", updated = NOW, updatedBy = "Otherofficer Quayle" },
+  "GUILD", "Otherofficer Quayle-")
+check(RL.Mirror() == 0 and Store.Get("raidleaders", "memberlass hart") ~= nil,
+  "but not one another officer made after our last roster: theirs may be newer")
+FireEvent("GUILD_ROSTER_UPDATE")
+RunTimers()
+local hand = Store.All("raidleaders")["memberlass hart"]
+check(hand.deleted and hand.till == 0, "with a fresh roster it does; they never had the rank")
+Receive(ns, "events", "hand-relay", event("Hand raid", "Memberlass Hart"), "WHISPER", "Otherofficer Quayle-")
+check(EV.Get("hand-relay") == nil, "and their relayed events are refused")
+
+-- Officers with different officer rank settings still agree
+TLN_DB.settings.officerRank = 0
+SetMe("Otherofficer Quayle", 0)
+check(RL.Mirror() == 1 and Store.Get("raidleaders", "officerguy steele") ~= nil,
+  "an officer whose setting makes a rank-1 member a raid leader records them")
+TLN_DB.settings.officerRank = 1
+SetMe("Officerguy Steele", 1)
+check(RL.Mirror() == 0 and Store.Get("raidleaders", "officerguy steele") ~= nil,
+  "and an officer with the usual setting leaves that alone: they have the rank either way")
+
+-- Held records are capped per author
+for i = 1, 25 do
+  Receive(ns, "events", "spam" .. i, event("Spam " .. i, "Spareguy Penrose"), "GUILD", "Spareguy Penrose-")
+end
+check(Store.HeldCount() == Store.HOLD_PER_AUTHOR, "one author can't fill the hold")
+SetNow(NOW + Store.HOLD_SECONDS + 1)
+FireEvent("GUILD_ROSTER_UPDATE")
+RunTimers()
+check(Store.HeldCount() == 0, "and they're dropped after a while")
+
+-- Demoted: what they did before still comes through a catch-up, nothing after
+local lastSeen = NOW
 local before = NOW - 300
-check(RL.Set("Raidlead Morrow", false), "an officer stops someone being a raid leader")
-check(not TLN.IsRaidLeader("Raidlead Morrow") and not RL.IsNamed("Raidlead Morrow") and #RL.List() == 0, "they're a member again")
-check(select(2, RL.Set("Raidlead Morrow", false)) == "Raidlead Morrow isn't a raid leader.", "removing them twice says so")
+SetNow(NOW + 2 * DAY)
+setRank("Raidlead Morrow", 3)
+RunTimers()
+local tomb = Store.All("raidleaders")["raidlead morrow"]
+check(tomb and tomb.deleted and tomb.updated == NOW and tomb.till == lastSeen,
+  "an officer's copy records until when they had the rank")
+check(not TLN.IsRaidLeader("Raidlead Morrow") and #RL.List() == 0, "they're a member again")
 Receive(ns, "events", "late-live", event("Late raid", "Raidlead Morrow", { updated = NOW }), "GUILD", "Raidlead Morrow-")
 check(EV.Get("late-live") == nil, "their live events are refused now")
 Receive(ns, "events", "old-relay", event("Old raid", "Raidlead Morrow", { updated = before }), "WHISPER", "Memberlass Hart-")
 check(EV.Get("old-relay") ~= nil, "one they made while they were a raid leader still comes through a catch-up")
+local heldBefore = Store.HeldCount()
 Receive(ns, "events", "new-relay", event("New raid", "Raidlead Morrow", { updated = NOW }), "WHISPER", "Memberlass Hart-")
-check(EV.Get("new-relay") == nil, "one made after they stepped down doesn't")
+check(EV.Get("new-relay") == nil and Store.HeldCount() == heldBefore, "one made after they stepped down doesn't, and isn't held")
 SetMe("Raidlead Morrow", 3)
 check(EV.Save(nil, { title = "Mine", start = NOW + DAY }) == nil, "and they can't create events any more")
 SetMe("Officerguy Steele", 1)
-check(RL.Set("Raidlead Morrow", true) and TLN.IsRaidLeader("Raidlead Morrow"), "they can be made one again")
+setRank("Raidlead Morrow", 2)
+RunTimers()
+check(Store.Get("raidleaders", "raidlead morrow") ~= nil, "promoted again: recorded again")
 
 -- Catch-up sends raid leaders before events, so their events aren't refused for arriving first
-RunTimers()
 ClearSent()
 ns.Sync.OnAddonMessage("TLN", "Qbl:0", "GUILD", "Memberlass Hart-")
 RunTimers()
@@ -108,42 +196,59 @@ for i, rec in ipairs(SentRecords(ns)) do
 end
 check(firstRl and firstEv and firstRl < firstEv, "catch-up sends raid leaders first")
 
--- A fresh copy that's behind: learns the raid leader from the catch-up, then takes their events
+-- A copy that never saw them at the rank goes by an officer's tombstone
 local ns2 = LoadAddon()
-Boot({})
+local tombCopy = {}
+for k, v in pairs(tomb) do tombCopy[k] = v end
+setRank("Raidlead Morrow", 3)
+local db2 = { data = { raidleaders = { ["raidlead morrow"] = tombCopy } } }
+Boot(db2)
 RunTimers()
-check(ns2.TLN.Events.Get("rl-live") == nil, "a new copy starts empty")
-for _, rec in ipairs(SentRecords(ns)) do
-  Receive(ns2, ns2.Store.DefByCode(rec.code).name, rec.id, rec.rec, "WHISPER", "Otherofficer Quayle-")
-end
-check(ns2.TLN.IsRaidLeader("Raidlead Morrow") and ns2.TLN.Events.Get("rl-live") ~= nil, "and gets the raid leader's events")
+check(db2.raidLeaderSeen["raidlead morrow"] == nil, "this copy never saw them at the rank")
+Receive(ns2, "events", "old-relay", event("Old raid", "Raidlead Morrow", { updated = before }), "WHISPER", "Memberlass Hart-")
+check(ns2.TLN.Events.Get("old-relay") ~= nil, "but takes what they did then from the officer's tombstone")
+Receive(ns2, "events", "new-relay", event("New raid", "Raidlead Morrow", { updated = NOW }), "WHISPER", "Memberlass Hart-")
+check(ns2.TLN.Events.Get("new-relay") == nil, "and not what came after")
+setRank("Raidlead Morrow", 2)
 
 -- Updating from an older version asks for events again from when raid leaders came in
 SetNow(RL.RELEASED + 30 * DAY)
 local ns3 = LoadAddon()
-local db = { data = { events = { newest = event("Newest", "Officerguy Steele", { updated = NOW, id = "newest" }) } } }
+local db = { raidLeadersRewound = true, rewind = { marks = { ev = RL.RELEASED, es = RL.RELEASED }, version = "2.23.0" },
+  data = { events = { newest = event("Newest", "Officerguy Steele", { updated = NOW, id = "newest" }) } } }
 Boot(db)
 RunTimers()
-check(db.raidLeadersRewound and db.rewind and db.rewind.marks.ev == RL.RELEASED and db.rewind.marks.es == RL.RELEASED
-  and db.rewind.marks.lo == nil, "an update from an older version asks for events again")
+check(db.raidLeaderRankRewound and db.rewind and db.rewind.marks.ev == RL.RELEASED and db.rewind.marks.es == RL.RELEASED
+  and db.rewind.marks.lo == nil and db.rewind.version == "2.24.0" and db.rewind.set == NOW,
+  "an update from 2.23.0 asks for events again too")
+check(db.raidLeadersRewound == nil, "and forgets 2.23.0's flag")
 ClearSent()
 ns3.Sync.Request(false)
 RunTimers()
 check(SENT[1].msg:find("ev:" .. RL.RELEASED, 1, true) ~= nil, "from when raid leaders came in, not the newest event held")
-ns3.Sync.OnAddonMessage("TLN", "V2.22.0", "GUILD", "Memberlass Hart-")
+ns3.Sync.OnAddonMessage("TLN", "V2.23.0", "GUILD", "Memberlass Hart-")
 ns3.Sync.OnAddonMessage("TLN", "Sofficerguy steele", "GUILD", "Memberlass Hart-")
 RunTimers()
-check(db.rewind ~= nil, "an answer from an older version doesn't count: it hasn't got them either")
+check(db.rewind ~= nil, "an answer from 2.23.0 doesn't count: it refused some of them too")
 ClearSent()
 ns3.Sync.Request(false)
 RunTimers()
-ns3.Sync.OnAddonMessage("TLN", "V2.23.0", "GUILD", "Otherofficer Quayle-")
+ns3.Sync.OnAddonMessage("TLN", "V2.24.0", "GUILD", "Otherofficer Quayle-")
 ns3.Sync.OnAddonMessage("TLN", "Sofficerguy steele", "GUILD", "Otherofficer Quayle-")
 RunTimers()
-check(db.rewind == nil, "an answer from someone with raid leaders does")
+check(db.rewind ~= nil, "nor does one on the new version straight away: it may still be catching up itself")
+SetNow(NOW + ns3.Sync.REWIND_HOLD)
 ClearSent()
 ns3.Sync.Request(false)
 RunTimers()
-check(SENT[1].msg:find("ev:" .. NOW, 1, true) ~= nil, "after that, catch-up carries on from the newest event")
+check(SENT[1].msg:find("ev:" .. RL.RELEASED, 1, true) ~= nil, "so it keeps asking")
+ns3.Sync.OnAddonMessage("TLN", "V2.24.0", "GUILD", "Otherofficer Quayle-")
+ns3.Sync.OnAddonMessage("TLN", "Sofficerguy steele", "GUILD", "Otherofficer Quayle-")
+RunTimers()
+check(db.rewind == nil, "a few days on, an answer from the new version ends it")
+ClearSent()
+ns3.Sync.Request(false)
+RunTimers()
+check(SENT[1].msg:find("ev:" .. (RL.RELEASED + 30 * DAY), 1, true) ~= nil, "after that, catch-up carries on from the newest event")
 Boot(db)
-check(db.rewind == nil, "and it's only asked once")
+check(db.rewind == nil and db.raidLeaderRankRewound, "and it's only asked once")

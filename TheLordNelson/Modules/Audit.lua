@@ -39,7 +39,7 @@ AU.KINDS = {
   blacklist = { "blacklist entry", function(r) return r.kind == "guild" and ("<" .. r.name .. ">") or r.name end },
   requests = { "crafting request", function(r) return r.item .. " for " .. r.name end },
   attunements = { "attunement", function(r) return r.name end },
-  raidleaders = { "raid leader", function(r) return r.name end },
+  raidleaders = { "raid leader", function(r) return r.name end }, -- 2.23.0's named raid leaders, still in older logs
   bounties = { "bounty", function(r)
     if r.kind == "claim" then
       local b = TLN.Bounties and TLN.Bounties.Get(r.bounty)

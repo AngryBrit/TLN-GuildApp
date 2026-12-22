@@ -15,6 +15,10 @@ TLN.GUILD = "The Lord Nelson"
 -- standard: its hours ahead of GMT in winter, used only if the game doesn't give its clock. A guild
 -- on another realm sets these for its own.
 TLN.REALM_CLOCK = { changes = "eu", standard = 0 }
+-- The guild rank number (0 = Guild Master) its raid leaders have: they, and every rank above, can create
+-- and run events (Modules/RaidLeaders.lua). Fixed for the guild, not a setting, so every copy of the
+-- addon agrees who can. A guild with another rank list sets its own.
+TLN.RAID_LEADER_RANK = 2
 TLN.DOWNLOAD = "curseforge.com/wow/addons/the-lord-nelson" -- where to get updates, for the update notice
 TLN.TAG = "|cff32a0b1The Lord Nelson:|r "
 TLN.TECH = "|cff32a0b1"
@@ -545,19 +549,41 @@ function TLN.OnlineCount()
   return n
 end
 
-function TLN.IsOfficer(name)
+-- A member's guild rank number (0 = Guild Master), or nil if they're not in the guild. Mine comes from
+-- the game straight away, before the roster has loaded.
+function TLN.RankIndex(name)
   local k = TLN.Key(name)
-  if not k then return false end
+  if not k then return nil end
   if k == TLN.MyKey() then
     local _, _, rankIndex = GetGuildInfo("player")
-    return rankIndex ~= nil and rankIndex <= TLN_DB.settings.officerRank
+    if type(rankIndex) == "number" then return rankIndex end
+    return nil
   end
-  local r = roster[k]
+  return roster[k]
+end
+
+function TLN.IsOfficer(name)
+  local r = TLN.RankIndex(name)
   return r ~= nil and r <= TLN_DB.settings.officerRank
 end
 
 function TLN.IAmOfficer()
   return TLN.IsOfficer(TLN.Me())
+end
+
+-- Asks the game for a fresh guild roster (GUILD_ROSTER_UPDATE follows), at most every 30 seconds.
+local rosterAsked = -math.huge
+function TLN.RequestRoster()
+  if GetTime() - rosterAsked < 30 or not IsInGuild() or not (C_GuildInfo and C_GuildInfo.GuildRoster) then return end
+  rosterAsked = GetTime()
+  C_GuildInfo.GuildRoster()
+end
+
+-- True if name is at the raid leader rank (TLN.RAID_LEADER_RANK) or above. TLN.IsRaidLeader
+-- (Modules/RaidLeaders.lua) is the full check.
+function TLN.HasRaidLeaderRank(name)
+  local r = TLN.RankIndex(name)
+  return r ~= nil and r <= TLN.RAID_LEADER_RANK
 end
 
 ---------------------------------------------------------------------------

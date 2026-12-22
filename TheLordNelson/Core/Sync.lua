@@ -276,11 +276,16 @@ end
 -- because an older version didn't know who could write them (see Modules/RaidLeaders.lua). Catch-up
 -- otherwise only goes back a day before the newest record held. TLN_DB.rewind = { marks = { [code] =
 -- time }, version }: kept, and asked for at every catch-up, until someone running at least that
--- version answers, as only they have the records.
+-- version answers, as only they have the records. Not before REWIND_HOLD has passed, though: everyone
+-- updates around the same time, and an answerer on the new version may still be asking again itself.
+-- By then most copies have caught up from the authors and the players who were online.
+Sync.REWIND_HOLD = 3 * 86400
+
 function Sync.Rewind(codes, since, version)
   local r = TLN_DB.rewind or { marks = {} }
   for _, code in ipairs(codes) do r.marks[code] = math.min(r.marks[code] or since, since) end
   r.version = version
+  r.set = GetServerTime()
   TLN_DB.rewind = r
 end
 
@@ -574,7 +579,8 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
         awaiting[scope] = nil
         -- Asked again for collections an older version refused (Sync.Rewind): done, if they have them.
         local rw = TLN_DB.rewind
-        if scope == "Q" and rw and users[sk] and VersionNumber(users[sk].v) >= VersionNumber(rw.version) then
+        if scope == "Q" and rw and users[sk] and VersionNumber(users[sk].v) >= VersionNumber(rw.version)
+          and GetServerTime() >= (tonumber(rw.set) or 0) + Sync.REWIND_HOLD then
           TLN_DB.rewind = nil
         end
         local last = TLN_DB.sync[scope] or 0

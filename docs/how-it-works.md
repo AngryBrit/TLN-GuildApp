@@ -102,19 +102,39 @@ Each module registers its collections with `Store.Register`:
 | `bounties` | `bt` | Guild | See below: officers write bounties, each hunter their own claim | Open ones a week after they end; collected ones 365 days |
 | `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
 | `onotes` | `on` | Officer | Officers (one note per member, `id` = the member's key) | Until removed |
-| `raidleaders` | `rl` | Guild | Officers (one record per raid leader, `id` = the member's key; removing one leaves a tombstone) | Until removed |
+| `raidleaders` | `rl` | Guild | Officers: officers' copies keep it in step with the raid leader rank (one record per raid leader, `id` = the member's key; a tombstone, with `till`, when they stop) | Until removed |
 
 The write rules are `"officer"`, `"owner"`, `"member"`, or a function `(rec, author, existing, relay)` for
-anything finer (`relay` is true for a record whispered in a catch-up rather than sent live):
+anything finer (`relay` is true for a record whispered in a catch-up rather than sent live). A
+function may also return `"later"`: the record is refused for now but held (`Store.Hold`, for 10
+minutes, at most 20 from one author and 100 in all, the oldest going first) and tried again at each
+roster update; a fresh roster is asked for, at most every 30 seconds. It's for an author our roster may
+not have caught up with yet, such as a member just promoted.
+
 
 - **Owner** records can't change owner, and only the owner or an officer can change them.
 - **Crafting requests**: the asker creates and edits their own request. Anyone else may only claim
   it, give it back, or mark it done; the item, quantity and note must stay as they were. Officers can
   do anything.
-- **Raid leaders** (events and repeating events): an officer, or a guild member in `raidleaders`. Live
-  changes need them to be a raid leader now. A record relayed in a catch-up is also taken if it was
-  written before they stepped down (before their tombstone's `updated`), so what they did as a raid
-  leader still reaches players catching up.
+- **Raid leaders** (events and repeating events): an officer, or a guild member at rank
+  `TLN.RAID_LEADER_RANK` (2, the third rank down) or above in the receiver's own roster. The rank is a
+  constant for the guild, not a setting, so every copy agrees. A `raidleaders` record never lets
+  anyone in on its own. A live change from any other guild member is held (`"later"`), in case our
+  roster hasn't shown their promotion yet. A record relayed in a catch-up isn't held. It's taken if
+  it was written no more than a day after the author was last known to have the rank
+  (`RaidLeaders.LastSeen`): the latest of when this copy's roster last showed them at it
+  (`TLN_DB.raidLeaderSeen`, kept 150 days), a live record's `updated`, and a tombstone's `till`. So
+  what they did as a raid leader still reaches players catching up after they've stepped down, as
+  long as this copy or an officer's saw them at the rank.
+- **The `raidleaders` mirror.** In 2.23.0 officers named raid leaders by hand in this collection, and
+  that version still goes by it. So each officer's copy, 30 seconds after a roster update
+  (`RaidLeaders.Mirror`), adds a record for every member at the rank who isn't an officer there, and
+  tombstones every live record of anyone without the rank. That includes anyone a 2.23.0 officer
+  names by hand. 2.23.0 copies then follow the rank too. Two rules stop officers' copies undoing each
+  other. The first is that it goes by the rank alone, never anyone's `/tln officerrank`: whether an
+  officer has a record doesn't matter. The second is that a record another officer changed after this
+  copy's last roster update is left alone, and a fresh roster is asked for. A tombstone's `till` is
+  when that officer last saw them at the rank (0 if never).
 - **Votes**: only an officer, and only for themselves.
 - **Poll votes**: only for yourself, for an answer the poll has, and no later than 5 minutes after
   the poll closes (a vote made just before closing may arrive a little late).
@@ -186,14 +206,16 @@ for an older requester's `Q`, the collections it doesn't list count as never see
 
 **Raid leaders go first.** An answer sends each collection oldest first, and the collections in a
 fixed order: those marked `first` (`raidleaders`), then the rest by name. A raid leader's events can't
-arrive before the record that lets them in, and be refused. A refused record isn't kept, and catch-up
-only goes back a day before the newest record held, so it might never be asked for again.
+arrive before the record that lets them in, and be refused.
 
-**Asking again after an update.** Versions before 2.23.0 don't know raid leaders, so they refuse their
-events. The first time 2.23.0 or later loads, it calls `Sync.Rewind`, which keeps `TLN_DB.rewind`: the
-next catch-up asks for events and repeating events from 21 December 2026 (`RaidLeaders.RELEASED`)
-instead of from the newest one held. It keeps asking at each catch-up until someone on 2.23.0 or later
-answers, since an older answerer hasn't got them either.
+**Asking again after an update.** Versions before 2.24.0 don't know the raid leader rank, so they
+refuse some raid leaders' events. A refused record isn't kept, and catch-up only goes back a day
+before the newest record held, so it might never be asked for again. The first time 2.24.0 or later
+loads (flag `TLN_DB.raidLeaderRankRewound`), it calls `Sync.Rewind`, which keeps `TLN_DB.rewind`: each
+catch-up asks for events and repeating events from 21 December 2026 (`RaidLeaders.RELEASED`) instead
+of from the newest one held. It stops at the first answer from someone on 2.24.0 or later at least 3
+days on (`Sync.REWIND_HOLD`). An older answerer hasn't got the events either. A newer one in the first
+few days may still be asking again itself, because everyone updates around the same time.
 
 A possible later improvement: a per-collection count and checksum after `S`, so an answerer sends only
 the collections that differ instead of a day's overlap of everything.

@@ -84,8 +84,7 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln attune quests` | List the quests in your quest log with their ids, for setting up a new raid's attunement |
 | `/tln export roster\|attendance\|loot` | Copy the roster, attendance or loot history as text |
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
-| `/tln raidleader` | List the raid leaders |
-| `/tln raidleader add\|remove <name>` | Officers: make someone a raid leader, or stop them being one |
+| `/tln raidleaders` | List the raid leaders |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
 | `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own (the default) or EllesmereUI's |
@@ -111,9 +110,9 @@ browser until you select **Reset demo data**. The demo's server is on UK time; a
   are matched by character name.
 - **Officers are a rank setting.** Guild ranks 0 to `/tln officerrank` count as officers, checked by
   each player's own addon against the guild roster. Everyone should leave it at the same value.
-- **Raid leaders run events.** Officers can make any member a raid leader from their profile. Raid
-  leaders create and run events, and nothing else. Every player's addon learns the list, so there's
-  no setting to match.
+- **Raid leaders are a guild rank.** Everyone at the third rank down (rank number 2, where the Guild
+  Master is 0) is a raid leader: they create and run events, and nothing else. Promote or demote
+  someone in the game's guild panel and every player's addon follows, so there's no setting to match.
 - **Combat and instances.** The game hides some player and chat information from addons in combat and
   inside instances. The addon skips anything it can't read, so a few warnings and loot captures won't
   fire there. Loot is only collected in a raid instance, not in dungeons or the open world.

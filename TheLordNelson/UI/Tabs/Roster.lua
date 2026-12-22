@@ -311,18 +311,6 @@ local function BuildDetail(v)
   d.invite = W.Button(v, "Invite to group", 120, function() W.Invite(Tab.currentName) end)
   d.edit = W.Button(v, "Edit my profile", 120, function() Tab:OpenForm() end, true)
   d.note = W.Button(v, "Officer note", 100, function() Tab:OpenNote() end)
-  -- Officers: make a member a raid leader, or stop them being one
-  d.leader = W.Button(v, "Make raid leader", 130, function()
-    local name, on = Tab.currentName, not TLN.RaidLeaders.IsNamed(Tab.currentName)
-    local question = on and ("Make " .. TLN.Pretty(name) .. " a raid leader? They'll be able to create, change "
-      .. "and cancel events, invite sign-ups and take attendance.")
-      or ("Stop " .. TLN.Pretty(name) .. " being a raid leader?")
-    W.Confirm(question, function()
-      local _, err = TLN.RaidLeaders.Set(name, on)
-      if err then TLN.Print(err) end
-      Tab:ShowDetail(Tab.current)
-    end)
-  end)
 end
 
 local function Field(label, value)
@@ -369,9 +357,8 @@ function Tab:ShowDetail(key)
   d.name:SetText((m and m.name) or p.name)
 
   local meta = {}
-  local leader = m and TLN.RaidLeaders.IsNamed(m.key)
   if m then
-    meta[#meta + 1] = m.rank .. (leader and ", raid leader" or "")
+    meta[#meta + 1] = m.rank
     meta[#meta + 1] = "Level " .. m.level .. " " .. m.class
     meta[#meta + 1] = m.online and ("Online" .. (m.zone ~= "" and (" in " .. m.zone) or "")) or ("Last seen " .. m.seen)
     local ver, older = TLN.Sync.UserVersion(m.name)
@@ -432,11 +419,10 @@ function Tab:ShowDetail(key)
   d.body:SetText(table.concat(lines, "\n\n"))
 
   local isMe = key == TLN.MyKey()
-  d.leader:SetLabel(leader and "Not raid leader" or "Make raid leader")
   -- Lay out only the buttons that apply.
   local prev = d.back
   for _, pair in ipairs({ { d.gear, #TLN.Profiles.Gear(p) > 0 }, { d.whisper, not isMe }, { d.invite, not isMe }, { d.edit, isMe },
-    { d.note, TLN.IAmOfficer() }, { d.leader, TLN.IAmOfficer() and m ~= nil and (leader or not TLN.IsOfficer(m.key)) } }) do
+    { d.note, TLN.IAmOfficer() } }) do
     local b, show = pair[1], pair[2]
     b:SetShown(show)
     if show then
