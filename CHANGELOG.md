@@ -28,6 +28,10 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+
+Nothing yet.
+
+## [2.24.0] - 2026-12-22
 ### Changed
 
 - **Raid leaders are now a guild rank.** Everyone at the third rank down is a raid leader, and
@@ -524,7 +528,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.23.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.24.0...HEAD
+[2.24.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.20.0...v2.21.0
