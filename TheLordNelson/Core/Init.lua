@@ -572,15 +572,21 @@ function TLN.IAmOfficer()
 end
 
 -- Asks the game for a fresh guild roster (GUILD_ROSTER_UPDATE follows), at most every 30 seconds: asked
--- again sooner, it asks once the 30 seconds are up instead.
+-- again sooner, it asks once the 30 seconds are up instead. Every request goes through here (or
+-- TLN.AskRosterNow), so the game's own limit on them never swallows one of ours.
 local ROSTER_EVERY = 30
 local rosterAsked, rosterDue = -math.huge, false
-local function AskRoster()
-  rosterDue = false
-  if not TLN.Active() or not IsInGuild() or not (C_GuildInfo and C_GuildInfo.GuildRoster) then return end
+function TLN.AskRosterNow()
+  if not IsInGuild() or not (C_GuildInfo and C_GuildInfo.GuildRoster) then return end
   rosterAsked = GetTime()
   C_GuildInfo.GuildRoster()
 end
+local function AskRoster()
+  rosterDue = false
+  if TLN.Active() then TLN.AskRosterNow() end
+end
+-- GetTime() of our last request.
+function TLN.RosterAskedAt() return rosterAsked end
 function TLN.RequestRoster()
   local wait = rosterAsked + ROSTER_EVERY - GetTime()
   if wait <= 0 then AskRoster() return end
@@ -756,7 +762,7 @@ function TLN.UpdateGuildStatus()
 end
 
 TLN.On("PLAYER_LOGIN", function()
-  if IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
+  TLN.AskRosterNow()
   TLN.UpdateGuildStatus()
 end)
 

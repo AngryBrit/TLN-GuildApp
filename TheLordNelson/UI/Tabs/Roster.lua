@@ -717,7 +717,7 @@ function Tab:Show(view)
 end
 
 function Tab:OnShow(view, key)
-  if IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
+  TLN.RequestRoster()
   if view == "detail" and key then self:ShowDetail(key)
   elseif view == "gear" and key then self:ShowGear(key)
   elseif view == "attune" then self:Show("attune")

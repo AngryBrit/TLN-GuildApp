@@ -108,8 +108,10 @@ The write rules are `"officer"`, `"owner"`, `"member"`, or a function `(rec, aut
 anything finer (`relay` is true for a record whispered in a catch-up rather than sent live). A
 function may also return `"later"`: the record is refused for now but held (`Store.Hold`, for 10
 minutes, at most 20 from one author and 100 in all, the oldest going first) and tried again at each
-roster update; a fresh roster is asked for, and again while anything's still held, at most every
-30 seconds (`TLN.RequestRoster`). It's for an author our roster may
+roster update, though not while the roster's empty (a loading screen can empty it for a moment). A
+fresh roster is asked for, and asked again every 30 seconds while anything's still held, in case a
+request goes unanswered. Every roster request goes through `TLN.RequestRoster` (at most every 30
+seconds) or `TLN.AskRosterNow`, so the game's own limit on them doesn't swallow ours. It's for an author our roster may
 not have caught up with yet, such as a member just promoted.
 
 
@@ -136,9 +138,11 @@ not have caught up with yet, such as a member just promoted.
   names by hand. 2.23.0 copies then follow the rank too. Two rules stop officers' copies undoing each
   other. The first is that it goes by the rank alone, never anyone's `/tln officerrank`: whether an
   officer has a record doesn't matter. The second is that a record another officer changed after this
-  copy's last roster update is left alone, and a fresh roster is asked for. A roster update that only
-  says the game's copy is out of date (`GUILD_ROSTER_UPDATE` with `canRequestRosterUpdate`) doesn't
-  count: it asks for a fresh one. A tombstone's `till` is the latest time anyone knew them at the
+  copy's last fresh roster is left alone, and a fresh roster is asked for. A roster update that says
+  the game's copy is out of date (`GUILD_ROSTER_UPDATE` with `canRequestRosterUpdate`) asks for a
+  fresh one, and only counts as fresh if it comes within 10 seconds of a request of ours. Sightings
+  are noted on every update. The officer log records only additions and removals here, not the daily
+  refresh. A tombstone's `till` is the latest time anyone knew them at the
   rank (`LastSeen`: this copy's sightings and the replaced record's `seen`), or 0 if never.
 - **Votes**: only an officer, and only for themselves.
 - **Poll votes**: only for yourself, for an answer the poll has, and no later than 5 minutes after

@@ -106,6 +106,8 @@ end
 -- someone just promoted, before our roster shows it, so it's held and tried again ("later").
 function RL.CanWrite(rec, author, _, relay)
   if TLN.IsRaidLeader(author, relay and rec.updated or nil) then return true end
+  -- No roster just now (a loading screen can empty it): we can't tell, so hold it.
+  if not TLN.RosterLoaded() then return "later" end
   return TLN.IsGuildMember(author) and "later" or false
 end
 
@@ -157,12 +159,13 @@ function RL.Mirror()
 end
 
 -- Every copy notes who it sees at the rank, and when; officers' copies then mirror it. An update that
--- only says the game's copy of the roster is out of date (canRequest) isn't a fresh roster: ask for one.
+-- says the game's copy of the roster is out of date (canRequest) asks for a fresh one, and only counts
+-- as fresh for RL.Mirror's check on other officers' records if it answers a request of ours.
 TLN.On("GUILD_ROSTER_UPDATE", function(canRequest)
   if not TLN.Active() or not TLN.RosterLoaded() then return end
-  if canRequest then TLN.RequestRoster() return end
   local now = GetServerTime()
-  lastRoster = now
+  if not canRequest or GetTime() - TLN.RosterAskedAt() < 10 then lastRoster = now end
+  if canRequest then TLN.RequestRoster() end
   TLN_DB.raidLeaderSeen = TLN_DB.raidLeaderSeen or {}
   local seen = TLN_DB.raidLeaderSeen
   for _, m in ipairs(TLN.rosterList) do

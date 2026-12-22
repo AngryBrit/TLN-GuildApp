@@ -21,7 +21,8 @@ end
 -- What each collection is called in the log, and how a record is described.
 -- Collections not listed here (profiles, recipes, groups, poll votes, the guild bank's officer copy)
 -- aren't logged: they're filled in by the game or change too often to be useful. For the guild bank
--- only showing a tab to members and hiding it again are logged (addOnly), not each new look at it.
+-- only showing a tab to members and hiding it again are logged (addOnly), not each new look at it; the
+-- same for raid leaders.
 AU.KINDS = {
   announcements = { "announcement", function(r) return r.title end },
   events = { "event", function(r) return Title(r) .. ", " .. ((r.start or 0) > 0 and (TLN.ServerDate("%a %d %b, %H:%M", r.start) .. " server time") or "unknown date") end },
@@ -39,7 +40,9 @@ AU.KINDS = {
   blacklist = { "blacklist entry", function(r) return r.kind == "guild" and ("<" .. r.name .. ">") or r.name end },
   requests = { "crafting request", function(r) return r.item .. " for " .. r.name end },
   attunements = { "attunement", function(r) return r.name end },
-  raidleaders = { "raid leader", function(r) return r.name end }, -- 2.23.0's named raid leaders, still in older logs
+  -- Officers' copies mirror the raid leader rank here, refreshing each record daily: only someone
+  -- getting or losing the rank is logged (addOnly).
+  raidleaders = { "raid leader", function(r) return r.name end, addOnly = true },
   bounties = { "bounty", function(r)
     if r.kind == "claim" then
       local b = TLN.Bounties and TLN.Bounties.Get(r.bounty)

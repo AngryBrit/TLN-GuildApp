@@ -245,7 +245,7 @@ end
 -- a fresh roster is asked for, and asked for again while anything's still held (TLN.RequestRoster
 -- paces it to every 30 seconds). At most HOLD_PER_AUTHOR from one author (enough for a repeating event's
 -- dates) and HOLD_MAX in all: when full, the oldest goes, so junk can't keep a real one out for long.
-local held, heldCount, holdingSince = {}, 0, nil
+local held, heldCount, holdingSince, heldTicker = {}, 0, nil, nil
 Store.HOLD_SECONDS, Store.HOLD_MAX, Store.HOLD_PER_AUTHOR = 600, 100, 20
 
 local function DropOldestHeld(author)
@@ -272,14 +272,31 @@ function Store.Hold(col, id, rec, relay)
   end
   held[k] = { col = col, id = id, rec = Copy(rec), relay = relay, author = author,
     at = h and h.at or holdingSince or GetTime() }
+  -- A request can go unanswered, so keep asking while anything's held (Store.HeldTick).
+  if not heldTicker then heldTicker = C_Timer.NewTicker(30, function() Store.HeldTick() end) end
   -- Ask for a fresh roster (RetryHeld asks again for records it holds again).
   if not holdingSince then TLN.RequestRoster() end
 end
 
 function Store.HeldCount() return heldCount end
 
+-- Every 30 seconds while anything's held: drops what's waited too long, and asks for the roster again.
+function Store.HeldTick()
+  local now = GetTime()
+  for k, h in pairs(held) do
+    if now - h.at > Store.HOLD_SECONDS then held[k], heldCount = nil, heldCount - 1 end
+  end
+  if heldCount == 0 or not TLN.Active() then
+    if heldTicker then heldTicker:Cancel() heldTicker = nil end
+    return
+  end
+  TLN.RequestRoster()
+end
+
 function Store.RetryHeld()
-  if heldCount == 0 or not TLN.Active() then return end
+  -- Not while the roster's empty (a loading screen can empty it for a moment): everyone would look like
+  -- a stranger, and what's held would be refused for good.
+  if heldCount == 0 or not TLN.Active() or not IsInGuild() or not TLN.RosterLoaded() then return end
   local list, now = held, GetTime()
   held, heldCount = {}, 0
   for _, h in pairs(list) do

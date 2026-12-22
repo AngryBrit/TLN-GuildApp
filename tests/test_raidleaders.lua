@@ -92,6 +92,15 @@ Receive(ns, "events", "promo", event("Promotion raid", "Spareguy Penrose"), "GUI
 check(EV.Get("promo") == nil and Store.HeldCount() == 2, "and so is a live one")
 FireEvent("GUILD_ROSTER_UPDATE")
 check(EV.Get("promo") == nil and Store.HeldCount() == 2, "still a lower rank: still held")
+local guildName = GUILD_NAME
+GUILD_NAME = nil -- a loading screen: out of the guild for a moment, and the roster's empty
+FireEvent("GUILD_ROSTER_UPDATE")
+check(not TLN.RosterLoaded() and Store.HeldCount() == 2, "an empty roster doesn't throw them away")
+Receive(ns, "events", "loading", event("Loading raid", "Raidlead Morrow"), "GUILD", "Raidlead Morrow-")
+check(Store.HeldCount() == 3, "and what arrives meanwhile is held, not refused")
+GUILD_NAME = guildName
+FireEvent("GUILD_ROSTER_UPDATE")
+check(EV.Get("loading") ~= nil and Store.HeldCount() == 2, "once the roster's back, it's taken")
 setRank("Spareguy Penrose", 2)
 check(EV.Get("promo") ~= nil and EV.Get("low-relay") ~= nil and Store.HeldCount() == 0,
   "once the roster shows the promotion, both are taken")
@@ -144,12 +153,21 @@ Receive(ns, "raidleaders", "memberlass hart", { name = "Memberlass Hart", update
   "GUILD", "Otherofficer Quayle-")
 check(RL.Mirror() == 0 and Store.Get("raidleaders", "memberlass hart") ~= nil,
   "but not one another officer made after our last roster: theirs may be newer")
+SetNow(NOW + 60)
 FireEvent("GUILD_ROSTER_UPDATE", true)
 RunTimers()
 check(Store.Get("raidleaders", "memberlass hart") ~= nil, "a roster update that only says ours is out of date doesn't count")
+SetNow(NOW + 60)
+TLN.AskRosterNow()
+FireEvent("GUILD_ROSTER_UPDATE", true)
+RunTimers()
+check(Store.All("raidleaders")["memberlass hart"].deleted, "unless it answers a request of ours")
+Receive(ns, "raidleaders", "memberlass hart", { name = "Memberlass Hart", updated = NOW + 1, updatedBy = "Otherofficer Quayle" },
+  "GUILD", "Otherofficer Quayle-")
+SetNow(NOW + 5)
 FireEvent("GUILD_ROSTER_UPDATE")
 RunTimers()
-local hand = Store.All("raidleaders")["memberlass hart"]
+local hand =Store.All("raidleaders")["memberlass hart"]
 check(hand.deleted and hand.till == 0, "with a fresh roster it does; they never had the rank")
 Receive(ns, "events", "hand-relay", event("Hand raid", "Memberlass Hart"), "WHISPER", "Otherofficer Quayle-")
 check(EV.Get("hand-relay") == nil, "and their relayed events are refused")
@@ -202,10 +220,12 @@ setRank("Raidlead Morrow", 2)
 RunTimers()
 local again = Store.Get("raidleaders", "raidlead morrow")
 check(again and again.seen == NOW, "promoted again: recorded again, with when an officer saw them at the rank")
+local logged = #TLN.Audit.List("raidlead morrow")
 SetNow(NOW + RL.REFRESH + 1)
 FireEvent("GUILD_ROSTER_UPDATE")
 RunTimers()
 check(Store.Get("raidleaders", "raidlead morrow").seen == NOW, "an officer's copy brings that up to date daily")
+check(#TLN.Audit.List("raidlead morrow") == logged, "without filling the officer log")
 ClearSent()
 FireEvent("GUILD_ROSTER_UPDATE")
 RunTimers()
