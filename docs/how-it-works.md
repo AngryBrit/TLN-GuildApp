@@ -102,13 +102,14 @@ Each module registers its collections with `Store.Register`:
 | `bounties` | `bt` | Guild | See below: officers write bounties, each hunter their own claim | Open ones a week after they end; collected ones 365 days |
 | `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
 | `onotes` | `on` | Officer | Officers (one note per member, `id` = the member's key) | Until removed |
-| `raidleaders` | `rl` | Guild | Officers: officers' copies keep it in step with the raid leader rank (one record per raid leader, `id` = the member's key; a tombstone, with `till`, when they stop) | Until removed |
+| `raidleaders` | `rl` | Guild | Officers: officers' copies keep it in step with the raid leader rank (one record per raid leader, `id` = the member's key, with `seen`; a tombstone, with `till`, when they stop) | Until removed |
 
 The write rules are `"officer"`, `"owner"`, `"member"`, or a function `(rec, author, existing, relay)` for
 anything finer (`relay` is true for a record whispered in a catch-up rather than sent live). A
 function may also return `"later"`: the record is refused for now but held (`Store.Hold`, for 10
 minutes, at most 20 from one author and 100 in all, the oldest going first) and tried again at each
-roster update; a fresh roster is asked for, at most every 30 seconds. It's for an author our roster may
+roster update; a fresh roster is asked for, and again while anything's still held, at most every
+30 seconds (`TLN.RequestRoster`). It's for an author our roster may
 not have caught up with yet, such as a member just promoted.
 
 
@@ -119,22 +120,26 @@ not have caught up with yet, such as a member just promoted.
 - **Raid leaders** (events and repeating events): an officer, or a guild member at rank
   `TLN.RAID_LEADER_RANK` (2, the third rank down) or above in the receiver's own roster. The rank is a
   constant for the guild, not a setting, so every copy agrees. A `raidleaders` record never lets
-  anyone in on its own. A live change from any other guild member is held (`"later"`), in case our
-  roster hasn't shown their promotion yet. A record relayed in a catch-up isn't held. It's taken if
-  it was written no more than a day after the author was last known to have the rank
-  (`RaidLeaders.LastSeen`): the latest of when this copy's roster last showed them at it
-  (`TLN_DB.raidLeaderSeen`, kept 150 days), a live record's `updated`, and a tombstone's `till`. So
-  what they did as a raid leader still reaches players catching up after they've stepped down, as
-  long as this copy or an officer's saw them at the rank.
+  anyone in on its own. A record relayed in a catch-up is also taken if it was written no more than
+  an hour after the author was last known to have the rank (`RaidLeaders.LastSeen`): the latest of
+  when this copy's roster last showed them at it (`TLN_DB.raidLeaderSeen`, kept 150 days), a live
+  record's `seen` and a tombstone's `till`. Those two are when an officer's copy saw them at the rank.
+  A record without them proves nothing: one a 2.23.0 officer made by hand, or one passed on by a
+  2.23.0 copy, which drops fields it doesn't know. So what they did as a raid leader still reaches
+  players catching up after they've stepped down, as long as this copy or an officer's saw them at
+  the rank. Anything else from a guild member is held (`"later"`), in case our roster hasn't shown
+  their promotion yet.
 - **The `raidleaders` mirror.** In 2.23.0 officers named raid leaders by hand in this collection, and
   that version still goes by it. So each officer's copy, 30 seconds after a roster update
-  (`RaidLeaders.Mirror`), adds a record for every member at the rank who isn't an officer there, and
-  tombstones every live record of anyone without the rank. That includes anyone a 2.23.0 officer
+  (`RaidLeaders.Mirror`), adds a record for every member at the rank who isn't an officer there
+  (refreshing its `seen` daily), and tombstones every live record of anyone without the rank. That includes anyone a 2.23.0 officer
   names by hand. 2.23.0 copies then follow the rank too. Two rules stop officers' copies undoing each
   other. The first is that it goes by the rank alone, never anyone's `/tln officerrank`: whether an
   officer has a record doesn't matter. The second is that a record another officer changed after this
-  copy's last roster update is left alone, and a fresh roster is asked for. A tombstone's `till` is
-  when that officer last saw them at the rank (0 if never).
+  copy's last roster update is left alone, and a fresh roster is asked for. A roster update that only
+  says the game's copy is out of date (`GUILD_ROSTER_UPDATE` with `canRequestRosterUpdate`) doesn't
+  count: it asks for a fresh one. A tombstone's `till` is the latest time anyone knew them at the
+  rank (`LastSeen`: this copy's sightings and the replaced record's `seen`), or 0 if never.
 - **Votes**: only an officer, and only for themselves.
 - **Poll votes**: only for yourself, for an answer the poll has, and no later than 5 minutes after
   the poll closes (a vote made just before closing may arrive a little late).

@@ -11,8 +11,10 @@
 -- * In 2.23.0 officers named raid leaders by hand in it, and copies on that version still go by it. So
 --   officers' copies keep it in step with the rank (RL.Mirror): a record for everyone at the rank, and a
 --   tombstone for anyone who isn't, including anyone a 2.23.0 officer names by hand.
--- * A tombstone says until when they had the rank (till), so what they did as a raid leader still
---   reaches players catching up after they've stepped down (see TLN.IsRaidLeader).
+-- * Officers' records say when an officer last saw them at the rank (seen on a live record, refreshed
+--   daily; till on a tombstone), so what they did as a raid leader still reaches players catching up
+--   after they've stepped down (see TLN.IsRaidLeader). 2.23.0 copies drop both fields, and a record
+--   without them (one passed on by 2.23.0, or one a 2.23.0 officer made by hand) proves nothing.
 -- On this version the records never let anyone in on their own: the rank decides.
 
 local ADDON, ns = ...
@@ -33,18 +35,25 @@ RL.CODES = { "ev", "es" }
 -- How long an officer's copy waits after a roster update before bringing the collection in step with
 -- the rank, so a catch-up has time to bring other officers' records first.
 RL.MIRROR_DELAY = 30
--- A relayed record written this long after someone was last known to have the rank still counts: rosters
--- are only read now and then.
-RL.SEEN_SLACK = 86400
+-- A relayed record written this long after someone was last known to have the rank still counts, as
+-- they may have stepped down a little after that.
+RL.SEEN_SLACK = 3600
+-- How often officers' copies refresh a live record's seen while the member keeps the rank.
+RL.REFRESH = 86400
 -- How long this copy remembers seeing someone at the rank (events last 120 days after they're over).
 RL.SEEN_KEEP = 150 * 86400
 
 local function Sanitize(r)
   local k = TLN.Key(r.name)
   if not k or k ~= r.id then return nil end
-  local till = tonumber(r.till)
+  -- Times an officer saw them at the rank: never after the record was written.
+  local function when(v)
+    v = tonumber(v)
+    return v and math.max(0, math.min(math.floor(v), tonumber(r.updated) or 0)) or nil
+  end
   return {
-    id = r.id, name = TLN.Pretty(TLN.Clean(r.name, 48)), till = till and math.max(0, math.floor(till)) or nil,
+    id = r.id, name = TLN.Pretty(TLN.Clean(r.name, 48)),
+    seen = not r.deleted and when(r.seen) or nil, till = r.deleted and when(r.till) or nil,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -64,17 +73,15 @@ end
 
 Store.Register(COL, { code = "rl", write = "officer", sanitize = Sanitize, first = true, onChange = OnChange })
 
--- When this copy last saw them at the raid leader rank, from its own roster or an officer's tombstone.
+-- The last time this copy knows someone had the raid leader rank (0 if never): its own roster's
+-- sightings, or an officer's (a live record's seen, a tombstone's till). Nothing else counts.
 function RL.LastSeen(name)
   local k = TLN.Key(name)
-  if not k then return nil end
-  local seen = TLN_DB.raidLeaderSeen and TLN_DB.raidLeaderSeen[k]
+  if not k then return 0 end
+  local seen = tonumber(TLN_DB.raidLeaderSeen and TLN_DB.raidLeaderSeen[k]) or 0
   local r = Store.All(COL)[k]
   if type(r) == "table" then
-    -- A live record: an officer saw them at the rank (or named them, on 2.23.0) when it was written. A
-    -- tombstone: until when they had the rank (a 2.23.0 tombstone has no till: it was made when they stopped).
-    local t = r.deleted and (r.till or r.updated) or r.updated
-    seen = math.max(seen or 0, tonumber(t) or 0)
+    seen = math.max(seen, tonumber(r.deleted and r.till or r.seen) or 0)
   end
   return seen
 end
@@ -87,7 +94,7 @@ function TLN.IsRaidLeader(name, wroteAt)
   if TLN.IsOfficer(name) or TLN.HasRaidLeaderRank(name) then return true end
   if wroteAt == nil or not TLN.IsGuildMember(name) then return false end
   local seen = RL.LastSeen(name)
-  return seen ~= nil and seen > 0 and (tonumber(wroteAt) or math.huge) <= seen + RL.SEEN_SLACK
+  return seen > 0 and (tonumber(wroteAt) or math.huge) <= seen + RL.SEEN_SLACK
 end
 
 function TLN.IAmRaidLeader()
@@ -95,11 +102,11 @@ function TLN.IAmRaidLeader()
 end
 
 -- A write rule for collections officers and raid leaders share: rec is relayed when it came in a
--- catch-up (see Store.CanWrite). A live change from a guild member who isn't a raid leader may come
--- from someone just promoted, before our roster shows it, so it's held and tried again ("later").
+-- catch-up (see Store.CanWrite). A record from a guild member who isn't a raid leader may come from
+-- someone just promoted, before our roster shows it, so it's held and tried again ("later").
 function RL.CanWrite(rec, author, _, relay)
   if TLN.IsRaidLeader(author, relay and rec.updated or nil) then return true end
-  return (not relay and TLN.IsGuildMember(author)) and "later" or false
+  return TLN.IsGuildMember(author) and "later" or false
 end
 
 -- The raid leaders in the guild (officers aren't listed: they count anyway), by name.
@@ -125,10 +132,13 @@ function RL.Mirror()
   -- officer depends on each player's /tln officerrank. So a record is added only for those who aren't
   -- officers here, and removed only from those without the rank: officers with different settings
   -- can't undo each other.
+  -- A live record's seen is refreshed daily, so it says roughly until when they had the rank.
+  local now = GetServerTime()
   for _, m in ipairs(TLN.rosterList) do
     local r = all[m.key]
-    if TLN.HasRaidLeaderRank(m.key) and not TLN.IsOfficer(m.key) and (not r or r.deleted) and not newer(r)
-      and Store.Put(COL, m.key, { name = m.name }) then
+    local due = not r or r.deleted or (tonumber(r.seen) or 0) < now - RL.REFRESH
+    if TLN.HasRaidLeaderRank(m.key) and not TLN.IsOfficer(m.key) and due and not newer(r)
+      and Store.Put(COL, m.key, { name = m.name, seen = now }) then
       n = n + 1
     end
   end
@@ -139,15 +149,18 @@ function RL.Mirror()
     end
   end
   for _, k in ipairs(stale) do
-    local seen = TLN_DB.raidLeaderSeen and TLN_DB.raidLeaderSeen[k]
-    if Store.Put(COL, k, { name = all[k].name, deleted = true, till = seen or 0 }) then n = n + 1 end
+    -- Until when they had the rank: the latest anyone's said (this copy's sightings, or the seen of the
+    -- live record it replaces), so a tombstone never takes away what other copies knew.
+    if Store.Put(COL, k, { name = all[k].name, deleted = true, till = RL.LastSeen(k) }) then n = n + 1 end
   end
   return n
 end
 
--- Every copy notes who it sees at the rank, and when; officers' copies then mirror it.
-TLN.On("GUILD_ROSTER_UPDATE", function()
+-- Every copy notes who it sees at the rank, and when; officers' copies then mirror it. An update that
+-- only says the game's copy of the roster is out of date (canRequest) isn't a fresh roster: ask for one.
+TLN.On("GUILD_ROSTER_UPDATE", function(canRequest)
   if not TLN.Active() or not TLN.RosterLoaded() then return end
+  if canRequest then TLN.RequestRoster() return end
   local now = GetServerTime()
   lastRoster = now
   TLN_DB.raidLeaderSeen = TLN_DB.raidLeaderSeen or {}

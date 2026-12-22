@@ -571,12 +571,22 @@ function TLN.IAmOfficer()
   return TLN.IsOfficer(TLN.Me())
 end
 
--- Asks the game for a fresh guild roster (GUILD_ROSTER_UPDATE follows), at most every 30 seconds.
-local rosterAsked = -math.huge
-function TLN.RequestRoster()
-  if GetTime() - rosterAsked < 30 or not IsInGuild() or not (C_GuildInfo and C_GuildInfo.GuildRoster) then return end
+-- Asks the game for a fresh guild roster (GUILD_ROSTER_UPDATE follows), at most every 30 seconds: asked
+-- again sooner, it asks once the 30 seconds are up instead.
+local ROSTER_EVERY = 30
+local rosterAsked, rosterDue = -math.huge, false
+local function AskRoster()
+  rosterDue = false
+  if not TLN.Active() or not IsInGuild() or not (C_GuildInfo and C_GuildInfo.GuildRoster) then return end
   rosterAsked = GetTime()
   C_GuildInfo.GuildRoster()
+end
+function TLN.RequestRoster()
+  local wait = rosterAsked + ROSTER_EVERY - GetTime()
+  if wait <= 0 then AskRoster() return end
+  if rosterDue then return end
+  rosterDue = true
+  C_Timer.After(wait, AskRoster)
 end
 
 -- True if name is at the raid leader rank (TLN.RAID_LEADER_RANK) or above. TLN.IsRaidLeader

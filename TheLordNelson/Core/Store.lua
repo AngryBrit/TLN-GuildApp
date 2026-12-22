@@ -242,7 +242,8 @@ end
 -- a member just promoted to raid leader whose first event arrives before our roster shows the new rank.
 -- A refused record isn't kept, and catch-up only goes back a day before the newest record held, so it
 -- might never be asked for again. Held here for HOLD_SECONDS and tried again when the roster updates;
--- a fresh roster is asked for. At most HOLD_PER_AUTHOR from one author (enough for a repeating event's
+-- a fresh roster is asked for, and asked for again while anything's still held (TLN.RequestRoster
+-- paces it to every 30 seconds). At most HOLD_PER_AUTHOR from one author (enough for a repeating event's
 -- dates) and HOLD_MAX in all: when full, the oldest goes, so junk can't keep a real one out for long.
 local held, heldCount, holdingSince = {}, 0, nil
 Store.HOLD_SECONDS, Store.HOLD_MAX, Store.HOLD_PER_AUTHOR = 600, 100, 20
@@ -271,7 +272,7 @@ function Store.Hold(col, id, rec, relay)
   end
   held[k] = { col = col, id = id, rec = Copy(rec), relay = relay, author = author,
     at = h and h.at or holdingSince or GetTime() }
-  -- Ask for a fresh roster, but not for a record that's only being held again after one.
+  -- Ask for a fresh roster (RetryHeld asks again for records it holds again).
   if not holdingSince then TLN.RequestRoster() end
 end
 
@@ -288,6 +289,8 @@ function Store.RetryHeld()
       holdingSince = nil
     end
   end
+  -- Still waiting: the game doesn't send rank changes unless asked, so ask again (RequestRoster paces it).
+  if heldCount > 0 then TLN.RequestRoster() end
 end
 
 ---------------------------------------------------------------------------
