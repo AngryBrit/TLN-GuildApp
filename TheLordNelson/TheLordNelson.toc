@@ -1,4 +1,4 @@
-## Interface: 16001, 120000, 120001, 120005
+## Interface: 16001, 16002, 120000, 120001, 120005
 ## Title: The Lord Nelson
 ## Notes: Guild addon for The Lord Nelson: announcements, events and sign-ups with attendance, a group finder, loot history, a professions directory with crafting requests, the guild bank, recruitment for officers, member profiles and roster, games to play with guildies, and a shared blacklist of ninja looters, griefers and PvP campers. Syncs across the guild.
 ## Author: The Lord Nelson
@@ -17,6 +17,7 @@ Core\Store.lua
 Core\Sync.lua
 Core\Slash.lua
 
+Modules\RaidLeaders.lua
 Modules\Blacklist.lua
 Modules\Bounties.lua
 Modules\Announcements.lua

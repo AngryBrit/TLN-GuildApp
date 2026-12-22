@@ -50,11 +50,11 @@ A raid to Onyxia's Lair, Hyjal Summit or the Barrow Deeps shows that raid's pict
 
 Dungeon events work the same way: the form's **Dungeon** picker lists all of WoW Forever's dungeons, its new ones first and then the classic ones, by level, and fills in the title. A dungeon event's page shows the dungeon's level range and zone.
 
-If you said you're coming or might come, you get an alert 15 minutes before the start. You're also told if an officer cancels the event, brings it back, or moves it, and the 15-minute alert moves with it. The day before an event you haven't replied to, a line in chat reminds you to. Turn both off with **Tell me when events change, and about ones I haven't answered** in Settings.
+If you said you're coming or might come, you get an alert 15 minutes before the start. You're also told if an officer or raid leader cancels the event, brings it back, or moves it, and the 15-minute alert moves with it. The day before an event you haven't replied to, a line in chat reminds you to. Turn both off with **Tell me when events change, and about ones I haven't answered** in Settings.
 
 If an event needs a raid attunement and your character doesn't have it, you're told when you sign up. You can still sign up.
 
-**Officers** can:
+**Officers and raid leaders** can:
 - create, edit, cancel or remove events. Click the day to pick it from a calendar (the arrows or the mouse wheel change month), then choose the hour and minutes from the two lists beside it. Times are your local time.
 - **Repeat** a new event weekly or every two weeks. The addon keeps the next four weeks of dates in place, so the guild can sign up ahead. Editing one date asks whether to change just that date or that date and every later one. **Stop repeating** ends it and removes the dates that haven't started.
 - set when **Sign-ups close**: an hour, two hours, four hours or a day before the start. Replies after that still count, but are marked *late*.
@@ -89,6 +89,8 @@ You both need version 2.16.0 or later, and the list only offers guildies who are
 ![The Roster tab](images/roster.png)
 
 The whole guild, with alts grouped under their mains, and each main's attendance. The Professions column shows each member's primary professions as the game's icons (not cooking, fishing or first aid): hover over them to see every profession, secondary ones included, with skill. The Attuned column shows an icon for each raid they're attuned to (for Onyxia's Lair, the Drakefire Amulet): hover over it to see every attunement and whether they have it. A member's profile lists every profession, and also shows their recent loot, raid attunements and average item level. Press **Gear** on a profile to see what they're wearing on a character sheet laid out like the game's: each slot labelled, with the item's icon, name and item level, or "Nothing worn". Hover over an item for its tooltip, or shift-click it to link it in chat. Gear is shared by each member's own addon, so it shows what they wore when they last played, for members who run the addon. Search by name, class or profession, filter by role, or show only people who are online. Click a column's heading to sort by it, and click it again to reverse the order; the roster remembers your choice. It starts sorted by **Last seen**, with whoever's online first. Alts stay under their main, sorted with them. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
+
+**Raid leaders** are members the officers trust to organise raids. They can do everything an officer can on the Events tab (create, change, cancel and remove events, repeat them, put people on standby, invite everyone coming and take attendance) and nothing else: loot, announcements, recruitment and the rest stay with officers. An officer makes someone a raid leader with **Make raid leader** on their profile, and stops them with **Not raid leader**. Their profile says *raid leader* after their rank, and the top of their window says **Raid leader**. Everyone's addon learns who the raid leaders are, so nobody has to change a setting. Players on a version before 2.23.0 won't see a raid leader's events until they update.
 
 **Officers** see an **Officer note** button on each profile. Write anything officers should know about a member, such as how they play or what they're working towards. The note shows on the profile, with who last changed it and when, for officers only: members never see it, and their addon never receives it. Keep it factual, as every officer can read it. **Clear** removes it. Changes go in the officer log.
 
@@ -226,6 +228,8 @@ Under **Appearance**:
 | `/tln attune quests` | List the quests in your quest log with their ids |
 | `/tln export roster\|attendance\|loot` | Copy the roster, attendance or loot history as text |
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
+| `/tln raidleader` | List the raid leaders |
+| `/tln raidleader add\|remove <name>` | Officers: make someone a raid leader, or stop them being one |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0–1) |
 | `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own or EllesmereUI's (on its own, it swaps between the first two) |

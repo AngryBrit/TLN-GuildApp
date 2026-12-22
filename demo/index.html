@@ -531,6 +531,7 @@
             <button class="btn" id="pInvite" style="left:166px;bottom:0;width:120px">Invite to group</button>
             <button class="btn primary" id="pEdit" style="left:294px;bottom:0;width:120px">Edit my profile</button>
             <button class="btn" id="pNote" style="left:294px;bottom:0;width:100px">Officer note</button>
+            <button class="btn" id="pLeader" style="left:402px;bottom:0;width:130px">Make raid leader</button>
           </div>
           <div class="view" id="roster-note">
             <div class="abs tech" id="onHeading" style="left:0;top:0;font-size:16px"></div>
@@ -884,8 +885,8 @@
   <aside class="panel">
     <section>
       <h2>You are</h2>
-      <div class="seg"><button id="roleOfficer">An officer</button><button id="roleMember">A member</button><button id="roleOutsider">Not in the guild</button></div>
-      <p>Officers post announcements and events, record loot, run recruitment, and confirm, clear and remove blacklist entries. Members sign up, post groups, ask for crafts, report players and edit their own profile. Anyone not in the guild, such as an alt in another guild, gets nothing from the addon.</p>
+      <div class="seg"><button id="roleOfficer">An officer</button><button id="roleLeader">A raid leader</button><button id="roleMember">A member</button><button id="roleOutsider">Not in the guild</button></div>
+      <p>Officers post announcements and events, record loot, run recruitment, and confirm, clear and remove blacklist entries. Raid leaders are members the officers have trusted with events: they create and run them, invite sign-ups and take attendance. Members sign up, post groups, ask for crafts, report players and edit their own profile. Anyone not in the guild, such as an alt in another guild, gets nothing from the addon.</p>
     </section>
     <section>
       <h2>Guild happenings</h2>
@@ -1342,7 +1343,10 @@ function seed() {
   const onotes = { "pellew thorne": { member: "Pellew Thorne", text: "Steady main tank. Wants to lead the Sunday Onyxia run; give it a go next month.",
     updated: NOW - 9 * DAY, updatedBy: "Hardyy Blackmoor" } };
 
-  return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
+  // Raid leaders officers have named (mirrors the raidleaders collection).
+  const raidleaders = { "pellew thorne": { id: "pellew thorne", name: "Pellew Thorne", updated: NOW - 5 * DAY, updatedBy: "Hardyy Blackmoor" } };
+
+  return { blacklist, announcements, profiles, roster, events, raidleaders, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
     polls, pollvotes, audit, onotes, gameresults, games: {}, bounties, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, eventAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "game", minimap: true,
@@ -1358,8 +1362,8 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v24") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v24", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v25") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v25", JSON.stringify(db));
 db.bounties = db.bounties || {};
 db.settings = { theme: "game", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
@@ -1376,6 +1380,8 @@ const pretty = n => String(n || "").replace(/\|/g, "").trim().split("-")[0].trim
 const now = () => Math.floor(Date.now() / 1000);
 const fmtDate = t => { if (!t) return "unknown date"; const p = srvParts(t); return `${pad(p.day)} ${MS[p.month - 1]} ${p.year}`; }; // in server time (mirrors TLN.FormatDate)
 const amOfficer = () => db.role === "officer";
+// Officers and raid leaders run events (mirrors TLN.IAmRaidLeader, which counts officers too).
+const amRaidLeader = () => db.role === "officer" || db.role === "raidleader";
 // Guild only (mirrors TLN.Active): a character outside The Lord Nelson gets nothing from the addon.
 const inGuild = () => db.role !== "outsider";
 const NOT_MEMBER = "This addon only works for members of The Lord Nelson.";
@@ -1489,6 +1495,30 @@ function touch(rec) {
   save(); refresh();
 }
 function officerOnly() { if (amOfficer()) return true; print(TAG + "Only officers can do that."); return false; }
+function leaderOnly() { if (amRaidLeader()) return true; print(TAG + "Only officers and raid leaders can do that."); return false; }
+
+// Raid leaders (mirrors Modules/RaidLeaders.lua): members officers have trusted with events. Officers name them.
+const RL = {
+  named: n => { const k = key(n), r = (db.raidleaders || {})[k]; return (k === MEK && db.role === "raidleader") || !!(r && !r.deleted); },
+  list: () => live(db.raidleaders || {}).map(([, r]) => r).sort((a, b) => a.name.localeCompare(b.name)),
+  set(n, on) {
+    if (!amOfficer()) return "Only officers can choose raid leaders.";
+    const m = db.roster.find(x => x.key === key(n));
+    if (!m) return `There's no one called ${pretty(n)} in the guild.`;
+    db.raidleaders = db.raidleaders || {};
+    const r = db.raidleaders[m.key];
+    if (on) {
+      if (r && !r.deleted) return null;
+      if (m.rankIndex <= db.settings.officerRank) return `${m.name} is an officer, so they can run raids already.`;
+      const rec = db.raidleaders[m.key] = { id: m.key, name: m.name };
+      touch(rec);
+    } else {
+      if (!r || r.deleted) return `${m.name} isn't a raid leader.`;
+      r.deleted = true; touch(r);
+    }
+    return null;
+  },
+};
 function blSubmit(d) {
   const guild = d.kind === "guild";
   const k = guild ? BL.guildKey(d.name) : key(d.name);
@@ -1748,13 +1778,13 @@ function evSignUp(id, status, role) {
 }
 function evSetStandby(id, name, on) {
   const e = db.events[id];
-  if (!e || !officerOnly()) return;
+  if (!e || !leaderOnly()) return;
   e.bench = (e.bench || []).filter(n => key(n) !== key(name));
   if (on) e.bench.push(name);
   touch(e);
 }
 
-// Repeating events (mirrors EV.TopUpSeries, EV.SaveSeries and EV.StopSeries): officers' clients make
+// Repeating events (mirrors EV.TopUpSeries, EV.SaveSeries and EV.StopSeries): officers' and raid leaders' clients make
 // each series' dates four weeks ahead. A date's id comes from the series and the day.
 const REPEATS = [0, 7, 14], REPEAT_LABEL = { 0: "Doesn't repeat", 7: "Weekly", 14: "Every 2 weeks" };
 const CLOSES = [0, 60, 120, 240, 1440];
@@ -1770,7 +1800,7 @@ function seriesDates(sid, s, from, to) {
 }
 const dateFields = (s, start, sid) => ({ title: s.title, kind: s.kind, start, duration: s.duration, desc: s.desc, need: { ...s.need }, closes: s.closes, series: sid, attune: s.attune || "" });
 function evTopUp() {
-  if (!amOfficer() || !inGuild()) return 0;
+  if (!amRaidLeader() || !inGuild()) return 0;
   let made = 0;
   live(db.series).filter(([, s]) => !s.ended).forEach(([sid, s]) => {
     Object.entries(seriesDates(sid, s, now(), now() + 28 * DAY)).forEach(([id, start]) => {
@@ -1800,7 +1830,7 @@ function evSaveSeries(sid, f, fromStart) {
 }
 function evStopSeries(sid) {
   const s = db.series[sid];
-  if (!s || !officerOnly()) return;
+  if (!s || !leaderOnly()) return;
   s.ended = true;
   const gone = EV.list().filter(e => e.series === sid && e.start > now());
   gone.forEach(e => db.events[e.id].deleted = true);
@@ -1809,7 +1839,7 @@ function evStopSeries(sid) {
 }
 function evTakeAttendance(id) {
   const e = db.events[id];
-  if (!e || !officerOnly()) return;
+  if (!e || !leaderOnly()) return;
   if (!group.length) { print(TAG + "Join the group for this event first, then take attendance."); return; }
   const names = [...e.attended, ME, ...group], seen = new Set();
   e.attended = names.filter(n => !seen.has(key(n)) && seen.add(key(n)));
@@ -1817,7 +1847,7 @@ function evTakeAttendance(id) {
   print(TAG + `Attendance taken for ${esc(e.title)}: ${e.attended.length} people.`);
 }
 function evInvite(id) {
-  if (!officerOnly()) return;
+  if (!leaderOnly()) return;
   const inGrp = new Set([MEK, ...group.map(key)]);
   const names = EV.signups(id).filter(s => s.status === "accept" && !inGrp.has(s.owner) && !EV.onStandby(EV.get(id), s.name)).map(s => s.name);
   if (!names.length) { print(TAG + "Everyone who's coming is already in your group."); return; }
@@ -1844,7 +1874,7 @@ function evCheck() {
       print(TAG + `<span class="c-tech">${esc(e.title)}</span> is on ${fmtEventTime(e.start)} and you haven't replied yet. Open <span class="c-tech">Events</span> to say if you're coming.`);
     }
     const pk = "prompt:" + e.id;
-    if (amOfficer() && group.length && !e.attendanceAt && !db.reminded[pk] && now() >= e.start + 15 * 60 && now() <= EV.ends(e)) {
+    if (amRaidLeader() && group.length && !e.attendanceAt && !db.reminded[pk] && now() >= e.start + 15 * 60 && now() <= EV.ends(e)) {
       db.reminded[pk] = true; save();
       confirmPopup(`Take attendance for ${esc(e.title)} now?`, () => evTakeAttendance(e.id));
     }
@@ -2313,6 +2343,7 @@ const AU_KINDS = {
   loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
   recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
   onotes: ["officer note", r => r.member],
+  raidleaders: ["raid leader", r => r.name],
   blacklist: ["blacklist entry", r => r.kind === "guild" ? `<${r.name}>` : r.name], requests: ["crafting request", r => `${r.item} for ${r.name}`],
   attunements: ["attunement", r => r.name], bank: ["guild bank tab shown to members", r => r.name],
   bounties: ["bounty", r => r.kind === "claim" ? `claim by ${r.hunter}${BT.get(r.bounty) ? " on " + BT.get(r.bounty).target : ""} (${r.status})`
@@ -2418,7 +2449,7 @@ function updateRail() {
     t.el.innerHTML = esc(t.label) + (n > 0 ? `<span class="badge">${n}</span>` : "");
     toggleEl(t.el, tabState.current === t.key);
   });
-  $("tlnRole").textContent = "The Lord Nelson  ·  " + (amOfficer() ? "Officer" : "Member");
+  $("tlnRole").textContent = "The Lord Nelson  ·  " + (amOfficer() ? "Officer" : amRaidLeader() ? "Raid leader" : "Member");
 }
 // Search boxes get a clear button at their right end while there's text, as in the addon (W.Search).
 // Clearing runs the box's oninput, as typing does.
@@ -2693,7 +2724,7 @@ function eventsView(v) {
   if (v !== "list") return;
   const past = eShow === "past", list = past ? EV.past() : EV.upcoming();
   $("eShow").textContent = past ? "Past" : "Upcoming";
-  $("eCreate").style.display = amOfficer() ? "" : "none";
+  $("eCreate").style.display = amRaidLeader() ? "" : "none";
   eventsList.setItems(list, (c, e) => {
     c[0].textContent = srvWhen(e.start); c[1].innerHTML = evTitleHtml(e); c[2].textContent = KIND_LABEL[e.kind];
     if (e.cancelled) { c[3].textContent = "Cancelled"; c[4].textContent = ""; }
@@ -2706,7 +2737,7 @@ function eventsView(v) {
       c[4].innerHTML = mine ? SU_LABEL[mine.status] : '<span class="tech">Reply</span>';
     }
   });
-  eventsList.empty.textContent = past ? "No past events in the last few months." : amOfficer() ? "No upcoming events. Create one with the button above." : "No upcoming events yet.";
+  eventsList.empty.textContent = past ? "No past events in the last few months." : amRaidLeader() ? "No upcoming events. Create one with the button above." : "No upcoming events yet.";
   eventsList.footer.textContent = `${list.length} event(s)` + eventsList.pageText();
 }
 let evRole = "dps";
@@ -2758,8 +2789,8 @@ function evDetail(id) {
   $("evRole").textContent = "As: " + ROLE_ONE[evRole];
   $("evMine").textContent = mine ? "You: " + SU_LABEL[mine.status] : "You haven't replied";
   $("evReply").style.display = !e.cancelled && EV.ends(e) >= now() ? "" : "none";
-  $("evOfficer").style.display = amOfficer() ? "" : "none";
-  $("evStop").style.display = amOfficer() && series && !series.ended ? "" : "none";
+  $("evOfficer").style.display = amRaidLeader() ? "" : "none";
+  $("evStop").style.display = amRaidLeader() && series && !series.ended ? "" : "none";
   $("evCancel").textContent = e.cancelled ? "Reinstate" : "Cancel event";
   setView("events", "detail"); updateRail();
 }
@@ -2867,7 +2898,7 @@ $("efMin").onclick = () => {
 };
 $("efCancel").onclick = () => eventsView("list");
 $("efSave").onclick = () => {
-  if (!amOfficer()) { $("efError").textContent = "Only officers can create events."; return; }
+  if (!amRaidLeader()) { $("efError").textContent = "Only officers and raid leaders can create events."; return; }
   const title = $("efTitle").value.trim();
   if (!title) { $("efError").textContent = "Give the event a title."; return; }
   if (ef.start < now() - DAY) { $("efError").textContent = "Pick a start time that hasn't passed."; return; }
@@ -3891,7 +3922,7 @@ function rosterDetail(k) {
   tabState.rCurrent = k;
   $("pName").textContent = m ? m.name : p.name;
   const ver = m && addonDot(m) ? DEMO_ADDON[m.key] : null;
-  $("pMeta").innerHTML = m ? [m.rank, `Level ${m.level} ${m.cls}`, m.online ? "Online" + (m.zone ? " in " + m.zone : "") : "Last seen " + m.seen,
+  $("pMeta").innerHTML = m ? [m.rank + (RL.named(k) ? ", raid leader" : ""), `Level ${m.level} ${m.cls}`, m.online ? "Online" + (m.zone ? " in " + m.zone : "") : "Last seen " + m.seen,
     ver && (ver === "same" ? "Addon up to date" : `Addon ${ver}, older than yours`) + addonDot(m)].filter(Boolean).map(s => s.includes("adot") ? s : esc(s)).join("&nbsp; ·&nbsp; ") : "Not in the guild roster";
   const field = (l, v) => v ? `<div style="margin-bottom:12px"><span class="tech">${l}</span>&nbsp; ${esc(v)}</div>` : "";
   let html = "";
@@ -3918,9 +3949,11 @@ function rosterDetail(k) {
   else html += '<div class="muted">No profile yet. Profiles appear once a member logs in with the addon.</div>';
   $("pBody").innerHTML = html;
   const isMe = k === MEK;
+  $("pLeader").textContent = RL.named(k) ? "Not raid leader" : "Make raid leader";
   // Lay out only the buttons that apply.
   let x = 78;
-  [["pGear", gearOf(p).length > 0], ["pWhisper", !isMe], ["pInvite", !isMe], ["pEdit", isMe], ["pNote", amOfficer()]].forEach(([id, show]) => {
+  [["pGear", gearOf(p).length > 0], ["pWhisper", !isMe], ["pInvite", !isMe], ["pEdit", isMe], ["pNote", amOfficer()],
+    ["pLeader", amOfficer() && !!m && (RL.named(k) || m.rankIndex > db.settings.officerRank)]].forEach(([id, show]) => {
     $(id).style.display = show ? "" : "none";
     if (show) { $(id).style.left = x + "px"; x += parseInt($(id).style.width) + 8; } });
   setView("roster", "detail");
@@ -4011,6 +4044,13 @@ function rosterNote() {
   setView("roster", "note"); $("onText").focus();
 }
 $("pNote").onclick = rosterNote;
+// Officers: make a member a raid leader, or stop them being one (mirrors the Roster tab's button).
+$("pLeader").onclick = () => {
+  const k = tabState.rCurrent, m = db.roster.find(x => x.key === k), on = !RL.named(k);
+  if (!m) return;
+  confirmPopup(on ? `Make ${esc(m.name)} a raid leader? They'll be able to create, change and cancel events, invite sign-ups and take attendance.`
+    : `Stop ${esc(m.name)} being a raid leader?`, () => { const err = RL.set(m.name, on); if (err) print(TAG + esc(err)); rosterDetail(k); });
+};
 $("onSave").onclick = () => { const [, err] = ON.set(tabState.rCurrent, $("onText").value); if (err) { $("onError").textContent = err; return; } rosterDetail(tabState.rCurrent); };
 $("onClear").onclick = () => confirmPopup(`Clear the officer note on ${esc(pretty(tabState.rCurrent))}?`, () => { ON.set(tabState.rCurrent, ""); rosterDetail(tabState.rCurrent); });
 $("onCancel").onclick = () => rosterDetail(tabState.rCurrent);
@@ -5030,6 +5070,18 @@ $("chatInput").addEventListener("keydown", ev => {
     const k = kinds[arg.toLowerCase()];
     if (k) copyBox(k[0], k[1]); else print(TAG + "Export what? Try <span class=\"c-tech\">/tln export roster</span>, attendance or loot.");
   }
+  else if (cmd === "raidleader" || cmd === "raidleaders") {
+    const [, action, name] = arg.match(/^(\S*)\s*(.*)$/) || [];
+    if (action === "add" || action === "remove") {
+      if (!name) { print(TAG + `Usage: /tln raidleader ${action} &lt;name&gt;`); return; }
+      const err = RL.set(name, action === "add");
+      print(TAG + esc(err || (action === "add" ? `${pretty(name)} is a raid leader now: they can create and run events.` : `${pretty(name)} isn't a raid leader any more.`)));
+    } else {
+      const names = RL.list().map(r => r.name);
+      print(TAG + (names.length ? `Raid leaders: ${esc(names.join(", "))}. Officers can run raids too.`
+        : "No raid leaders yet, so only officers create events. Officers can add one with /tln raidleader add &lt;name&gt;."));
+    }
+  }
   else if (cmd === "officerrank") {
     const n = Number(arg);
     if (arg !== "" && Number.isInteger(n) && n >= 0 && n <= 9) { db.settings.officerRank = n; save(); print(TAG + `Guild ranks 0 to ${n} now count as officers.`); }
@@ -5037,7 +5089,7 @@ $("chatInput").addEventListener("keydown", ev => {
   } else {
     print(TAG + "commands");
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
-     ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|blizzard|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln welcome", "show the welcome screen again"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
+     ["/tln raidleader [add|remove &lt;name&gt;]", "list the raid leaders, or (officers) make someone one or stop them being one"], ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|blizzard|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln welcome", "show the welcome screen again"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
      ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look a player or guild up on the blacklist"],
      ["/tln list", "list every player and guild currently on the blacklist"], ["/tln bounties", "see the bounties on blacklisted players"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
@@ -5052,7 +5104,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Enter" && !["INPUT"
 function setRole(role, starting) {
   const wasIn = inGuild();
   db.role = role; save();
-  toggleEl($("roleOfficer"), role === "officer"); toggleEl($("roleMember"), role === "member"); toggleEl($("roleOutsider"), role === "outsider");
+  toggleEl($("roleOfficer"), role === "officer"); toggleEl($("roleLeader"), role === "raidleader"); toggleEl($("roleMember"), role === "member"); toggleEl($("roleOutsider"), role === "outsider");
   placeMinimapButton(); // hidden outside the guild
   if (!inGuild()) {
     tln.classList.remove("open");
@@ -5064,6 +5116,7 @@ function setRole(role, starting) {
   updateRail();
 }
 $("roleOfficer").onclick = () => setRole("officer");
+$("roleLeader").onclick = () => setRole("raidleader");
 $("roleMember").onclick = () => setRole("member");
 $("roleOutsider").onclick = () => setRole("outsider");
 // Outside the guild the addon is dormant, so the simulations have nothing to show.

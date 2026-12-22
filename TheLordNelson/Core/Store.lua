@@ -16,6 +16,8 @@
 --     wins = function(rec, existing) optional: true if an incoming record should replace the stored
 --                                  one (default Store.Wins: newer wins)
 --     onChange = function(id, rec, isNew, previous)  optional: called after an incoming record is stored
+--     first = true,                optional: catch-up sends it before other collections, as their write
+--                                  rules depend on it (raid leaders)
 --   })
 
 local ADDON, ns = ...

@@ -140,7 +140,8 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   first name and surname ("Collingwud Ashford"), as WoW Forever does, so surname bugs show up in
   tests. Only the tests of what happens with a bare first name use one on its own.
 - **Permissions model**: officers create events, announcements, loot, recruitment records and bounties;
-  members sign up, post groups, ask for crafts, report players, claim bounties and edit their own profile.
+  raid leaders (members officers name, `Modules/RaidLeaders.lua`) create and run events only, checked
+  with `TLN.IsRaidLeader`, which counts officers too; members sign up, post groups, ask for crafts, report players, claim bounties and edit their own profile.
   Members' addons also record epic drops they see in raids (automatic loot records only; only officers
   edit or remove loot).
 

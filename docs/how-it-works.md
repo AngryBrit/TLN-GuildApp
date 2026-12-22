@@ -84,8 +84,8 @@ Each module registers its collections with `Store.Register`:
 | `blacklist` | `bl` | Guild | Members report; officers confirm, clear, remove and set severity (custom merge) | Until removed |
 | `announcements` | `an` | Guild | Officers | 180 days unless pinned |
 | `profiles` | `pr` | Guild | The owner (or an officer) | Until removed |
-| `events` | `ev` | Guild | Officers | 120 days after the event |
-| `series` | `es` | Guild | Officers (repeating events) | 120 days after it stops |
+| `events` | `ev` | Guild | Officers and raid leaders | 120 days after the event |
+| `series` | `es` | Guild | Officers and raid leaders (repeating events) | 120 days after it stops |
 | `signups` | `su` | Guild | The owner, one per event (`eventId:member`) | With the event |
 | `polls` | `po` | Guild | Officers | 30 days after it closes |
 | `pollvotes` | `pv` | Guild | See below (`pollId:member`) | 30 days after the poll closes |
@@ -102,6 +102,7 @@ Each module registers its collections with `Store.Register`:
 | `bounties` | `bt` | Guild | See below: officers write bounties, each hunter their own claim | Open ones a week after they end; collected ones 365 days |
 | `bankall` | `ga` | Officer | Officers (every guild bank tab an officer has seen, by number) | Until removed |
 | `onotes` | `on` | Officer | Officers (one note per member, `id` = the member's key) | Until removed |
+| `raidleaders` | `rl` | Guild | Officers (one record per raid leader, `id` = the member's key; removing one leaves a tombstone) | Until removed |
 
 The write rules are `"officer"`, `"owner"`, `"member"`, or a function `(rec, author, existing, relay)` for
 anything finer (`relay` is true for a record whispered in a catch-up rather than sent live):
@@ -110,6 +111,10 @@ anything finer (`relay` is true for a record whispered in a catch-up rather than
 - **Crafting requests**: the asker creates and edits their own request. Anyone else may only claim
   it, give it back, or mark it done; the item, quantity and note must stay as they were. Officers can
   do anything.
+- **Raid leaders** (events and repeating events): an officer, or a guild member in `raidleaders`. Live
+  changes need them to be a raid leader now. A record relayed in a catch-up is also taken if it was
+  written before they stepped down (before their tombstone's `updated`), so what they did as a raid
+  leader still reaches players catching up.
 - **Votes**: only an officer, and only for themselves.
 - **Poll votes**: only for yourself, for an answer the poll has, and no later than 5 minutes after
   the poll closes (a vote made just before closing may arrive a little late).
@@ -178,6 +183,17 @@ the other into it, whichever arrives first, and answers once. A `U` whose `Q` we
 only for the collections it lists. Older versions ignore `U`, and don't know those collections anyway;
 for an older requester's `Q`, the collections it doesn't list count as never seen, as before.
 `test_store.lua` checks both fit with every collection at its longest.
+
+**Raid leaders go first.** An answer sends each collection oldest first, and the collections in a
+fixed order: those marked `first` (`raidleaders`), then the rest by name. A raid leader's events can't
+arrive before the record that lets them in, and be refused. A refused record isn't kept, and catch-up
+only goes back a day before the newest record held, so it might never be asked for again.
+
+**Asking again after an update.** Versions before 2.23.0 don't know raid leaders, so they refuse their
+events. The first time 2.23.0 or later loads, it calls `Sync.Rewind`, which keeps `TLN_DB.rewind`: the
+next catch-up asks for events and repeating events from 21 December 2026 (`RaidLeaders.RELEASED`)
+instead of from the newest one held. It keeps asking at each catch-up until someone on 2.23.0 or later
+answers, since an older answerer hasn't got them either.
 
 A possible later improvement: a per-collection count and checksum after `S`, so an answerer sends only
 the collections that differ instead of a day's overlap of everything.

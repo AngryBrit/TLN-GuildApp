@@ -1,5 +1,5 @@
 -- The Lord Nelson – guild addon
--- Events tab: upcoming and past events, the line-up, sign-ups and officer tools.
+-- Events tab: upcoming and past events, the line-up, sign-ups and tools for officers and raid leaders.
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -50,7 +50,7 @@ end
 function Tab:RefreshList()
   local past = self.show.value == "past"
   local list = past and EV.Past() or EV.Upcoming()
-  self.create:SetShown(TLN.IAmOfficer())
+  self.create:SetShown(TLN.IAmRaidLeader())
   self.list:SetItems(list, function(cells, e)
     cells[1]:SetText(When(e))
     cells[2]:SetText(EV.TitleText(e))
@@ -71,7 +71,7 @@ function Tab:RefreshList()
     end
   end)
   self.list.empty:SetText(past and "No past events in the last few months." or
-    (TLN.IAmOfficer() and "No upcoming events. Create one with the button above." or "No upcoming events yet."))
+    (TLN.IAmRaidLeader() and "No upcoming events. Create one with the button above." or "No upcoming events yet."))
   self.list.footer:SetText(#list .. " event(s)" .. self.list:PageText())
 end
 
@@ -145,7 +145,7 @@ local function BuildDetail(v)
   d.mine = W.Label(v, 12, W.TECH)
   d.mine:SetPoint("LEFT", d.role, "RIGHT", 12, 0)
 
-  -- Officers
+  -- Officers and raid leaders
   d.officer = CreateFrame("Frame", nil, v)
   d.officer:SetPoint("BOTTOMLEFT", 0, 0)
   d.officer:SetSize(650, 24)
@@ -188,7 +188,7 @@ end
 local COLUMNS, COLUMN_WIDTH, ROW_HEIGHT, ICON = 3, 216, 19, 16
 local FLEX_LABEL = { tank = "Could tank", healer = "Could heal", dps = "Could DPS" }
 
--- What an officer should know about a reply: late, not attuned, and their note.
+-- What whoever runs it should know about a reply: late, not attuned, and their note.
 local function Remarks(e, su)
   local t = {}
   if EV.IsLate(e, su) then t[#t + 1] = "late" end
@@ -367,14 +367,14 @@ function Tab:ShowDetail(id)
   d.cant:SetShown(open)
   d.role:SetShown(open)
   d.mine:SetShown(open)
-  d.officer:SetShown(TLN.IAmOfficer())
-  d.stop:SetShown(TLN.IAmOfficer() and series ~= nil and not series.ended)
+  d.officer:SetShown(TLN.IAmRaidLeader())
+  d.stop:SetShown(TLN.IAmRaidLeader() and series ~= nil and not series.ended)
   d.cancel:SetLabel(e.cancelled and "Reinstate" or "Cancel event")
   self:Show("detail")
 end
 
 ---------------------------------------------------------------------------
--- Standby (officers): click someone who's coming or maybe to put them on standby, or take them off
+-- Standby (officers and raid leaders): click someone who's coming or maybe to put them on standby, or take them off
 ---------------------------------------------------------------------------
 
 local function BuildStandby(v)

@@ -219,6 +219,19 @@ function Sync.IsPeer(name)
   return key ~= nil and (peers[key] or 0) >= GetTime()
 end
 
+-- The collections in the order a catch-up sends them: those that other collections' write rules depend
+-- on (def.first, such as raid leaders) before the rest, so the records they let in aren't refused for
+-- arriving too soon. The rest by name, so every copy sends in the same order.
+local function SendOrder()
+  local list = {}
+  for name, def in pairs(Store.defs) do list[#list + 1] = { name = name, def = def } end
+  table.sort(list, function(a, b)
+    if (a.def.first and true or false) ~= (b.def.first and true or false) then return a.def.first and true or false end
+    return a.name < b.name
+  end)
+  return list
+end
+
 -- Sends every record in scope changed after the given times. Each collection goes oldest first,
 -- so if the transfer's cut short (a /reload, or someone logging off), what arrived is everything
 -- up to some time, and the next catch-up carries on from there. onlyListed: only the collections
@@ -226,7 +239,8 @@ end
 local function SendSince(marks, officerScope, channel, target, onlyListed)
   local now = GetServerTime()
   if channel == "WHISPER" then AddPeer(TLN.Key(target)) end
-  for name, def in pairs(Store.defs) do
+  for _, c in ipairs(SendOrder()) do
+    local name, def = c.name, c.def
     if IsOfficerScope(def) == officerScope and (not onlyListed or marks[def.code]) then
       local since = (marks[def.code] or 0) - MARGIN
       local list = {}
@@ -258,11 +272,30 @@ function Sync.RequestKind(def)
   return Sync.Q_CODES[def.code] and "Q" or "U"
 end
 
+-- Asking for collections again from an earlier time: records this copy refused, and so never kept,
+-- because an older version didn't know who could write them (see Modules/RaidLeaders.lua). Catch-up
+-- otherwise only goes back a day before the newest record held. TLN_DB.rewind = { marks = { [code] =
+-- time }, version }: kept, and asked for at every catch-up, until someone running at least that
+-- version answers, as only they have the records.
+function Sync.Rewind(codes, since, version)
+  local r = TLN_DB.rewind or { marks = {} }
+  for _, code in ipairs(codes) do r.marks[code] = math.min(r.marks[code] or since, since) end
+  r.version = version
+  TLN_DB.rewind = r
+end
+
+-- The time to ask for a collection from: the newest record held, or earlier if it's being asked again.
+local function Mark(name, def)
+  local w = Store.Watermark(name)
+  local r = TLN_DB.rewind and TLN_DB.rewind.marks[def.code]
+  return r and math.min(w, r) or w
+end
+
 local function Marks(kind)
   local parts = {}
   for name, def in pairs(Store.defs) do
     if Sync.RequestKind(def) == kind then
-      parts[#parts + 1] = def.code .. ":" .. Store.Watermark(name)
+      parts[#parts + 1] = def.code .. ":" .. Mark(name, def)
     end
   end
   table.sort(parts)
@@ -539,6 +572,11 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
       AddPeer(sk)
       if awaiting[scope] then
         awaiting[scope] = nil
+        -- Asked again for collections an older version refused (Sync.Rewind): done, if they have them.
+        local rw = TLN_DB.rewind
+        if scope == "Q" and rw and users[sk] and VersionNumber(users[sk].v) >= VersionNumber(rw.version) then
+          TLN_DB.rewind = nil
+        end
         local last = TLN_DB.sync[scope] or 0
         local marks = {}
         for _, def in pairs(Store.defs) do marks[def.code] = last end

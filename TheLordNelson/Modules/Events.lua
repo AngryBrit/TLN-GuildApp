@@ -1,6 +1,7 @@
 -- The Lord Nelson – guild addon
--- Events: officers post raids, dungeons, PvP and social nights; members sign up with a role.
--- Officers invite everyone who's coming and take attendance; members get a reminder before the start.
+-- Events: officers and raid leaders (Modules/RaidLeaders.lua) post raids, dungeons, PvP and social
+-- nights; members sign up with a role. Officers and raid leaders invite everyone who's coming and take
+-- attendance; members get a reminder before the start.
 
 local ADDON, ns = ...
 local TLN = ns.TLN
@@ -246,7 +247,7 @@ local function SanitizeSeries(r)
   }
 end
 
--- An event I said I'd come to (or might) has been cancelled or moved by an officer: tell me, and
+-- An event I said I'd come to (or might) has been cancelled or moved by whoever runs it: tell me, and
 -- move its reminder. Only for changes made since I was last on, so a catch-up doesn't repeat old news.
 local function OnEventChange(id, rec, isNew, previous)
   if isNew or not previous or previous.deleted or not TLN_DB.settings.eventAlerts or not TLN.IsNews(rec) then return end
@@ -268,11 +269,11 @@ local function OnEventChange(id, rec, isNew, previous)
   end
 end
 
-Store.Register(EVENTS, { code = "ev", write = "officer", sanitize = SanitizeEvent, onChange = OnEventChange,
+Store.Register(EVENTS, { code = "ev", write = TLN.RaidLeaders.CanWrite, sanitize = SanitizeEvent, onChange = OnEventChange,
   expired = function(r, now) return Old(r.start or r.updated, now) end })
 Store.Register(SIGNUPS, { code = "su", write = "owner", sanitize = SanitizeSignup, onChange = KeepFirstReply,
   expired = function(r, now) return Old((r.start and r.start > 0) and r.start or r.updated, now) end })
-Store.Register(SERIES, { code = "es", write = "officer", sanitize = SanitizeSeries,
+Store.Register(SERIES, { code = "es", write = TLN.RaidLeaders.CanWrite, sanitize = SanitizeSeries,
   expired = function(r, now) return (r.ended or r.deleted) and Old(r.updated, now) end })
 
 ---------------------------------------------------------------------------
@@ -325,7 +326,7 @@ function EV.IsLate(e, su)
   return closes ~= nil and EV.StatusAt(su) > closes
 end
 
--- True if an officer has put this person on standby for the event.
+-- True if an officer or raid leader has put this person on standby for the event.
 function EV.OnStandby(e, name)
   local k = TLN.Key(name)
   for _, n in ipairs(e and e.bench or {}) do
@@ -527,11 +528,11 @@ function EV.GroupMembers()
   return out
 end
 
--- Officers: record who's in the group now. Adds to anyone already recorded.
+-- Officers and raid leaders: record who's in the group now. Adds to anyone already recorded.
 function EV.TakeAttendance(id)
   local e = Store.Copy(EV.Get(id))
   if not e then return nil end
-  if not TLN.IAmOfficer() then TLN.Print("Only officers can take attendance.") return nil end
+  if not TLN.IAmRaidLeader() then TLN.Print("Only officers and raid leaders can take attendance.") return nil end
   if not IsInGroup() then TLN.Print("Join the group for this event first, then take attendance.") return nil end
   local names = {}
   for _, n in ipairs(e.attended or {}) do names[#names + 1] = n end
@@ -549,10 +550,10 @@ end
 -- Changes
 ---------------------------------------------------------------------------
 
--- Officers create (id nil) or edit an event. fields: title, kind, start, duration, desc, need, closes,
+-- Officers and raid leaders create (id nil) or edit an event. fields: title, kind, start, duration, desc, need, closes,
 -- attune (an attunement id, or "" for none).
 function EV.Save(id, fields)
-  if not TLN.IAmOfficer() then return nil, "Only officers can create events." end
+  if not TLN.IAmRaidLeader() then return nil, "Only officers and raid leaders can create events." end
   local title = TLN.Clean(fields.title, 60)
   if title == "" then return nil, "Give the event a title." end
   if not fields.start or fields.start < GetServerTime() - DAY then return nil, "Pick a start time that hasn't passed." end
@@ -575,11 +576,11 @@ function EV.Save(id, fields)
   return saved
 end
 
--- Officers: put someone who signed up on standby for an event, or take them off it.
+-- Officers and raid leaders: put someone who signed up on standby for an event, or take them off it.
 function EV.SetStandby(id, name, on)
   local e = EV.Get(id)
   if not e then return nil end
-  if not TLN.IAmOfficer() then TLN.Print("Only officers can put people on standby.") return nil end
+  if not TLN.IAmRaidLeader() then TLN.Print("Only officers and raid leaders can put people on standby.") return nil end
   local copy = {}
   for k, v in pairs(e) do copy[k] = v end
   local names, k = {}, TLN.Key(name)
@@ -594,20 +595,20 @@ end
 function EV.SetCancelled(id, cancelled)
   local e = Store.Copy(EV.Get(id))
   if not e then return end
-  if not TLN.IAmOfficer() then TLN.Print("Only officers can cancel events.") return end
+  if not TLN.IAmRaidLeader() then TLN.Print("Only officers and raid leaders can cancel events.") return end
   e.cancelled = cancelled and true or false
   Store.Put(EVENTS, id, e)
 end
 
 function EV.Delete(id)
-  if not TLN.IAmOfficer() then TLN.Print("Only officers can remove events.") return end
+  if not TLN.IAmRaidLeader() then TLN.Print("Only officers and raid leaders can remove events.") return end
   Store.Delete(EVENTS, id)
 end
 
 ---------------------------------------------------------------------------
--- Repeating events: a series holds the details, and officers' clients create its dates as ordinary
--- events a few weeks ahead. Each date's id comes from the series and the day, so two officers
--- creating the same date make the same event, and a removed date stays removed.
+-- Repeating events: a series holds the details, and officers' and raid leaders' clients create its
+-- dates as ordinary events a few weeks ahead. Each date's id comes from the series and the day, so two
+-- of them creating the same date make the same event, and a removed date stays removed.
 ---------------------------------------------------------------------------
 
 function EV.Series(id) return id and id ~= "" and Store.Get(SERIES, id) or nil end
@@ -644,9 +645,9 @@ local function DateFields(s, start, sid)
     attune = s.attune or "" }
 end
 
--- Officers: creates the missing upcoming dates of every running series. Returns how many it made.
+-- Officers and raid leaders: creates the missing upcoming dates of every running series. Returns how many it made.
 function EV.TopUpSeries()
-  if not TLN_DB or not TLN.Active() or not TLN.IAmOfficer() then return 0 end
+  if not TLN_DB or not TLN.Active() or not TLN.IAmRaidLeader() then return 0 end
   local now, made = GetServerTime(), 0
   local all = Store.All(EVENTS) -- includes removed dates, so they aren't made again
   -- Dates already made, by their start too: an older date can have another day in its id (see
@@ -667,11 +668,11 @@ function EV.TopUpSeries()
   return made
 end
 
--- Officers create a repeating event (id nil), or change one from a date onwards (fromStart: the
+-- Officers and raid leaders create a repeating event (id nil), or change one from a date onwards (fromStart: the
 -- start of the date being edited). fields as EV.Save, plus every (7 or 14 days).
 -- Returns the series and the id of its first date.
 function EV.SaveSeries(id, fields, fromStart)
-  if not TLN.IAmOfficer() then return nil, "Only officers can create events." end
+  if not TLN.IAmRaidLeader() then return nil, "Only officers and raid leaders can create events." end
   local title = TLN.Clean(fields.title, 60)
   if title == "" then return nil, "Give the event a title." end
   if not fields.start or fields.start < GetServerTime() - DAY then return nil, "Pick a start time that hasn't passed." end
@@ -717,11 +718,11 @@ function EV.SaveSeries(id, fields, fromStart)
   return s, EV.SeriesEventId(sid, fields.start)
 end
 
--- Officers: stops a series repeating and removes its dates that haven't started yet.
+-- Officers and raid leaders: stops a series repeating and removes its dates that haven't started yet.
 function EV.StopSeries(sid)
   local s = EV.Series(sid)
   if not s then return nil end
-  if not TLN.IAmOfficer() then TLN.Print("Only officers can change events.") return nil end
+  if not TLN.IAmRaidLeader() then TLN.Print("Only officers and raid leaders can change events.") return nil end
   local copy = {}
   for k, v in pairs(s) do copy[k] = v end
   copy.ended = true
@@ -767,9 +768,9 @@ function EV.SignUp(eventId, status, role, note)
   return r
 end
 
--- Officers: invite everyone who said they're coming (and maybe, if asked). Standby isn't invited.
+-- Officers and raid leaders: invite everyone who said they're coming (and maybe, if asked). Standby isn't invited.
 function EV.InviteSignedUp(eventId, includeMaybe)
-  if not TLN.IAmOfficer() then TLN.Print("Only officers can send event invites.") return 0 end
+  if not TLN.IAmRaidLeader() then TLN.Print("Only officers and raid leaders can send event invites.") return 0 end
   local names = {}
   local inGroup = {}
   for _, n in ipairs(EV.GroupMembers()) do inGroup[TLN.Key(n)] = true end
@@ -809,7 +810,7 @@ EV.TOPUP_WAIT = 90
 function EV.Check()
   if not TLN_DB or not TLN.Active() then return end
   local now = GetServerTime()
-  -- Officers make the next dates of repeating events, at most once an hour. Not until the login
+  -- Officers and raid leaders make the next dates of repeating events, at most once an hour. Not until the login
   -- catch-up is in, or an officer who's been away could bring back a date someone removed, or
   -- write old details over a newer change.
   local catchingUp = ns.Sync and ns.Sync.CatchingUp and ns.Sync.CatchingUp()
@@ -840,7 +841,7 @@ function EV.Check()
           .. TLN.TECH .. "Events|r to say if you're coming.")
       end
       local prompted = "prompt:" .. e.id
-      if TLN.IAmOfficer() and IsInGroup() and not e.attendanceAt and not TLN_DB.reminded[prompted]
+      if TLN.IAmRaidLeader() and IsInGroup() and not e.attendanceAt and not TLN_DB.reminded[prompted]
         and now >= e.start + EV.PROMPT_AFTER_MINUTES * 60 and now <= EV.Ends(e) then
         TLN_DB.reminded[prompted] = true
         local question = "Take attendance for " .. e.title .. " now?"

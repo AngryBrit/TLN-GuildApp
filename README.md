@@ -45,7 +45,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 |-----|--------------|-----------------------|
 | Home | Who's online, what's new since you were last on, your next three events with quick replies, open groups, craft requests you can make, and announcements | Officers post announcements |
 | Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
-| Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly, in server time, with your own time alongside when it's different. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers create events, set a sign-up cut-off, put people on standby, invite and take attendance |
+| Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly, in server time, with your own time alongside when it's different. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers and raid leaders create events, set a sign-up cut-off, put people on standby, invite and take attendance |
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
 | Games | Challenge a guildie to noughts and crosses, Connect four or Battleships, with sounds and a guild leaderboard | Everyone |
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked and keep private notes on members |
@@ -84,6 +84,8 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 | `/tln attune quests` | List the quests in your quest log with their ids, for setting up a new raid's attunement |
 | `/tln export roster\|attendance\|loot` | Copy the roster, attendance or loot history as text |
 | `/tln recruit [name]` | Officers: open recruitment, or an applicant's page (or add them if they're new) |
+| `/tln raidleader` | List the raid leaders |
+| `/tln raidleader add\|remove <name>` | Officers: make someone a raid leader, or stop them being one |
 | `/tln sync` | Fetch the latest updates from guild members who are online |
 | `/tln officerrank <n>` | Set which guild ranks count as officers (default 1, so ranks 0 and 1) |
 | `/tln theme [guild\|blizzard\|ellesmere]` | Change the window's look: the guild's, the game's own (the default) or EllesmereUI's |
@@ -109,6 +111,9 @@ browser until you select **Reset demo data**. The demo's server is on UK time; a
   are matched by character name.
 - **Officers are a rank setting.** Guild ranks 0 to `/tln officerrank` count as officers, checked by
   each player's own addon against the guild roster. Everyone should leave it at the same value.
+- **Raid leaders run events.** Officers can make any member a raid leader from their profile. Raid
+  leaders create and run events, and nothing else. Every player's addon learns the list, so there's
+  no setting to match.
 - **Combat and instances.** The game hides some player and chat information from addons in combat and
   inside instances. The addon skips anything it can't read, so a few warnings and loot captures won't
   fire there. Loot is only collected in a raid instance, not in dungeons or the open world.

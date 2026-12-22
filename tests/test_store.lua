@@ -75,7 +75,9 @@ check(#SENT == 0, "stands down when another member answers first")
 ClearSent()
 ns.Sync.Request(false)
 RunTimers()
-check(SENT[1].msg:sub(1, 1) == "Q" and SENT[2].msg:sub(1, 1) == "R" and SENT[2].channel == "OFFICER", "officers ask on both guild and officer channels")
+local asksR = false
+for _, s in ipairs(SENT) do if s.msg:sub(1, 1) == "R" and s.channel == "OFFICER" then asksR = true end end
+check(SENT[1].msg:sub(1, 1) == "Q" and asksR, "officers ask on both guild and officer channels")
 ClearSent()
 ns.Sync.OnAddonMessage("TLN", "Sofficerguy steele", "GUILD", "Memberlass Hart-")
 RunTimers()

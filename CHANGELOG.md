@@ -28,8 +28,19 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Added
 
-Nothing yet.
+- **Raid leaders.** Officers can make any member a raid leader with **Make raid leader** on their
+  profile, or `/tln raidleader add <name>`. Raid leaders organise raids: they create, change, cancel
+  and remove events, repeat them, put people on standby, invite everyone coming and take attendance.
+  Nothing else changes for them; loot and the other officer tools stay with officers. Everyone's addon
+  learns who the raid leaders are, so there's no setting to match. Players need this version to see a
+  raid leader's events, and once they update, any they missed come through.
+
+### Fixed
+
+- Ready for WoW Forever 1.60.2: the addon won't show as out of date when the game moves to
+  interface 16002.
 
 ## [2.22.0] - 2026-12-20
 ### Changed

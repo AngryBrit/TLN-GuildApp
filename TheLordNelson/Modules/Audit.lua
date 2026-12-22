@@ -39,6 +39,7 @@ AU.KINDS = {
   blacklist = { "blacklist entry", function(r) return r.kind == "guild" and ("<" .. r.name .. ">") or r.name end },
   requests = { "crafting request", function(r) return r.item .. " for " .. r.name end },
   attunements = { "attunement", function(r) return r.name end },
+  raidleaders = { "raid leader", function(r) return r.name end },
   bounties = { "bounty", function(r)
     if r.kind == "claim" then
       local b = TLN.Bounties and TLN.Bounties.Get(r.bounty)

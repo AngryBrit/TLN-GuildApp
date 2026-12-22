@@ -208,7 +208,8 @@ function UI.Show(key, ...)
   for _, d in pairs(tabs) do d.frame:SetShown(d == def) end
   if def.tab.OnShow then def.tab:OnShow(...) end
   local guild = IsInGuild() and GetGuildInfo("player")
-  local role = guild and (TLN.IAmOfficer() and "Officer" or "Member") or "Not in a guild"
+  local role = guild and (TLN.IAmOfficer() and "Officer" or TLN.IAmRaidLeader() and "Raid leader" or "Member")
+    or "Not in a guild"
   UI.role:SetText((guild and (guild .. "  ·  ") or "") .. role)
   UpdateRail()
   UI.frame:Show()
