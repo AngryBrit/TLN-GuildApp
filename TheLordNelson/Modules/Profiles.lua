@@ -96,7 +96,7 @@ local function Sanitize(r)
         local n = TLN.Clean(p.n, 40)
         -- i: the game's icon for it, k: its skill line (both optional: added in 2.11.0)
         if n ~= "" then
-          profs[#profs + 1] = { n = n, s = tonumber(p.s) or 0, m = tonumber(p.m) or 0, i = GameId(p.i), k = GameId(p.k) }
+          profs[#profs + 1] = { n = n, s = TLN.Num(p.s) or 0, m = TLN.Num(p.m) or 0, i = GameId(p.i), k = GameId(p.k) }
         end
       end
     end
@@ -105,7 +105,7 @@ local function Sanitize(r)
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)),
     main = TLN.Pretty(TLN.Clean(r.main, 48)), role = PR.ROLE_LABEL[r.role] and r.role or "",
     spec = TLN.Clean(r.spec, 40), availability = TLN.Clean(r.availability, 80), about = TLN.Clean(r.about, 200),
-    class = TLN.Clean(r.class, 30), level = tonumber(r.level) or 0, profs = profs, att = PR.CleanAtt(r.att),
+    class = TLN.Clean(r.class, 30), level = TLN.Num(r.level) or 0, profs = profs, att = PR.CleanAtt(r.att),
     gear = PR.CleanGear(r.gear), ilvl = Whole(r.ilvl, 5000), -- both optional: added in 2.12.0
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }

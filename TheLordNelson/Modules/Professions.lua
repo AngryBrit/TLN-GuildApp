@@ -431,8 +431,8 @@ local function SanitizeRequest(r)
   if status == "open" then crafter = "" end
   return {
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)), item = item, link = link or "",
-    recipe = math.floor(tonumber(r.recipe) or 0), qty = math.max(1, math.min(200, math.floor(tonumber(r.qty) or 1))),
-    note = TLN.Clean(r.note, 120), mats = r.mats == true, created = tonumber(r.created) or tonumber(r.updated) or 0,
+    recipe = math.floor(TLN.Num(r.recipe) or 0), qty = math.max(1, math.min(200, math.floor(tonumber(r.qty) or 1))),
+    note = TLN.Clean(r.note, 120), mats = r.mats == true, created = TLN.Time(r.created) or TLN.Time(r.updated) or 0,
     status = status, crafter = crafter, crafterName = crafter ~= "" and TLN.Pretty(TLN.Clean(r.crafterName, 48)) or "",
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }

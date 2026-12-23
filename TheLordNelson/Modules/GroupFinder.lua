@@ -28,15 +28,15 @@ local function Sanitize(r)
   local activity = TLN.Clean(r.activity, 50)
   if not owner or owner ~= r.id or (activity == "" and not r.deleted) then return nil end
   local need = type(r.need) == "table" and r.need or {}
-  local updated = tonumber(r.updated) or 0
+  local updated = TLN.Time(r.updated) or 0
   return {
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)), activity = activity,
     kind = GF.KIND_LABEL[r.kind] and r.kind or "other",
     need = { tank = need.tank == true, healer = need.healer == true, dps = need.dps == true },
-    note = TLN.Clean(r.note, 100), level = math.floor(tonumber(r.level) or 0), class = TLN.Clean(r.class, 30),
+    note = TLN.Clean(r.note, 100), level = math.floor(TLN.Num(r.level) or 0), class = TLN.Clean(r.class, 30),
     size = math.max(1, math.min(40, math.floor(tonumber(r.size) or 1))),
     -- A post can't claim to last longer than the longest listing.
-    expires = math.min(tonumber(r.expires) or 0, updated + MAX_MINUTES * 60 + 60),
+    expires = math.min(TLN.Time(r.expires) or 0, updated + MAX_MINUTES * 60 + 60),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end

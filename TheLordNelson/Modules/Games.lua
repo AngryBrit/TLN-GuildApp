@@ -45,7 +45,7 @@ local function Sanitize(r)
   local game = Rules.LABEL[r.game] and r.game
   local winner, loser = TLN.Pretty(TLN.Clean(r.winner, 48)), TLN.Pretty(TLN.Clean(r.loser, 48))
   local wk, lk, owner = TLN.Key(winner), TLN.Key(loser), TLN.Key(r.owner)
-  local at = tonumber(r.at)
+  local at = TLN.Time(r.at)
   if not game or not wk or not lk or wk == "" or lk == "" or wk == lk or not at or not owner then return nil end
   local draw = r.draw == true
   if owner ~= Writer(wk, lk, draw) then return nil end

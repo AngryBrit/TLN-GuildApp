@@ -173,7 +173,7 @@ end
 
 local function SanitizeEvent(r)
   local title = TLN.Clean(r.title, 60)
-  local start = tonumber(r.start)
+  local start = TLN.Time(r.start)
   if title == "" or not start or start <= 0 then return nil end
   local need = type(r.need) == "table" and r.need or {}
   return {
@@ -181,7 +181,7 @@ local function SanitizeEvent(r)
     duration = math.max(15, math.min(720, tonumber(r.duration) or 180)),
     desc = TLN.CleanBlock(r.desc, 500), cancelled = r.cancelled == true,
     need = { tank = Count(need.tank), healer = Count(need.healer), dps = Count(need.dps) },
-    attended = NameList(r.attended), attendanceAt = tonumber(r.attendanceAt), attendanceBy = TLN.Clean(r.attendanceBy, 48),
+    attended = NameList(r.attended), attendanceAt = TLN.Time(r.attendanceAt), attendanceBy = TLN.Clean(r.attendanceBy, 48),
     bench = NameList(r.bench, 40), closes = EV.CLOSES_LABEL[tonumber(r.closes)] and tonumber(r.closes) or 0,
     series = TLN.Clean(r.series, 60), attune = TLN.Clean(r.attune, 48),
     author = TLN.Clean(r.author, 48),
@@ -197,15 +197,15 @@ function EV.FirstReply(su) return su.first or su.updated or 0 end
 local function SanitizeSignup(r)
   local owner, event = TLN.Key(r.owner), TLN.Clean(r.event, 80)
   if not owner or event == "" or r.id ~= event .. ":" .. owner then return nil end
-  local first = tonumber(r.first)
+  local first = TLN.Time(r.first)
   if first and not (first >= 1 and first <= (r.updated or 0)) then first = nil end
-  local statusAt = tonumber(r.statusAt)
+  local statusAt = TLN.Time(r.statusAt)
   if statusAt and not (statusAt >= 1 and statusAt <= (r.updated or 0)) then statusAt = nil end
   return {
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)), event = event,
     status = EV.STATUS_LABEL[r.status] and r.status or "tentative",
     role = EV.ROLE_PLURAL[r.role] and r.role or "dps", note = TLN.Clean(r.note, 60),
-    start = tonumber(r.start) or 0, first = first, statusAt = statusAt,
+    start = TLN.Time(r.start) or 0, first = first, statusAt = statusAt,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -234,7 +234,7 @@ local function Old(t, now) return (t or 0) < now - KEEP_DAYS * DAY end
 -- A repeating event: the details every date gets, the first date, and the days between dates.
 local function SanitizeSeries(r)
   local title = TLN.Clean(r.title, 60)
-  local first, every = tonumber(r.first), tonumber(r.every)
+  local first, every = TLN.Time(r.first), tonumber(r.every)
   if title == "" or not first or first <= 0 or not (every == 7 or every == 14) then return nil end
   local need = type(r.need) == "table" and r.need or {}
   return {

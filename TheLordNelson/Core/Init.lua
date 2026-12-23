@@ -253,6 +253,23 @@ function TLN.Clean(s, max)
   return s:sub(1, max or 200)
 end
 
+-- A number from received data, or nil. tonumber alone isn't enough: the game reads "nan" and "inf"
+-- as numbers, and NaN fails every comparison, so it would slip past the write rules' checks.
+function TLN.Num(v)
+  v = tonumber(v)
+  if not v or v ~= v or v == math.huge or v == -math.huge then return nil end
+  return v
+end
+
+-- A time from received data, or nil: from 1970 to the start of 2100. Times outside that make date()
+-- fail, which would raise errors wherever they're shown or turned into dates.
+TLN.MAX_TIME = 4102444800
+function TLN.Time(v)
+  v = TLN.Num(v)
+  if not v or v < 0 or v > TLN.MAX_TIME then return nil end
+  return v
+end
+
 -- Multi-line text: keeps line breaks, removes escape codes.
 function TLN.CleanBlock(s, max)
   s = tostring(s or ""):gsub("|", ""):gsub("\r", ""):gsub("\t", " ")

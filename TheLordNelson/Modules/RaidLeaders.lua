@@ -48,7 +48,7 @@ local function Sanitize(r)
   if not k or k ~= r.id then return nil end
   -- Times an officer saw them at the rank: never after the record was written.
   local function when(v)
-    v = tonumber(v)
+    v = TLN.Time(v)
     return v and math.max(0, math.min(math.floor(v), tonumber(r.updated) or 0)) or nil
   end
   return {

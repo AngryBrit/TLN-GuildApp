@@ -73,6 +73,30 @@ TLN_DB.officerChars = nil
 SetMe("Memberlass Hart", 4)
 FireEvent("GUILD_ROSTER_UPDATE")
 check(next(Store.All("recruits")) == nil, "the first time, a character that isn't an officer forgets it")
+-- A character in another guild: the addon is dormant, and a rank there says nothing about ours.
+SetMe("Officerguy Steele", 1)
+RC.Save({ name = "Newbie Fairweather" })
+TLN_DB.officerChars = nil
+GUILD_NAME = "The Shire"
+FireEvent("PLAYER_GUILD_UPDATE")
+-- Just left: the addon stays on for a few seconds, but the new guild's roster still doesn't count.
+SetMe("Memberlass Hart", 4)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN.Active() and next(Store.All("recruits")) ~= nil and TLN_DB.officerChars == nil,
+  "just after leaving, the new guild's rank leaves the officer data alone")
+SetMe("Officerguy Steele", 1)
+RunTimers()
+check(not TLN.Active(), "in another guild the addon is dormant")
+SetMe("Memberlass Hart", 4)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(next(Store.All("recruits")) ~= nil and TLN_DB.officerChars == nil, "a character in another guild leaves the officer data alone")
+SetMe("Memberlass Hart", 1)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN_DB.officerChars == nil, "an officer of another guild isn't counted as one of ours")
+SetMe("Officerguy Steele", 1)
+GUILD_NAME = "The Lord Nelson"
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN.Active() and next(Store.All("recruits")) ~= nil, "back in the guild, the officer data is still there")
 
 -- Sync scope: members never ask for, or answer with, officer data
 SetMe("Officerguy Steele", 1)

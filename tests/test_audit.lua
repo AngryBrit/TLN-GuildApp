@@ -88,7 +88,16 @@ ROSTER[3][2] = 0
 TLN_DB.officerChars["someone gone"] = true
 FireEvent("GUILD_ROSTER_UPDATE")
 check(TLN_DB.officerChars["someone gone"] and #AU.List() > 0, "one that isn't on the roster is kept, in case it hasn't loaded")
-TLN_DB.officerChars["someone gone"] = nil
+-- ...but not for good: older versions could save an officer of another guild, who'll never be on ours.
+local T = NOW
+SetNow(T + (ns.TLN.Recruitment.OFFICER_CHAR_DAYS - 1) * 86400)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN_DB.officerChars["someone gone"], "one missing from the roster for a while is still kept")
+SetNow(T + (ns.TLN.Recruitment.OFFICER_CHAR_DAYS + 1) * 86400)
+FireEvent("GUILD_ROSTER_UPDATE")
+check(TLN_DB.officerChars["someone gone"] == nil and #AU.List() > 0,
+  "one missing from the roster for a month is dropped, and the alt still doesn't wipe the log")
+SetNow(T)
 
 -- Losing officer rank wipes it
 SetMe("Officerguy Steele", 4)

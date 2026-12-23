@@ -67,12 +67,12 @@ local function Sanitize(r)
   local link, itemId, name = Loot.ParseLink(r.link)
   local item = name or TLN.Clean(r.item, 80)
   if not TLN.Key(player) or item == "" then return nil end
-  local q = math.floor(tonumber(r.quality) or 1)
+  local q = math.floor(TLN.Num(r.quality) or 1)
   return {
     id = r.id, link = link or "", item = item, itemId = itemId or 0, quality = math.max(0, math.min(8, q)),
     player = player, source = TLN.Clean(r.source, 60), event = TLN.Clean(r.event, 80),
     instance = TLN.Clean(r.instance, 60), difficulty = TLN.Clean(r.difficulty, 30),
-    at = tonumber(r.at) or tonumber(r.updated) or 0, note = TLN.Clean(r.note, 100), author = TLN.Clean(r.author, 48),
+    at = TLN.Time(r.at) or TLN.Time(r.updated) or 0, note = TLN.Clean(r.note, 100), author = TLN.Clean(r.author, 48),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end

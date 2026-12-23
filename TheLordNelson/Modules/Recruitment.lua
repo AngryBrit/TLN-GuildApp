@@ -27,8 +27,8 @@ local function SanitizeRecruit(r)
   return {
     id = r.id, name = TLN.Pretty(TLN.Clean(r.name, 48)), class = TLN.Clean(r.class, 30), spec = TLN.Clean(r.spec, 40),
     level = math.max(0, math.min(200, math.floor(tonumber(r.level) or 0))), source = TLN.Clean(r.source, 60),
-    status = RC.STATUS_LABEL[r.status] and r.status or "applied", trialStart = tonumber(r.trialStart),
-    notes = TLN.CleanBlock(r.notes, 800), author = TLN.Clean(r.author, 48), added = tonumber(r.added) or tonumber(r.updated) or 0,
+    status = RC.STATUS_LABEL[r.status] and r.status or "applied", trialStart = TLN.Time(r.trialStart),
+    notes = TLN.CleanBlock(r.notes, 800), author = TLN.Clean(r.author, 48), added = TLN.Time(r.added) or TLN.Time(r.updated) or 0,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -170,7 +170,15 @@ end
 -- of them is found to have lost the rank.
 ---------------------------------------------------------------------------
 
+RC.OFFICER_CHAR_DAYS = 30 -- how long an officer character missing from the roster still counts
+
 function RC.ForgetIfNotOfficer()
+  -- Only in The Lord Nelson: a rank in another guild says nothing about this guild's officer data,
+  -- and dormant characters must never wipe TLN_DB. The addon stays active for a few seconds after
+  -- leaving the guild, so check the guild itself too. An officer who leaves keeps the data while the
+  -- addon is dormant (it's never shown or sent then); they stay in officerChars, so it's wiped if
+  -- they come back below officer rank.
+  if not TLN.Active() or TLN.GuildStatus() ~= "member" then return false end
   if not TLN_DB or not IsInGuild() or not TLN.RosterLoaded() then return false end
   local _, _, rankIndex = GetGuildInfo("player")
   if type(rankIndex) ~= "number" then return false end -- guild info not loaded yet
@@ -181,18 +189,28 @@ function RC.ForgetIfNotOfficer()
   local fresh = TLN_DB.officerChars == nil
   TLN_DB.officerChars = TLN_DB.officerChars or {}
   local chars = TLN_DB.officerChars
+  -- Each is kept with the last time the roster showed it as an officer. The account's other officers
+  -- that the roster shows have lost the rank don't count any more. One that isn't on the roster at
+  -- all is kept for a while, as it may just not have loaded, but not for good: older versions could
+  -- add an officer of another guild, who will never be on ours.
+  local now = GetServerTime()
+  for k, seen in pairs(chars) do
+    if k ~= me then
+      if TLN.RosterEntry(k) then
+        chars[k] = TLN.IsOfficer(k) and now or nil
+      elseif type(seen) ~= "number" then
+        chars[k] = now -- saved by an older version (true): start counting from now
+      elseif seen < now - RC.OFFICER_CHAR_DAYS * 86400 then
+        chars[k] = nil
+      end
+    end
+  end
   if TLN.IAmOfficer() then
-    chars[me] = true
+    chars[me] = now
     return false
   end
   local was = chars[me]
   chars[me] = nil
-  -- The account's other officers that the roster shows have lost the rank don't count any more.
-  -- One that isn't on the roster at all is kept: it may just not have loaded.
-  for k in pairs(chars) do
-    local m = TLN.RosterEntry(k)
-    if m and not TLN.IsOfficer(k) then chars[k] = nil end
-  end
   -- Only a character we saw as an officer losing the rank wipes anything, and only once no other
   -- character on the account is an officer.
   if not (was or fresh) or next(chars) ~= nil then return false end

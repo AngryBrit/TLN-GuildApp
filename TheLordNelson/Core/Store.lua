@@ -206,7 +206,8 @@ function Store.Apply(col, id, rec, relay)
   if def.channel == "OFFICER" and not TLN.IAmOfficer() then return false end
 
   rec.updated = tonumber(rec.updated) or 0
-  if rec.updated > GetServerTime() + Store.FUTURE_SLACK then return false end
+  -- NaN, infinities and times date() can't handle would get past the write rules' time checks.
+  if not TLN.Time(rec.updated) or rec.updated > GetServerTime() + Store.FUTURE_SLACK then return false end
   rec.updatedBy = TLN.Clean(rec.updatedBy, 48)
   rec.createdBy = TLN.Clean(rec.createdBy, 48)
   rec.deleted = rec.deleted == true or nil

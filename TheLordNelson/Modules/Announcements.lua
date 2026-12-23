@@ -14,7 +14,7 @@ local function Sanitize(r)
   if title == "" then return nil end
   return {
     id = r.id, title = title, body = TLN.CleanBlock(r.body, 1000), pinned = r.pinned == true,
-    posted = tonumber(r.posted) or 0, author = TLN.Clean(r.author, 48),
+    posted = TLN.Time(r.posted) or 0, author = TLN.Clean(r.author, 48),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end

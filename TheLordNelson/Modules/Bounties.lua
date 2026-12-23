@@ -57,7 +57,7 @@ local function Sanitize(r)
     local hunter, bounty = TLN.Pretty(TLN.Clean(r.hunter, 48)), TLN.Clean(r.bounty, 80)
     if not TLN.Key(hunter) or bounty == "" or not CLAIM_STATUS[r.status] then return nil end
     rec.kind, rec.bounty, rec.hunter, rec.status = "claim", bounty, hunter, r.status
-    rec.note, rec.at = TLN.Clean(r.note, 150), math.floor(tonumber(r.at) or 0)
+    rec.note, rec.at = TLN.Clean(r.note, 150), math.floor(TLN.Time(r.at) or 0)
     return rec
   end
   if r.kind ~= "bounty" or (r.status ~= "open" and r.status ~= "done") then return nil end
@@ -67,11 +67,11 @@ local function Sanitize(r)
   rec.gold = math.max(0, math.min(BT.MAX_GOLD, math.floor(tonumber(r.gold) or 0)))
   rec.points = math.max(1, math.min(100, math.floor(tonumber(r.points) or 1)))
   rec.note = TLN.Clean(r.note, 150)
-  rec.at, rec.ends = math.floor(tonumber(r.at) or 0), math.floor(tonumber(r.ends) or 0)
+  rec.at, rec.ends = math.floor(TLN.Time(r.at) or 0), math.floor(TLN.Time(r.ends) or 0)
   if r.status == "done" then
     rec.hunter = TLN.Pretty(TLN.Clean(r.hunter, 48))
     if not TLN.Key(rec.hunter) then return nil end
-    rec.doneAt = math.floor(tonumber(r.doneAt) or 0)
+    rec.doneAt = math.floor(TLN.Time(r.doneAt) or 0)
     rec.confirmedBy = TLN.Clean(r.confirmedBy, 48)
     rec.paid = r.paid == true or nil
   end

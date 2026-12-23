@@ -201,9 +201,9 @@ local function Sanitize(r)
   local latest = GetServerTime() + Store.FUTURE_SLACK
   if type(r.reports) == "table" then
     for _, rep in ipairs(r.reports) do
-      if type(rep) == "table" and #reports < MAX_WIRE_REPORTS * 2 and (tonumber(rep.at) or 0) <= latest then
+      if type(rep) == "table" and #reports < MAX_WIRE_REPORTS * 2 and (TLN.Time(rep.at) or 0) <= latest then
         local clean = {
-          id = TLN.Clean(rep.id, 80), by = TLN.Clean(rep.by, 48), at = tonumber(rep.at) or 0,
+          id = TLN.Clean(rep.id, 80), by = TLN.Clean(rep.by, 48), at = TLN.Time(rep.at) or 0,
           text = TLN.Clean(rep.text, 300), r = BL.ReasonsCsv(BL.ParseReasons(rep.r)),
         }
         if clean.id ~= "" then reports[#reports + 1] = clean end
@@ -214,7 +214,7 @@ local function Sanitize(r)
     id = r.id, name = name, kind = kind,
     class = guild and "" or TLN.Clean(r.class, 30), guild = guild and "" or TLN.Clean(r.guild, 60),
     reasons = reasons, severity = r.severity, status = r.status,
-    addedBy = TLN.Clean(r.addedBy, 48), added = tonumber(r.added) or 0,
+    addedBy = TLN.Clean(r.addedBy, 48), added = TLN.Time(r.added) or 0,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy,
     deleted = r.deleted, reports = reports,
   }

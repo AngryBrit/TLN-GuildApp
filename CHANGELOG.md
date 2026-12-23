@@ -28,8 +28,17 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Fixed
 
-Nothing yet.
+- Playing a character in another guild no longer clears, or holds on to, the account's officer
+  data and officer log. Only a rank in The Lord Nelson counts now. A character that older versions
+  noted as an officer because of a rank in another guild stops counting after a month.
+
+### Security
+
+- Times and numbers in records from other players are checked properly. A time that isn't a real
+  number, or that's centuries out, can no longer get round the checks on when votes, loot, bounty
+  claims and group posts can be recorded, or cause error messages when it's shown.
 
 ## [2.24.0] - 2026-12-22
 ### Changed

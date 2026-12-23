@@ -78,6 +78,35 @@ check(AN.Get("future1") == nil and Store.Watermark("announcements") == wmBefore,
 Receive(ns, "announcements", "soon1", { title = "Soon", posted = NOW, author = "Otherofficer Quayle",
   updated = NOW + 60, updatedBy = "Otherofficer Quayle" }, "GUILD", "Otherofficer Quayle-")
 check(AN.Get("soon1") ~= nil, "a minute ahead is fine: clocks differ a little")
+-- NaN fails every comparison, so it would slip past this check and the write rules' time limits.
+check(not Store.Apply("announcements", "nan1", { title = "NaN", posted = NOW, author = "Otherofficer Quayle",
+  updated = 0 / 0, updatedBy = "Otherofficer Quayle" }) and AN.Get("nan1") == nil, "a record whose time isn't a number is refused")
+check(not Store.Apply("announcements", "inf1", { title = "Inf", posted = NOW, author = "Otherofficer Quayle",
+  updated = -math.huge, updatedBy = "Otherofficer Quayle" }) and AN.Get("inf1") == nil, "a record with an endless time is refused")
+check(not Store.Apply("announcements", "old1", { title = "Old", posted = NOW, author = "Otherofficer Quayle",
+  updated = -1e20, updatedBy = "Otherofficer Quayle" }) and AN.Get("old1") == nil, "a record with a time date() can't show is refused")
+
+-- Numbers and times inside records: the game reads "nan" and "inf" as numbers, so sanitizers use
+-- TLN.Num and TLN.Time, never tonumber alone.
+local TLN = ns.TLN
+check(TLN.Num(0 / 0) == nil and TLN.Num(math.huge) == nil and TLN.Num(-math.huge) == nil and TLN.Num("x") == nil,
+  "TLN.Num refuses NaN, infinities and text")
+check(TLN.Num("12") == 12 and TLN.Num(-3.5) == -3.5, "TLN.Num keeps real numbers")
+check(TLN.Time(NOW) == NOW and TLN.Time(tostring(NOW)) == NOW, "TLN.Time keeps real times")
+check(TLN.Time(-1) == nil and TLN.Time(-1e20) == nil and TLN.Time(1e20) == nil and TLN.Time(0 / 0) == nil,
+  "TLN.Time refuses times date() can't show")
+local function Finite(v) return type(v) == "number" and v == v and v >= 0 and v <= TLN.MAX_TIME end
+local bad = { 0 / 0, math.huge, -math.huge, -1e20, 1e20 }
+for _, v in ipairs(bad) do
+  local loot = Store.Def("loot").sanitize({ id = "l1", player = "Bob Tanner", item = "Sword", at = v, updated = NOW })
+  check(loot and Finite(loot.at), "a loot time of " .. tostring(v) .. " is made safe")
+  local vote = Store.Def("pollvotes").sanitize({ id = "p1:bob tanner", owner = "Bob Tanner", poll = "p1", choice = 1, closes = v, updated = NOW })
+  check(vote and Finite(vote.closes), "a vote's closing time of " .. tostring(v) .. " is made safe")
+  local post = Store.Def("groups").sanitize({ id = "bob tanner", owner = "Bob Tanner", activity = "Dungeon", expires = v, updated = NOW })
+  check(post and Finite(post.expires), "a group's end of " .. tostring(v) .. " is made safe")
+  local claim = Store.Def("bounties").sanitize({ id = "c1", kind = "claim", hunter = "Bob Tanner", bounty = "b1", status = "pending", at = v, updated = NOW })
+  check(claim and Finite(claim.at), "a bounty claim's time of " .. tostring(v) .. " is made safe")
+end
 Store.All("announcements").far = { id = "far", title = "Far", posted = NOW, updated = 4000000000, updatedBy = "Otherofficer Quayle" }
 check(Store.Watermark("announcements") <= NOW + Store.FUTURE_SLACK, "the catch-up time is never later than now")
 Store.Init()

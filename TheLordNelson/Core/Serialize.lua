@@ -87,7 +87,9 @@ function Codec.Deserialize(s)
       return Codec.Unescape(tok:sub(2))
     elseif kind == "n" then
       local n = tonumber(tok:sub(2))
-      if not n then error("bad number") end
+      -- Refuse NaN and infinities (as TLN.Num does): NaN fails every comparison, so it would slip
+      -- past the time checks in the store and the write rules.
+      if not n or n ~= n or n == math.huge or n == -math.huge then error("bad number") end
       return n
     elseif tok == "t" then
       return true

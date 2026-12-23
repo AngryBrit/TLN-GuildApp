@@ -37,8 +37,8 @@ local function SanitizePoll(r)
   local options = CleanOptions(r.options)
   if question == "" or #options < 2 then return nil end
   return {
-    id = r.id, question = question, options = options, closes = tonumber(r.closes) or 0,
-    opened = tonumber(r.opened) or 0, author = TLN.Clean(r.author, 48),
+    id = r.id, question = question, options = options, closes = TLN.Time(r.closes) or 0,
+    opened = TLN.Time(r.opened) or 0, author = TLN.Clean(r.author, 48),
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
@@ -57,11 +57,11 @@ Store.Register(POLLS, { code = "po", write = "officer", sanitize = SanitizePoll,
 local function SanitizeVote(r)
   local owner, poll = TLN.Key(r.owner), TLN.Clean(r.poll, 80)
   if not owner or poll == "" or r.id ~= poll .. ":" .. owner then return nil end
-  local choice = math.floor(tonumber(r.choice) or 0)
+  local choice = math.floor(TLN.Num(r.choice) or 0)
   if choice < 1 or choice > PO.MAX_OPTIONS then return nil end
   return {
     id = r.id, owner = owner, name = TLN.Pretty(TLN.Clean(r.name, 48)), poll = poll, choice = choice,
-    closes = tonumber(r.closes) or 0,
+    closes = TLN.Time(r.closes) or 0,
     updated = r.updated, updatedBy = r.updatedBy, createdBy = r.createdBy, deleted = r.deleted,
   }
 end
