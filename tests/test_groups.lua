@@ -24,7 +24,7 @@ check(#sent == 1 and sent[1].code == "gf" and sent[1].channel == "GUILD", "post 
 check(GF.Mine() == r and GF.NeedsText(r) == "Healer" and GF.TimeLeft(r) == "30 min left", "my post, needs and time left")
 check(select(2, GF.Post({ activity = "  " })) ~= nil, "activity is required")
 GF.Post({ activity = "Stockades", minutes = 999 })
-check(#GF.List() == 1 and GF.Mine().activity == "Stockades" and GF.Mine().expires == T0 + 3600,
+check(#GF.List() == 1 and GF.Mine().activity == "Stockades" and GF.Mine().expires == NOW + 3600,
   "posting again replaces my post; an unknown length means an hour")
 check(GF.TimeLeft(GF.Mine()) == "1h left" and GF.NeedsText(GF.Mine()) == "Anyone", "hour format and no needs")
 
@@ -78,7 +78,7 @@ ns.Sync.OnAddonMessage("TLN", "Jtank", "GUILD", "Altylass Hart")
 check(not Printed("would like to join"), "requests from outside the guild, or not whispered, are ignored")
 
 -- Expiry
-SetNow(T0 + 3601)
+SetNow(NOW + 3601)
 check(GF.Mine() == nil and #GF.List() == 1 and GF.List()[1].owner == "otherofficer quayle", "posts disappear when they run out")
 Receive(ns, "groups", "altylass hart", post("Altylass Hart", { expires = T0 + 3000, updated = T0 + 2 }), "GUILD", "Altylass Hart-")
 check(GF.Get("altylass hart") == nil, "an expired post isn't accepted")

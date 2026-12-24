@@ -289,11 +289,34 @@ function Sync.Rewind(codes, since, version)
   TLN_DB.rewind = r
 end
 
--- The time to ask for a collection from: the newest record held, or earlier if it's being asked again.
+-- How far each collection has really been caught up: TLN_DB.caught = { [code] = time }. The newest record
+-- held isn't enough: one saved here or received live moves that on to today, past whatever was changed
+-- while we were away. Only records from someone answering our catch-up move this on (see OnRecord), as
+-- they come oldest first, so having one means having what came before it.
+local function Caught()
+  TLN_DB.caught = type(TLN_DB.caught) == "table" and TLN_DB.caught or {}
+  return TLN_DB.caught
+end
+
+-- Before anything's written this session. A collection with no time yet (the first run since these were
+-- kept) starts from the newest record held, as before.
+function Sync.OnLoad()
+  local caught = Caught()
+  for name, def in pairs(Store.defs) do
+    if type(caught[def.code]) ~= "number" then caught[def.code] = math.floor(Store.Watermark(name)) end
+  end
+end
+
+-- A collection's records were wiped: ask for all of it next time.
+function Sync.ForgetCaught(def) Caught()[def.code] = 0 end
+
+-- The time to ask for a collection from: how far it's been caught up, or the newest record held if that's
+-- older (records expire), or earlier still if it's being asked again. Whole seconds, as Q has little room.
 local function Mark(name, def)
   local w = Store.Watermark(name)
+  w = math.min(w, Caught()[def.code] or w)
   local r = TLN_DB.rewind and TLN_DB.rewind.marks[def.code]
-  return r and math.min(w, r) or w
+  return math.floor(r and math.min(w, r) or w)
 end
 
 local function Marks(kind)
@@ -363,6 +386,35 @@ local awaiting = {}
 local asked = {}      -- [scope] = GetTime() of our last request, so answers to it are recognised
 local ANSWER_SECONDS = 300 -- how long after asking an answer still counts
 local REASK_SECONDS = 30   -- unanswered this long, ask again when someone with the addon turns up
+-- Someone who's asked for updates and not had them yet may be missing plenty, so their copy isn't
+-- a good one to catch up from. asking["Q"/"R" .. key] = GetTime() they first asked, until we see someone
+-- who's caught up themselves answer them. source[same] = true for whoever's answering us and isn't asking.
+local asking, source = {}, {}
+local ASKING_SECONDS = 60  -- asking for longer than this: nobody better is on, so their answer will do
+local QUIET_SECONDS = 20   -- an answer's finished once nothing's come from it for this long
+local lastAnswer = -math.huge -- GetTime() we last heard from someone answering us
+
+-- True once our request in this scope has been answered and everything's arrived.
+local function CaughtUp(scope)
+  return asked[scope] ~= nil and not awaiting[scope] and GetTime() - lastAnswer >= QUIET_SECONDS
+end
+function Sync.CaughtUp() return CaughtUp("Q") end
+
+-- fn runs each time the guild's updates have finished coming in.
+local caughtUpFns, caughtUpCheck = {}, false
+function Sync.OnCaughtUp(fn) caughtUpFns[#caughtUpFns + 1] = fn end
+
+local function WhenCaughtUp()
+  if caughtUpCheck then return end
+  caughtUpCheck = true
+  C_Timer.After(QUIET_SECONDS + 1, function()
+    caughtUpCheck = false
+    if not TLN.Active() or awaiting.Q then return end -- asked again since: that answer sets this off
+    if not CaughtUp("Q") then WhenCaughtUp() return end
+    for _, fn in ipairs(caughtUpFns) do fn() end
+  end)
+end
+
 local reportUntil = 0 -- after a sync someone asked for, say how many updates came in until then
 local REPORT_WINDOW = 120
 
@@ -461,6 +513,9 @@ TLN.On("GUILD_ROSTER_UPDATE", function()
     if not m.online and users[m.key] and GetTime() - users[m.key].t > 60 then
       users[m.key], helloed[m.key] = nil, nil
     end
+    if not m.online and not (heard[m.key] and GetTime() - heard[m.key] < HEARD_SECONDS) then
+      for _, scope in ipairs({ "Q", "R" }) do asking[scope .. m.key], source[scope .. m.key] = nil, nil end
+    end
   end
 end)
 
@@ -487,6 +542,15 @@ local function OnRecord(payload, channel, sender)
   end
   if channel == "WHISPER" then lastRelay = GetTime() end
   if Store.Apply(def.name, msg.i, msg.r, channel == "WHISPER") and channel == "WHISPER" then NoteReceived() end
+  if channel == "WHISPER" and source[(IsOfficerScope(def) and "R" or "Q") .. TLN.Key(sender)] then
+    -- Part of an answer to our catch-up. A record we refused doesn't count, so it's asked for again.
+    local at = TLN.Time(msg.r.updated)
+    local kept = Store.All(def.name)[msg.i]
+    if at and kept and (kept.updated or 0) >= at then
+      local caught = Caught()
+      caught[def.code] = math.max(caught[def.code] or 0, math.floor(math.min(at, GetServerTime())))
+    end
+  end
 end
 
 -- Nobody answered our last request (no one else with the addon was online): someone who's just
@@ -520,6 +584,7 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
       -- Whispered records are relays, so only from someone we're catching up with.
       if not Sync.IsPeer(sk) then return end
       peers[sk] = math.max(peers[sk], GetTime() + PEER_RENEW)
+      if source["Q" .. sk] ~= nil or source["R" .. sk] ~= nil then lastAnswer = GetTime() end
     end
     CleanBuffers()
     local bk = sk .. ":" .. channel .. ":" .. id
@@ -541,11 +606,15 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
   elseif kind == "Q" or kind == "R" or kind == "U" then
     -- Someone wants updates. Wait a random moment; the first to answer tells the rest to stand down.
     -- Q and U from the same person are one request (U lists the newer guild collections), so they
-    -- share an answer, whichever arrives first.
+    -- share an answer, whichever arrives first. If we're still waiting for our own updates, or they're
+    -- still coming in, we hang back longer, and answer only if nobody better has by then (two people
+    -- logging in together may have only each other).
     local officerScope = kind == "R"
     if officerScope and (channel ~= "OFFICER" or not TLN.IAmOfficer() or not TLN.IsOfficer(sender)) then return end
     if not officerScope and channel ~= "GUILD" then return end
-    local pk = (officerScope and "R" or "Q") .. sk
+    local scope = officerScope and "R" or "Q"
+    local pk = scope .. sk
+    asking[pk], source[pk] = asking[pk] or GetTime(), nil
     local marks = ParseMarks(msg:sub(2))
     local entry = pending[pk]
     if entry then
@@ -556,13 +625,20 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
     end
     entry = { marks = marks, gotQ = kind ~= "U" }
     pending[pk] = entry
-    C_Timer.After(1 + math.random() * 6, function()
+    local function Answer(last)
       if pending[pk] ~= entry then return end
+      local ready = CaughtUp(scope)
+      if not ready and not last then
+        C_Timer.After(10 + math.random() * 6, function() Answer(true) end)
+        return
+      end
       pending[pk] = nil
+      if ready then asking[pk] = nil end
       Enqueue((officerScope and "T" or "S") .. sk, officerScope and "OFFICER" or "GUILD")
       -- A U on its own (its Q went missing) only covers the collections it lists.
       SendSince(entry.marks, officerScope, "WHISPER", sender, not entry.gotQ)
-    end)
+    end
+    C_Timer.After(1 + math.random() * 6, function() Answer(false) end)
 
   elseif kind == "S" or kind == "T" then
     -- "I'm answering": S on the guild channel, T on the officer channel from an officer only.
@@ -575,11 +651,14 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
       -- our last sync.
       if not asked[scope] or GetTime() - asked[scope] > ANSWER_SECONDS then return end
       AddPeer(sk)
+      -- If they've only just asked for updates themselves, take what they have but keep asking.
+      local since = asking[scope .. sk]
+      local settled = not since or GetTime() - since >= ASKING_SECONDS
+      source[scope .. sk], lastAnswer = not since, GetTime()
       if awaiting[scope] then
-        awaiting[scope] = nil
         -- Asked again for collections an older version refused (Sync.Rewind): done, if they have them.
         local rw = TLN_DB.rewind
-        if scope == "Q" and rw and users[sk] and VersionNumber(users[sk].v) >= VersionNumber(rw.version)
+        if settled and scope == "Q" and rw and users[sk] and VersionNumber(users[sk].v) >= VersionNumber(rw.version)
           and GetServerTime() >= (tonumber(rw.set) or 0) + Sync.REWIND_HOLD then
           TLN_DB.rewind = nil
         end
@@ -587,10 +666,19 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
         local marks = {}
         for _, def in pairs(Store.defs) do marks[def.code] = last end
         SendSince(marks, scope == "R", "WHISPER", sender)
-        TLN_DB.sync[scope] = GetServerTime()
+        if settled then
+          awaiting[scope] = nil
+          TLN_DB.sync[scope] = GetServerTime()
+          if scope == "Q" then WhenCaughtUp() end
+        else
+          C_Timer.After(ASKING_SECONDS + math.random() * 5, function()
+            if awaiting[scope] and GetTime() - asked[scope] >= REASK_SECONDS then Sync.Request(false) end
+          end)
+        end
       end
     else
       pending[scope .. target] = nil
+      if not asking[scope .. sk] then asking[scope .. target] = nil end
     end
 
   elseif kind == "H" then

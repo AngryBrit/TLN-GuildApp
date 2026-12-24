@@ -10,7 +10,7 @@ end
 -- Time ------------------------------------------------------------------
 NOW = 1765000000
 function SetNow(t) NOW = t end
-function GetServerTime() return NOW end
+function GetServerTime() return math.floor(NOW) end -- whole seconds, as in the game; GetTime has fractions
 function GetTime() return NOW end
 -- The realm's clock: REALM_LEAD seconds ahead of GMT, read through REALM_API, "local"
 -- (C_DateAndTime.GetServerTimeLocal), "game" (GetGameTime) or "both". With no lead the game doesn't
@@ -73,23 +73,51 @@ function Printed(pattern)
 end
 
 -- Timers ---------------------------------------------------------------------
-local timers = {}
+-- A test clock: each timer runs when it's due, soonest first (two due together run in the order they
+-- were set), and the time moves on to each as it runs, as it does in the game.
+--   Advance(seconds)  runs what falls due in that time, leaving the clock that much later
+--   RunTimers()       runs everything waiting, however far off, so the clock ends at the last one
+-- Both leave NOW on a whole second, so a test can use it as a record's time.
+local timers, timerSeq = {}, 0
+local function SetTimer(delay, fn)
+  timerSeq = timerSeq + 1
+  timers[#timers + 1] = { due = NOW + math.max(0, delay or 0), seq = timerSeq, fn = fn }
+end
 C_Timer = {
-  After = function(_, fn) timers[#timers + 1] = fn end,
-  NewTimer = function(_, fn)
+  After = SetTimer,
+  NewTimer = function(delay, fn)
     local t = { cancelled = false }
     function t:Cancel() self.cancelled = true end
-    timers[#timers + 1] = function() if not t.cancelled then fn() end end
+    SetTimer(delay, function() if not t.cancelled then fn() end end)
     return t
   end,
   NewTicker = function() return { Cancel = function() end } end, -- tests call the ticked function directly
 }
+-- Runs the soonest timer due by `limit` (any, if nil). Returns false if there isn't one.
+local function RunNext(limit)
+  local best
+  for i, t in ipairs(timers) do
+    local b = best and timers[best]
+    if (not limit or t.due <= limit) and (not b or t.due < b.due or (t.due == b.due and t.seq < b.seq)) then best = i end
+  end
+  if not best then return false end
+  local t = table.remove(timers, best)
+  NOW = math.max(NOW, t.due)
+  t.fn()
+  return true
+end
+function Advance(seconds)
+  local stop = NOW + seconds
+  while RunNext(stop) do end
+  NOW = math.ceil(math.max(NOW, stop))
+end
 function RunTimers()
   local n = 0
-  while #timers > 0 and n < 100000 do
-    table.remove(timers, 1)()
+  while RunNext() do
     n = n + 1
+    if n >= 100000 then error("RunTimers: timers keep setting more timers", 2) end
   end
+  NOW = math.ceil(NOW)
 end
 
 -- Frames and events -------------------------------------------------------------
@@ -280,6 +308,13 @@ function LoadAddon()
   return ns
 end
 
+-- Logs out: every copy of the addon loaded so far stops hearing events and its timers are dropped, so
+-- LoadAddon and Boot can start a new session (pass Boot the TLN_DB to keep).
+function EndSession()
+  for i = #eventFrames, 1, -1 do eventFrames[i] = nil end
+  for i = #timers, 1, -1 do timers[i] = nil end
+end
+
 -- Loads saved data, logs in and loads the guild roster.
 function Boot(db)
   TLN_DB = db
@@ -301,6 +336,14 @@ function DeliverRaw(ns, col, id, rec, channel, sender)
   for _, msg in ipairs(ns.Sync.Chunks(ns.Sync.Encode(def, id, rec))) do
     ns.Sync.OnAddonMessage("TLN", msg, channel, sender)
   end
+end
+
+-- Has an online member answer our login catch-up with nothing new, so this copy counts as caught up.
+function CatchUp(ns, answerer)
+  Advance(20) -- the request goes out 15 seconds after login
+  ns.Sync.OnAddonMessage("TLN", "S" .. ns.TLN.MyKey(), "GUILD", (answerer or "Memberlass Hart") .. "-")
+  Advance(30)
+  if not ns.Sync.CaughtUp() then error("CatchUp: our request wasn't answered", 2) end
 end
 
 -- Decodes every record message sent so far: list of { code, id, rec, channel, target }.

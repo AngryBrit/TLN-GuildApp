@@ -2,6 +2,7 @@
 
 local ns = LoadAddon()
 Boot({})
+CatchUp(ns) -- until then, changes stay in this copy (test_catchup.lua)
 RunTimers()
 local TLN, PR, Store = ns.TLN, ns.TLN.Profiles, ns.Store
 

@@ -194,13 +194,14 @@ RunTimers()
 check(Store.HeldCount() == 0, "and they're dropped after a while")
 
 -- Demoted: what they did before still comes through a catch-up, nothing after
+FireEvent("GUILD_ROSTER_UPDATE") -- a sighting at the rank right now
 local lastSeen = NOW
 local before = NOW - 300
 SetNow(NOW + 2 * DAY)
 setRank("Raidlead Morrow", 3)
 RunTimers()
 local tomb = Store.All("raidleaders")["raidlead morrow"]
-check(tomb and tomb.deleted and tomb.updated == NOW and tomb.till == lastSeen,
+check(tomb and tomb.deleted and tomb.updated > NOW - 60 and tomb.till == lastSeen,
   "an officer's copy records until when they had the rank")
 check(not TLN.IsRaidLeader("Raidlead Morrow") and #RL.List() == 0, "they're a member again")
 Receive(ns, "events", "late-live", event("Late raid", "Raidlead Morrow", { updated = NOW }), "GUILD", "Raidlead Morrow-")
@@ -219,12 +220,12 @@ SetMe("Officerguy Steele", 1)
 setRank("Raidlead Morrow", 2)
 RunTimers()
 local again = Store.Get("raidleaders", "raidlead morrow")
-check(again and again.seen == NOW, "promoted again: recorded again, with when an officer saw them at the rank")
+check(again and again.seen > NOW - 60, "promoted again: recorded again, with when an officer saw them at the rank")
 local logged = #TLN.Audit.List("raidlead morrow")
 SetNow(NOW + RL.REFRESH + 1)
 FireEvent("GUILD_ROSTER_UPDATE")
 RunTimers()
-check(Store.Get("raidleaders", "raidlead morrow").seen == NOW, "an officer's copy brings that up to date daily")
+check(Store.Get("raidleaders", "raidlead morrow").seen > NOW - 60, "an officer's copy brings that up to date daily")
 check(#TLN.Audit.List("raidlead morrow") == logged, "without filling the officer log")
 ClearSent()
 FireEvent("GUILD_ROSTER_UPDATE")
@@ -275,10 +276,11 @@ SetNow(RL.RELEASED + 30 * DAY)
 local ns3 = LoadAddon()
 local db = { raidLeadersRewound = true, rewind = { marks = { ev = RL.RELEASED, es = RL.RELEASED }, version = "2.23.0" },
   data = { events = { newest = event("Newest", "Officerguy Steele", { updated = NOW, id = "newest" }) } } }
+local bootedAt = NOW
 Boot(db)
 RunTimers()
 check(db.raidLeaderRankRewound and db.rewind and db.rewind.marks.ev == RL.RELEASED and db.rewind.marks.es == RL.RELEASED
-  and db.rewind.marks.lo == nil and db.rewind.version == "2.24.0" and db.rewind.set == NOW,
+  and db.rewind.marks.lo == nil and db.rewind.version == "2.24.0" and db.rewind.set == bootedAt,
   "an update from 2.23.0 asks for events again too")
 check(db.raidLeadersRewound == nil, "and forgets 2.23.0's flag")
 ClearSent()

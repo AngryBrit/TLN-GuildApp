@@ -34,6 +34,8 @@ Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
 | `data[collection][id]` | The shared records, one table per collection. |
 | `settings` | This player's settings, filled from `TLN.DEFAULTS` for anything missing. |
 | `sync` | When this player last finished a catch-up, per scope (guild and officer). |
+| `caught` | How far each collection has really been caught up, by wire code. The next catch-up asks from there. |
+| `profileUnshared` | Characters whose profile has changes from the game that aren't shared yet, as nobody has answered a catch-up. |
 | `pendingLoot` | Drops waiting for an officer to record, when they record by hand. Never shared. |
 | `autoLoot` | Drops this officer recorded automatically in the last day, so a repeated message isn't recorded twice. Never shared. |
 | `games[character]` | That character's games in progress, and finished ones for a day. Shared only with the opponent, a move at a time. |
@@ -278,7 +280,7 @@ author whose key sorts first; then the record whose canonical text (keys sorted)
 collection can give its own rule (`wins` in `Store.Register`): loot does (see "Loot capture").
 
 **Catching up at login.** About 15 seconds after login, the addon sends `Q` (and `R`, for officers)
-with the newest `updated` time it holds for each collection. Everyone who can answer waits a random
+with the time each collection has been caught up to. Everyone who can answer waits a random
 1 to 7 seconds. The first to answer announces it with `S`/`T`, so the rest stand down, then whispers
 every record newer than the requester's times, minus a day's overlap to cover clock differences and
 missed messages. On seeing someone answer, the requester whispers back anything it changed since its
@@ -294,6 +296,21 @@ Each collection's records are sent **oldest first**, and a record is queued only
 A transfer cut short then leaves the requester with everything up to some time, so its watermark is
 honest and the next catch-up carries on from there. `Store.Put` refuses a record too big to send
 (over 60 chunks), since every receiver would drop it.
+
+The time asked from is `TLN_DB.caught`, not just the newest record held: a record saved here or received
+live is dated today, and would hide whatever changed while the player was away. Only records in an
+answer to our own catch-up move it on, and only those we keep.
+
+**Someone still catching up isn't a good source.** A copy that's waiting for its own answer, or still
+receiving it (nothing for 20 seconds means it's finished), waits 10 to 16 seconds more before answering
+anyone, and only does if nobody else has. Two people logging in together may have only each other.
+Older versions answer straight away, so the requester checks too: it sees everyone's `Q`, and if its
+answerer has asked within the last minute and not been answered, it takes the records but keeps asking,
+a minute later. By then nobody better is on. An answerer who's asking never moves `caught` on.
+
+**My own profile waits for the catch-up.** The copy here may be old, if I last played on another
+computer. Until `Sync.CaughtUp()`, what `PR.RefreshFromGame` reads stays in this copy only, with the
+profile's old time, so a newer profile from the guild still replaces it. `Sync.OnCaughtUp` then shares it.
 
 If nobody answers (no one else with the addon was online), the request is sent again, a few seconds
 after the first `V` or `H` that arrives 30 seconds or more after it.

@@ -702,6 +702,7 @@ TLN.On("ADDON_LOADED", function(name)
   end
   TLN.since = TLN.LastOnSince()
   ns.Store.Init()
+  ns.Sync.OnLoad() -- before a module writes anything
   for _, mod in ipairs(TLN.modules) do
     if mod.OnLoad then mod.OnLoad() end
   end

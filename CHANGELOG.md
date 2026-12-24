@@ -28,8 +28,16 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+### Fixed
 
-Nothing yet.
+- Coming back after time away, you now get everything that changed while you were gone. Saving
+  something, or a guildie changing something, just before your addon caught up could make it skip
+  weeks of older changes for good.
+- Someone who's only just logged in no longer answers your catch-up ahead of a guildie who's up to
+  date. If nobody better is on, you get what they have and your addon asks again a minute later.
+- Logging in on a second computer no longer puts an old role, spec or availability back on your
+  profile for the whole guild. Your level, professions and gear are shared once your addon has caught
+  up. Until then, only you see the change.
 
 ## [2.25.0] - 2026-12-23
 ### Fixed

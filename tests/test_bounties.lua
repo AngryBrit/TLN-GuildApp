@@ -36,11 +36,13 @@ check(select(2, BT.Post({ target = TARGET, gold = "200000", points = 3, days = 7
 b = BT.Post({ target = "sneakyloot fenn", gold = "1,500g", points = 3, days = 7, note = "Usually in Westfall" })
 check(b and b.kind == "bounty" and b.status == "open" and b.target == TARGET and b.gold == 1500 and b.points == 3,
   "an officer posts a bounty")
+local posted = NOW
 check(b.ends == NOW + 7 * 86400, "it lasts as long as they chose")
 local sent = Sent("bt")
 check(#sent == 1 and sent[1].channel == "GUILD", "it's shared with the guild")
 local ID = b.id
 
+SetNow(posted) -- sending it took a moment
 check(BT.RewardText(b) == "1,500g and 3 points", "the reward reads well")
 check(BT.StatusText(b) == "Open, 7 days left", "and how long's left")
 check(BT.ForTarget("Sneakyloot Fenn-SomeRealm") == b, "it's found by the target's name")

@@ -219,6 +219,7 @@ function RC.ForgetIfNotOfficer()
     if def.channel == "OFFICER" then
       if next(Store.All(col)) ~= nil then had = true end
       wipe(Store.All(col))
+      ns.Sync.ForgetCaught(def)
     end
   end
   if TLN.Audit and TLN.Audit.Forget() then had = true end -- the officer log too

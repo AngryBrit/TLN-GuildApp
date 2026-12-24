@@ -294,10 +294,8 @@ local function CopyOf(p)
   return c
 end
 
--- Saves my profile with the given fields changed. Returns record or nil, error.
-function PR.SaveMine(fields)
-  local me = TLN.MyKey()
-  if not me then return nil, "Not ready yet." end
+-- My profile with the given fields changed, not saved yet.
+local function Changed(me, fields)
   local p = CopyOf(PR.Mine())
   p.owner, p.name = me, TLN.Me()
   for k, v in pairs(fields or {}) do p[k] = v end
@@ -310,7 +308,37 @@ function PR.SaveMine(fields)
   p.class = p.class or ""
   p.level = p.level or 0
   p.profs = p.profs or {}
-  return Store.Put(COL, me, p)
+  return p
+end
+
+-- Characters whose changes from the game are only in this copy so far (see PR.RefreshFromGame):
+-- TLN_DB.profileUnshared = { [key] = true }. Saved, as nobody else may be on all session.
+local function Unshared()
+  TLN_DB.profileUnshared = TLN_DB.profileUnshared or {}
+  return TLN_DB.profileUnshared
+end
+
+-- Saves my profile with the given fields changed. Returns record or nil, error.
+function PR.SaveMine(fields)
+  local me = TLN.MyKey()
+  if not me then return nil, "Not ready yet." end
+  local saved, err = Store.Put(COL, me, Changed(me, fields))
+  if saved then Unshared()[me] = nil end
+  return saved, err
+end
+
+-- Puts the given fields in this copy of my profile only. It keeps the time it had, so a newer one from
+-- the guild still replaces it.
+local function KeepHere(fields)
+  local me = TLN.MyKey()
+  if not me then return end
+  local held = Store.All(COL)[me]
+  local p = Changed(me, fields)
+  p.id, p.createdBy, p.updatedBy = me, p.createdBy or TLN.Me(), p.updatedBy or TLN.Me()
+  p.updated = held and held.updated or 1
+  Store.All(COL)[me] = p
+  Unshared()[me] = true
+  TLN.Changed()
 end
 
 -- Records an earlier build filed under my first name alone, before it knew my surname: removes them,
@@ -326,6 +354,9 @@ function PR.TidyFirstName()
 end
 
 -- Refreshes class, level, professions, attunements and gear from the game; only shares it if something changed.
+-- Until the guild's updates are in, the profile here may be an old one (I may have changed it on another
+-- computer, or reinstalled). Sharing it would make the old role, spec and so on the newest, so until then
+-- the changes stay in this copy, and PR.OnLogin has them shared once we've caught up.
 function PR.RefreshFromGame()
   if not TLN.Active() then return end
   if not TLN.RosterLoaded() then C_Timer.After(10, PR.RefreshFromGame) return end
@@ -334,14 +365,17 @@ function PR.RefreshFromGame()
   local class = TLN.Safe(UnitClass, "player") or ""
   local level = TLN.Safe(UnitLevel, "player") or 0
   local profs = ReadProfessions()
-  if TLN.Professions then TLN.Professions.ForgetDropped(profs) end
+  local caughtUp = ns.Sync.CaughtUp()
+  if caughtUp and TLN.Professions then TLN.Professions.ForgetDropped(profs) end
   local att = TLN.Attunements and TLN.Attunements.MineText() or (current and current.att)
   local gear = ReadGear()
   if gear == nil and current then gear = current.gear end
   local ilvl = ReadItemLevel(gear) or (current and current.ilvl)
-  if current and current.class == class and current.level == level and Same(current.profs or {}, profs)
+  local waiting = caughtUp and Unshared()[TLN.MyKey()]
+  if current and not waiting and current.class == class and current.level == level and Same(current.profs or {}, profs)
     and current.att == att and current.gear == gear and current.ilvl == ilvl then return end
-  PR.SaveMine({ class = class, level = level, profs = profs, att = att, gear = gear, ilvl = ilvl })
+  local fields = { class = class, level = level, profs = profs, att = att, gear = gear, ilvl = ilvl }
+  if caughtUp then PR.SaveMine(fields) else KeepHere(fields) end
 end
 
 local refreshTimer
@@ -351,15 +385,9 @@ local function QueueRefresh()
   refreshTimer = C_Timer.NewTimer(60, PR.RefreshFromGame)
 end
 
--- With no profile saved here, I may have reinstalled and the guild may still have mine. A new one would
--- be newer and replace it, so the login catch-up (15 seconds in, see Sync.Init) gets to answer first.
-local function FirstRefresh()
-  if not TLN.RosterLoaded() then C_Timer.After(10, FirstRefresh) return end
-  if PR.Mine() then PR.RefreshFromGame() else C_Timer.After(35, PR.RefreshFromGame) end
-end
-
 function PR.OnLogin()
-  C_Timer.After(10, FirstRefresh)
+  C_Timer.After(10, PR.RefreshFromGame)
+  ns.Sync.OnCaughtUp(PR.RefreshFromGame)
 end
 
 TLN.On("SKILL_LINES_CHANGED", QueueRefresh)

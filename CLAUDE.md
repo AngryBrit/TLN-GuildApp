@@ -110,6 +110,12 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   that list. Guild collections added since go in `U`, sent straight after `Q`, and answerers merge the
   two. `U` has room for about 17 more; `test_store.lua` fails if either no longer fits. Officer
   collections go in `R`.
+- **Catch-up asks from `TLN_DB.caught`, not the newest record held.** Only answers to our own catch-up move
+  it on. Anything saved automatically at login can come from an old copy of the data, so wait for
+  `Sync.CaughtUp()` (or use `Sync.OnCaughtUp`) before sharing it, as `PR.RefreshFromGame` does.
+- **The tests have a clock.** Timers run when they're due and move `NOW` on. `Advance(seconds)` runs what
+  falls due in that time and `RunTimers()` runs everything waiting, so don't expect `NOW` to be the same
+  afterwards. `CatchUp(ns)` gets the login catch-up answered, and `EndSession()` logs out.
 - **Tests: call `RunTimers()` before `ClearSent()`.** Otherwise messages queued on a timer arrive
   after the clear and break the next assertion.
 - **The UI can't be tested outside the game.** Check it in the demo, then in game. Use the demo's

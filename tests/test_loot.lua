@@ -64,6 +64,7 @@ check(#Loot.List("ragnaros") == 1 and #Loot.List("ROBE") == 1 and #Loot.List("al
 local mine = Loot.ForPlayer("Memberlass Hart")
 check(#mine == 4 and mine[1].id == r.id, "a main's history includes their alts, newest first")
 check(#Loot.ForPlayer("Altylass Hart") == 4, "looking up an alt gives the whole person")
+SetNow(T0) -- one of them was exactly a day ago then
 check(#Loot.ForPlayer("Memberlass Hart", 1) == 2, "history limited to recent days")
 
 -- Pending drops while in a group

@@ -2,6 +2,7 @@
 
 local ns = LoadAddon()
 Boot({})
+CatchUp(ns) -- until then, changes stay in this copy (test_catchup.lua)
 RunTimers()
 local TLN, PR, Store = ns.TLN, ns.TLN.Profiles, ns.Store
 local function copy(t) return ns.Codec.Deserialize(ns.Codec.Serialize(t)) end
