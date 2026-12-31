@@ -165,3 +165,34 @@ BL.Alert("Stranger Marsh", "is in your group", true, "nameplate1")
 check(#PRINTS == n, "no alert once the guild is cleared")
 BL.Alert("Grunthor Krag", "is in your group", true, "nameplate1")
 check(Printed("Grunthor Krag|r is in your group"), "a listed player is still matched on their own entry")
+
+-- The game gives a unit's first name and surname separately: both are needed to find them on the list
+do
+  local BL, TLN = ns.TLN.Blacklist, ns.TLN
+  SetMe("Officerguy Steele", 1)
+  TARGET = { guid = "Player-9", name = "Grabby Thornwood", player = true }
+  check(TLN.SafeUnitName("target") == "Grabby Thornwood", "a target's name includes their surname")
+  check(BL.Submit({ name = TLN.SafeUnitName("target"), reasons = { ninja = true }, text = "Took the lot" }), "reported from my target")
+  check(BL.Find("Grabby Thornwood") and not BL.Find("Grabby"), "they're listed under their full name")
+  ClearPrints()
+  FireEvent("PLAYER_TARGET_CHANGED")
+  check(Printed("Grabby Thornwood|r is your target"), "targeting them warns me")
+  ClearPrints()
+  TARGET = { guid = "Player-10", name = "Grabby Mossford", player = true }
+  FireEvent("PLAYER_TARGET_CHANGED")
+  check(not Printed("is your target"), "someone else with the same first name doesn't")
+  GROUP = { "Grabby Thornwood" }
+  FireEvent("GROUP_ROSTER_UPDATE")
+  check(Printed("Grabby Thornwood|r is in your group"), "nor does joining my group go unnoticed")
+  GROUP = {}
+  FireEvent("GROUP_ROSTER_UPDATE")
+  TARGET = { guid = "Player-11", name = "Solo", player = true }
+  check(TLN.SafeUnitName("target") == "Solo", "a player with no surname keeps the one name")
+  local real = UnitName
+  UnitName = function() return "Grabby Thornwood", "Thornwood" end
+  check(TLN.SafeUnitName("target") == "Grabby Thornwood", "a surname already in the name isn't added twice")
+  UnitName = function() return "Grabby", "Hidden" end
+  SECRETS.Hidden = true
+  check(TLN.SafeUnitName("target") == nil, "a hidden surname means no name, not half of one")
+  UnitName, SECRETS.Hidden, TARGET = real, nil, nil
+end

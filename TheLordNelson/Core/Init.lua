@@ -188,14 +188,24 @@ local function Safe(fn, ...)
 end
 TLN.Safe = Safe
 
+-- UnitName gives the first name and surname separately in WoW Forever: this puts them together.
+local function JoinName(name, surname)
+  if type(name) ~= "string" or IsSecret(name) or name == "" then return nil end
+  if type(surname) ~= "string" or IsSecret(surname) or surname == "" or name:find(" ", 1, true) then return name end
+  return name .. " " .. surname
+end
+
+-- Another player's full name, "Sneakyloot Fenn", from a unit such as "target"; nil if it isn't a player,
+-- it's me, or it can't be read.
 function TLN.SafeUnitName(unit)
   if not unit or IsSecret(unit) then return nil end
   if not Safe(UnitExists, unit) then return nil end
   if not Safe(UnitIsPlayer, unit) then return nil end
   if Safe(UnitIsUnit, unit, "player") then return nil end
-  local name = Safe(UnitName, unit)
+  local name, surname = Safe(UnitName, unit)
   if type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT then return nil end
-  return name
+  if IsSecret(surname) then return nil end -- half a name could be someone else's
+  return JoinName(name, surname)
 end
 
 ---------------------------------------------------------------------------
@@ -214,17 +224,39 @@ end
 TLN.Lower = Lower
 
 -- Characters can have surnames, and it's the first and last name together that's unique. The guild
--- roster gives the full name ("Collingwud Ashford") but some of the game gives only the first
--- ("Collingwud", as UnitName("player") does). firstNames maps a first name to the full key of the
+-- roster gives the full name ("Collingwud Ashford") but someone may type, or an old record may have,
+-- only the first ("Collingwud"). firstNames maps a first name to the full key of the
 -- one guild member with it; it's false when two members share it, as the first name alone can't
 -- say which. Filled in by TLN.UpdateRoster.
 local firstNames = {}
+
+-- A realm's name for comparing: the game gives it with and without its spaces and hyphens.
+local function PlainRealm(realm)
+  return type(realm) == "string" and Lower((realm:gsub("[%s%-]", ""))) or nil
+end
+
+local function IsMyRealm(realm)
+  realm = PlainRealm(realm)
+  return realm ~= nil and (realm == PlainRealm(Safe(GetNormalizedRealmName)) or realm == PlainRealm(Safe(GetRealmName)))
+end
+
+-- What's after a hyphen in a name is a surname or a realm. A duel request, and sometimes a raid list, gives
+-- "Sneakyloot-Fenn" for Sneakyloot Fenn, so after a first name on its own it's the surname, unless it's our
+-- own realm. After a full name ("Sneakyloot Fenn-Realm") it's a realm, and dropped.
+local function WholeName(name)
+  local before, after = name:match("^([^%-]+)%-(.*)$")
+  if not before then return name end
+  before = before:match("^%s*(.-)%s*$")
+  local surname = after:match("^%s*([^%-]-)%s*%-") or after:match("^%s*(.-)%s*$")
+  if surname == "" or before:find(" ", 1, true) or IsMyRealm(after) then return before end
+  return before .. " " .. surname
+end
 
 -- A name as a key without looking anything up: realm stripped, spaces tidied, lower case.
 local function RawKey(name)
   if type(name) ~= "string" or IsSecret(name) then return nil end
   name = name:match("^%s*(.-)%s*$")
-  name = (name:match("^([^%-]+)") or name):gsub("%s+", " "):match("^%s*(.-)%s*$")
+  name = WholeName(name):gsub("%s+", " "):match("^%s*(.-)%s*$")
   if name == "" then return nil end
   return Lower(name)
 end
@@ -241,9 +273,24 @@ end
 function TLN.Pretty(name)
   name = tostring(name or ""):gsub("|", "")
   name = name:match("^%s*(.-)%s*$")
-  name = name:match("^([^%-]+)") or name
-  name = name:match("^(.-)%s*$")
+  name = WholeName(name):match("^(.-)%s*$")
   return ((" " .. name):gsub("(%s)(%l)", function(s, c) return s .. c:upper() end):sub(2))
+end
+
+-- True if a name has a surname as well as a first name, in any form the game gives it.
+function TLN.HasSurname(name)
+  local k = RawKey(name)
+  return k ~= nil and k:find(" ", 1, true) ~= nil
+end
+
+-- A name from an event that also gives the character's ID: if it's only a first name, the ID gives the
+-- surname. The name as it was if that can't be read, or the ID is for someone else.
+function TLN.FullName(name, guid)
+  if IsSecret(name) or IsSecret(guid) or type(guid) ~= "string" or not GetPlayerInfoByGUID or TLN.HasSurname(name) then return name end
+  local ok, _, _, _, _, _, first, surname = pcall(GetPlayerInfoByGUID, guid)
+  local full = ok and JoinName(first, surname)
+  if not full or RawKey(first) ~= RawKey(name) or IsMyRealm(surname) then return name end
+  return full
 end
 
 -- Single-line text with escape codes removed, trimmed and clipped.
@@ -279,8 +326,13 @@ end
 
 local myFullName -- my name as the guild roster has it, surname included (see TLN.UpdateRoster)
 
+-- My name as the game gives it, for until the roster loads.
+local function MyUnitName()
+  return JoinName(Safe(UnitName, "player"))
+end
+
 function TLN.Me()
-  return myFullName or UnitName("player")
+  return myFullName or MyUnitName()
 end
 
 function TLN.MyKey()
@@ -528,9 +580,9 @@ function TLN.UpdateRoster()
   for f in pairs(first) do if roster[f] then first[f] = false end end
   wipe(firstNames)
   for f, k in pairs(first) do firstNames[f] = k end
-  -- No character ID to go on: if only one member has my first name, that's me.
+  -- No character ID to go on, and the game gave only my first name: if only one member has it, that's me.
   if not myFullName or not roster[RawKey(myFullName)] then
-    local mine = firstNames[RawKey(UnitName("player")) or ""]
+    local mine = firstNames[RawKey(MyUnitName()) or ""]
     if mine then
       for _, m in ipairs(rosterList) do if m.key == mine then myFullName = m.name end end
     end

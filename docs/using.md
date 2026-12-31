@@ -237,7 +237,7 @@ Under **Appearance**:
 
 ## Good to know
 
-- **Names only, no realms.** WoW Forever doesn't tell addons which realm a player is on, so players are matched by character name.
+- **Names only, no realms.** WoW Forever doesn't tell addons which realm a player is on, so players are matched by character name: first name and surname together.
 - **Combat and instances.** The game hides some player information from addons in combat and inside instances. The addon skips anything it can't read, so a few warnings won't fire during fights.
 - **Syncing.** A change goes to every guild member online at the time. When you log in, the addon asks whoever's online for anything newer than what you have, and sends back anything you changed while they were away.
 - **Officer checks.** Each player's addon checks officer changes against its own copy of the guild roster, so everyone should leave `/tln officerrank` at the same value.

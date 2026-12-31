@@ -38,6 +38,12 @@ Bullets under any other heading aren't picked up, so anything you want published
 - Logging in on a second computer no longer puts an old role, spec or availability back on your
   profile for the whole guild. Your level, professions and gear are shared once your addon has caught
   up. Until then, only you see the change.
+- **Use target** on a blacklist report now fills in the player's surname as well as their first name.
+- Blacklist warnings for your group, your target, nameplates, tooltips and trades now work for players
+  listed by first name and surname. Someone who only shares a first name with them isn't flagged.
+- Warnings about duel requests also work for players listed by first name and surname, and so does
+  declining their group invites when the game gives only a first name.
+- Attendance records everyone's full name, in a party or a raid, and so does the loot history.
 
 ## [2.25.0] - 2026-12-23
 ### Fixed

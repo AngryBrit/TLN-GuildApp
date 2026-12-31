@@ -91,12 +91,14 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - **`onChange(id, rec, isNew, previous)`** gets the previous record; notifications compare the two.
 - **Names are keys: full name, no realm**: `TLN.Key(name)` lowercases and strips the realm. WoW Forever
   doesn't expose realms reliably. Characters can have surnames, and first plus last name is what's
-  unique. The roster gives the full name ("Collingwud Ashford") but `UnitName("player")` gives only the
-  first, so `TLN.Me()` takes my full name from my roster entry (matched by GUID), and `TLN.Key` turns a
+  unique. The roster gives the full name ("Collingwud Ashford"), so `TLN.Me()` takes my name from my
+  roster entry (matched by GUID), or from `UnitName` until the roster loads, and `TLN.Key` turns a
   bare first name into the full name of the one member who has it. Records can't be saved until the
-  roster has loaded, so nothing is filed under a first name by mistake. Everywhere else the game uses
-  full names (group lists, loot and chat messages, nameplates, targets), so names taken from those can
-  be stored and compared as they are.
+  roster has loaded, so nothing is filed under a first name by mistake. `UnitName(unit)` gives the first
+  name and the surname as two values, for every unit: always use `TLN.SafeUnitName`, which joins them.
+  Duel requests, and sometimes raid lists, give "First-Surname" with a hyphen: `TLN.Key` and `TLN.Pretty`
+  read that as a surname unless it's our realm, so never cut a name at a hyphen yourself. For an event
+  that also gives a GUID, `TLN.FullName(name, guid)` finds a missing surname. `test_names.lua` has every form.
 - **Everything uses server time** (the realm's clock). Ids built from dates, repeating events' dates,
   raid nights and every time shown or entered use `TLN.ServerDate`/`TLN.ServerTime` (or
   `TLN.FormatDate`/`TLN.FormatDateTime`), never `date()`/`time()`, which follow each player's own

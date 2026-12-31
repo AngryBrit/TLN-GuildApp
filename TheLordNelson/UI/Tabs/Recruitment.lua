@@ -184,7 +184,7 @@ local function BuildForm(v)
   f.heading:SetPoint("TOPLEFT", 0, -2)
 
   W.FieldLabel(v, "Character name", 0, -34)
-  f.name = W.Input(v, 170, "e.g. Newrecruit", 48)
+  f.name = W.Input(v, 170, "e.g. Newrecruit Vale", 48)
   f.name:SetPoint("TOPLEFT", 0, -50)
   W.FieldLabel(v, "Level", 186, -34)
   f.level = W.Input(v, 50, "", 3)

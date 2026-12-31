@@ -143,6 +143,14 @@ ROSTER = {
 }
 function SetMe(name, rank) ME, MY_RANK = name, rank end
 
+-- As in WoW Forever, UnitName gives a player's first name, then their surname (nil if they have none).
+-- For "player" it gives ME whole, so SetMe can switch character mid-test; the tests of finding my full
+-- name in the roster set ME to a first name.
+local function FirstAndSurname(full)
+  if not full then return nil end
+  local first, surname = full:match("^(%S+) (.+)$")
+  return first or full, surname
+end
 function UnitName(u) if u == "player" then return ME end end
 function UnitClass(u) if u == "player" then return "Warrior", "WARRIOR" end end
 function UnitLevel(u) if u == "player" then return 60 end end
@@ -161,6 +169,7 @@ function GetGuildRosterInfo(i)
   return r[1], "Rank " .. r[2], r[2], 60, "Warrior", "Stormwind", "", "", r[3], 0, "WARRIOR",
     0, 0, false, false, 0, r[4] -- r[4]: character ID (guid)
 end
+function GetNormalizedRealmName() return "Realm" end
 function GetGuildRosterLastOnline() return 0, 0, 2, 0 end
 C_GuildInfo = { GuildRoster = function() end }
 
@@ -174,13 +183,13 @@ function GetRaidRosterInfo(i) -- raid1 is the player in this stub
   if i == 1 then return ME end
   return GROUP[i - 1]
 end
-function UnitExists(u) return u == "player" or (u:match("^party(%d)$") and GROUP[tonumber(u:match("%d"))]) ~= nil end
+function UnitExists(u) return u == "player" or (u == "target" and TARGET ~= nil) or (u:match("^party(%d)$") and GROUP[tonumber(u:match("%d"))]) ~= nil end
 function UnitIsPlayer() return true end
-function UnitIsUnit(a, b) return a == b end
+function UnitIsUnit(a, b) return a == b or (b == "player" and a == "raid1") end
 local baseUnitName = UnitName
 function UnitName(u)
   local i = u:match("^party(%d)$")
-  if i then return GROUP[tonumber(i)] end
+  if i then return FirstAndSurname(GROUP[tonumber(i)]) end
   return baseUnitName(u)
 end
 INVITED = {}
@@ -199,7 +208,8 @@ function GetInstanceInfo()
   return ZONE, INSTANCE_TYPE, 14, DIFFICULTY, 20
 end
 
--- Target and loot window: set TARGET = { guid, name } and LOOT_WINDOW = { { link, sourceGuid }, … }.
+-- Target and loot window: set TARGET = { guid, name } (and player = true for a player, whose name the
+-- game gives in two parts) and LOOT_WINDOW = { { link, sourceGuid }, … }.
 TARGET, LOOT_WINDOW = nil, {}
 MY_GUID = nil
 function UnitGUID(u)
@@ -208,7 +218,10 @@ function UnitGUID(u)
 end
 local unitNameWithParty = UnitName
 function UnitName(u)
-  if u == "target" then return TARGET and TARGET.name end
+  if u == "target" then
+    if TARGET and TARGET.player then return FirstAndSurname(TARGET.name) end
+    return TARGET and TARGET.name
+  end
   return unitNameWithParty(u)
 end
 function GetNumLootItems() return #LOOT_WINDOW end

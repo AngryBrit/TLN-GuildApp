@@ -107,7 +107,7 @@ browser until you select **Reset demo data**. The demo's server is on UK time; a
   character, including your own alts in another guild or no guild, it does nothing: no window, no
   syncing, no alerts. Your saved data is kept for when you're back on a guild character.
 - **Names only, no realms.** WoW Forever doesn't tell addons which realm a player is on, so players
-  are matched by character name.
+  are matched by character name: first name and surname together.
 - **Officers are a rank setting.** Guild ranks 0 to `/tln officerrank` count as officers, checked by
   each player's own addon against the guild roster. Everyone should leave it at the same value.
 - **Raid leaders are a guild rank.** Everyone at the third rank down (rank number 2, where the Guild

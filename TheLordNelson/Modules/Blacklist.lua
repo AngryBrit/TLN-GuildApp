@@ -536,8 +536,9 @@ TLN.On("CHAT_MSG_WHISPER", function(_, sender)
   BL.Alert(sender, "is whispering you")
 end)
 
-TLN.On("PARTY_INVITE_REQUEST", function(inviter)
+TLN.On("PARTY_INVITE_REQUEST", function(inviter, _, _, _, _, _, _, guid)
   if TLN.IsSecret(inviter) then return end
+  inviter = TLN.FullName(inviter, guid)
   local e = BL.Find(inviter)
   if not BL.IsFlagged(e) then return end
   if TLN_DB.settings.autoDecline then

@@ -571,8 +571,9 @@ function Loot.OnLootMessage(text, looterArg)
   if not q or q < (officer and s.lootQuality or Loot.MEMBER_QUALITY) then return end
   local who = Loot.Looter(text)
   if not who then return end
-  if type(looterArg) == "string" and looterArg ~= "" and not TLN.IsSecret(looterArg) and who ~= TLN.Me() then
-    who = looterArg
+  if type(looterArg) == "string" and not TLN.IsSecret(looterArg) and looterArg ~= "" and who ~= TLN.Me()
+    and (TLN.HasSurname(looterArg) or not TLN.HasSurname(who)) then
+    who = looterArg -- unless it's only a first name and the message has the full one
   end
   if s.lootAuto or not officer then
     Loot.AutoRecord(link, who)

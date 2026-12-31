@@ -730,7 +730,7 @@
           <div class="view" id="recruitment-form">
             <div class="abs tech" id="rcfHeading" style="left:0;top:0;font-size:16px"></div>
             <div class="lbl" style="left:0;top:34px">Character name</div>
-            <input class="inp" id="rcfName" style="left:0;top:50px;width:170px" placeholder="e.g. Newrecruit" maxlength="24">
+            <input class="inp" id="rcfName" style="left:0;top:50px;width:170px" placeholder="e.g. Newrecruit Vale" maxlength="48">
             <div class="lbl" style="left:186px;top:34px">Level</div>
             <input class="inp" id="rcfLevel" style="left:186px;top:50px;width:50px" maxlength="3">
             <div class="lbl" style="left:252px;top:34px">Class</div>
@@ -1371,8 +1371,9 @@ db.polls = db.polls || {}; db.pollvotes = db.pollvotes || {}; db.audit = db.audi
 // ============ Helpers ============
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const key = n => (typeof n === "string" && n.trim()) ? n.trim().split("-")[0].trim().replace(/\s+/g, " ").toLowerCase() : null; // full name, surname included, as TLN.Key
-const pretty = n => String(n || "").replace(/\|/g, "").trim().split("-")[0].trim().replace(/(^|\s)([a-z])/g, (m, sp, c) => sp + c.toUpperCase()); // each name capitalised, as TLN.Pretty
+const wholeName = n => { const [a, b = ""] = n.split("-").map(s => s.trim()); return b && a && !a.includes(" ") ? a + " " + b : a; }; // "Sneakyloot-Fenn" is Sneakyloot Fenn; after a full name it's a realm
+const key = n => (typeof n === "string" && n.trim()) ? wholeName(n.trim()).replace(/\s+/g, " ").toLowerCase() : null; // full name, surname included, as TLN.Key
+const pretty = n => String(n || "").replace(/\|/g, "").trim().replace(/^.*$/, wholeName).replace(/(^|\s)([a-z])/g, (m, sp, c) => sp + c.toUpperCase()); // each name capitalised, as TLN.Pretty
 const now = () => Math.floor(Date.now() / 1000);
 const fmtDate = t => { if (!t) return "unknown date"; const p = srvParts(t); return `${pad(p.day)} ${MS[p.month - 1]} ${p.year}`; }; // in server time (mirrors TLN.FormatDate)
 const amOfficer = () => db.role === "officer";

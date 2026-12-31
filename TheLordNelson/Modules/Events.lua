@@ -516,7 +516,10 @@ function EV.GroupMembers()
   local out = { TLN.Me() }
   if IsInRaid() then
     for i = 1, GetNumGroupMembers() do
-      local name = TLN.Safe(GetRaidRosterInfo, i)
+      local name -- I'm in the list too, and already counted
+      if not TLN.Safe(UnitIsUnit, "raid" .. i, "player") then
+        name = TLN.SafeUnitName("raid" .. i) or TLN.Safe(GetRaidRosterInfo, i)
+      end
       if type(name) == "string" and name ~= "" then out[#out + 1] = name end
     end
   elseif IsInGroup() then
