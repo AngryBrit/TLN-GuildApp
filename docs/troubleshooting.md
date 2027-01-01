@@ -44,13 +44,21 @@ Note the file and line in the error, and the version from **Settings**. Then:
 - **Were you both online?** Live changes reach only people online at the time. Anything missed is
   fetched at your next login, or with `/tln sync`, but only if someone who has it is online.
 - **Are you on the same version?** Different versions still sync, but a newer one may have features
-  yours doesn't show. The addon tells you shortly after login if anyone online is on a newer version,
-  and **Settings** shows it too. With nobody online who has updated, it can't know.
+  yours doesn't show. If a guildie has a newer one, you'll see it in chat
+  after login, at the top of the guild window and in **Settings**. It can't know until you've been online
+  with someone who's updated.
 - **Is it an officer-only change?** Recruitment only ever goes to officers.
 - **Do you both agree who the officers are?** Each addon checks officer changes against its own copy
   of the guild roster and its own `/tln officerrank` setting. If yours is lower than everyone else's,
   your addon refuses changes from people it doesn't think are officers. Everyone should use the same
   value. Check yours with `/tln officerrank`.
+
+### I've updated, but it still says there's a newer version
+
+- **Restart the game.** A `/reload` can miss new files, so close the game fully and start it again.
+- **Check Settings.** It shows the version you're running. If that's the old one, the update may have gone
+  into another copy of the game: in the CurseForge app, make sure you're looking at WoW Forever.
+- **Is there an even newer one?** The notice names the version it means.
 
 ### No "Synced" line after `/tln sync`
 

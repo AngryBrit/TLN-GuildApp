@@ -282,15 +282,10 @@ end
 
 local lastInvite = {} -- [key] = time of the last challenge to or from them
 
-local function VersionNumber(v)
-  local a, b, c = tostring(v or ""):match("^(%d+)%.?(%d*)%.?(%d*)")
-  return (tonumber(a) or 0) * 10000 + (tonumber(b) or 0) * 100 + (tonumber(c) or 0)
-end
-
 -- True if someone's online with a copy that has games.
 function GM.CanPlay(name)
   local v = ns.Sync.UserVersion(name)
-  return v ~= nil and VersionNumber(v) >= VersionNumber(GM.MIN_VERSION)
+  return v ~= nil and ns.Sync.VersionNumber(v) >= ns.Sync.VersionNumber(GM.MIN_VERSION)
 end
 
 -- Guildies I could challenge right now: online, running games, not me. Sorted by name.

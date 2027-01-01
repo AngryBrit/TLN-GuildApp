@@ -46,7 +46,9 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - `TheLordNelson/Modules/` - one file per feature; each registers its collections with
   `Store.Register` and its commands with `TLN.AddCommand`.
 - `TheLordNelson/UI/` - Widgets, Window, and `Tabs/*.lua`, each registered with `UI.RegisterTab`. Small windows
-  of their own: `Welcome.lua`, and `Report.lua` (the right-click menu's "Add details").
+  of their own: `Welcome.lua`, `UpdateNotice.lua` (`Modules/Updates.lua` decides when and what it says), and
+  `Report.lua` (the right-click menu's "Add details"). `RaidGroups.lua` is the
+  Events tab's raid groups page.
 - `demo/index.html` - a self-contained JavaScript copy of the window for previewing. It mirrors the
   Lua by hand; it doesn't run it.
 - `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon), and
@@ -90,6 +92,9 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
 - **The protocol is the public contract.** Prefix `TLN`, message kinds, wire codes and record
   fields. Players update at different times, so renaming or repurposing any of them is a major
   version. Adding a collection or optional field is minor.
+- **Raid group drafts** (`<eventId>:draft` in `raidplans`) reach every member's copy, as raid leaders can't use the
+  officer channel. Read them with `RP.DraftRecord`, which gives members nothing, and never alert about one.
+  The buffs the check looks for are `RP.BUFFS` in `RaidPlans.lua` (and `BUFFS` in the demo).
 - **`Store.Delete` works on a copy** so a refused delete doesn't hide the record locally. Keep that.
 - **`onChange(id, rec, isNew, previous)`** gets the previous record; notifications compare the two.
 - **Names are keys: full name, no realm**: `TLN.Key(name)` lowercases and strips the realm. WoW Forever

@@ -52,12 +52,12 @@ function Tab:Refresh()
   self.lootNote:SetShown(not officer)
   -- below the left column (a member's loot section is shorter), and below the quiet hours block on the right
   self.info:SetPoint("TOPLEFT", 0, math.min(officer and self.infoY or (self.infoY + 42), self.quietBottom))
-  local update = TLN.newerVersion and (TLN.TECH .. "Version " .. TLN.newerVersion .. " is out. Update it in the CurseForge app, or get it from "
-    .. TLN.DOWNLOAD .. ", then restart the game.|r\n") or ""
+  local newest = TLN.Updates.Newest() or TLN.newerVersion
+  local update = newest and (TLN.TECH .. "Version " .. newest .. " is out. Update it in the CurseForge app, then restart the game.|r\n") or ""
   -- With an update to mention, the line about syncing makes way for it, so the text still fits.
   self.info:SetText(update .. string.format(
     "Version %s.  Guild ranks 0 to %d count as officers (0 is the Guild Master). Change it with "
-    .. TLN.TECH .. "/tln officerrank <n>|r. Everyone in the guild should use the same setting."
+    .. TLN.TECH .. "/tln officerrank <n>|r."
     .. (update == "" and "\nEverything syncs automatically when you log in and whenever someone makes a change. "
       .. "Use Sync now to fetch updates again." or ""),
     TLN.VERSION, TLN_DB.settings.officerRank))

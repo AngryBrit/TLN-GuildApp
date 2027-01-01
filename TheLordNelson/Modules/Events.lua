@@ -775,15 +775,23 @@ end
 function EV.InviteSignedUp(eventId, includeMaybe)
   if not TLN.IAmRaidLeader() then TLN.Print("Only officers and raid leaders can send event invites.") return 0 end
   local names = {}
-  local inGroup = {}
-  for _, n in ipairs(EV.GroupMembers()) do inGroup[TLN.Key(n)] = true end
   for _, su in ipairs(EV.SignUps(eventId)) do
-    if (su.status == "accept" or (includeMaybe and su.status == "tentative")) and not inGroup[su.owner]
-      and not EV.OnStandby(EV.Get(eventId), su.name) then
+    if (su.status == "accept" or (includeMaybe and su.status == "tentative")) and not EV.OnStandby(EV.Get(eventId), su.name) then
       names[#names + 1] = su.name
     end
   end
-  if #names == 0 then TLN.Print("Everyone who's coming is already in your group.") return 0 end
+  return EV.InviteNames(names, "Everyone who's coming is already in your group.")
+end
+
+-- Invites people who aren't in my group yet, turning a party into a raid if they won't fit. Says `nobody`
+-- if there's no one left to invite. Returns how many were invited.
+function EV.InviteNames(list, nobody)
+  local names, inGroup = {}, {}
+  for _, n in ipairs(EV.GroupMembers()) do inGroup[TLN.Key(n)] = true end
+  for _, n in ipairs(list) do
+    if not inGroup[TLN.Key(n)] then names[#names + 1] = n end
+  end
+  if #names == 0 then TLN.Print(nobody) return 0 end
 
   local room = #names
   if not IsInRaid() and #names + #EV.GroupMembers() > 5 then
@@ -830,8 +838,10 @@ function EV.Check()
         and not TLN_DB.reminded[e.id] then
         TLN_DB.reminded[e.id] = true
         local mins = math.max(1, math.floor(untilStart / 60 + 0.5))
+        local where = TLN.RaidPlans.WhereText(TLN.RaidPlans.Published(e.id), TLN.Me())
         TLN.Notify(TLN.TECH .. e.title .. "|r starts in " .. mins .. " minutes. You're down as "
-          .. strlower(EV.STATUS_LABEL[mine.status]) .. " (" .. EV.ROLE_PLURAL[mine.role] .. ").",
+          .. strlower(EV.STATUS_LABEL[mine.status]) .. " (" .. EV.ROLE_PLURAL[mine.role] .. ")"
+          .. (where and (", in " .. where) or "") .. ".",
           TLN.TECH .. e.title .. "|r starts in " .. mins .. " minutes", "reminder")
       end
       -- The day before, a nudge about an event I haven't replied to. Kept for each character, as

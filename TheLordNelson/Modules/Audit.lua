@@ -31,6 +31,9 @@ AU.KINDS = {
     local label = TLN.Events and TLN.Events.STATUS_LABEL[r.status] or r.status
     return r.name .. " for " .. EventTitle(r.event) .. (label and (" (" .. label .. ")") or "")
   end },
+  -- Published raid groups only: drafts change with every move.
+  raidplans = { "raid groups", function(r) return EventTitle(r.event) end,
+    skip = function(id) return TLN.RaidPlans.IsDraft(id) end },
   loot = { "loot", function(r) return r.item .. " to " .. r.player end },
   wishlist = { "wishlist", function(r) return r.name end },
   polls = { "poll", function(r) return r.question end },

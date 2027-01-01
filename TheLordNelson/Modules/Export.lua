@@ -121,6 +121,47 @@ function EX.Event(fmt, id)
   return title .. "\n" .. body
 end
 
+-- An event's raid groups: a plan from RaidPlans (the published one if it's left out), a raid at a time.
+function EX.RaidGroups(fmt, id, plan)
+  local EV, RP = TLN.Events, TLN.RaidPlans
+  local e = EV.Get(id)
+  plan = plan or RP.Published(id)
+  if not e or not plan then return "" end
+  local title = e.title .. ", " .. TLN.ServerDate("%a %d %b, %H:%M", e.start) .. " server time"
+  local function Role(name)
+    local su = RP.SignUp(id, name)
+    return su and TLN.Profiles.ROLE_LABEL[su.role] or ""
+  end
+  if fmt == "chat" then
+    -- One line a group, so a whole raid fits in a Discord message.
+    local lines = { title }
+    for _, r in ipairs(plan.raids) do
+      lines[#lines + 1] = ""
+      lines[#lines + 1] = r.name .. " (" .. RP.CountPlaced(r) .. " of " .. r.size .. ")"
+      for g = 1, r.size / RP.GROUP do
+        local names = {}
+        for slot = (g - 1) * RP.GROUP + 1, g * RP.GROUP do
+          local n = r.people[slot]
+          if n then
+            local role = Role(n)
+            names[#names + 1] = Cell(n) .. (role ~= "" and (" (" .. role .. ")") or "")
+          end
+        end
+        if #names > 0 then lines[#lines + 1] = "Group " .. g .. ": " .. table.concat(names, ", ") end
+      end
+    end
+    return table.concat(lines, "\n")
+  end
+  local rows = {}
+  for _, r in ipairs(plan.raids) do
+    for slot = 1, r.size do
+      local n = r.people[slot]
+      if n then rows[#rows + 1] = { r.name, math.ceil(slot / RP.GROUP), n, (TLN.Specs.Class(n)), Role(n), RP.Problem(e, n) } end
+    end
+  end
+  return title .. "\n" .. EX.Table(fmt, { "Raid", "Group", "Name", "Class", "Role", "Flags" }, rows)
+end
+
 -- The officer log, newest first; search filters it as on the Officer log tab.
 function EX.Log(fmt, search)
   local AU = TLN.Audit

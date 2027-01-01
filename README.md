@@ -33,8 +33,9 @@ as below.
    says it's out of date, tick **Load out of date AddOns**.
 
 **Everyone in the guild should run the same version**, so everyone sees the same features. If
-anyone online in the guild has a newer version than you, the addon tells you shortly after you log in, with a link to the
-releases page. It can't check the internet itself: WoW addons have no web access, so it learns
+a guildie has a newer version than you, the addon tells you in chat, with a button at the top of its window and a
+yellow dot on the minimap button. Fall two versions behind, or stay behind for a week, and a window shows you how
+to update, once a day until you do. It can't check the internet itself: WoW addons have no web access, so it learns
 about new versions from guildies who've already updated.
 
 ## What's in it
@@ -45,7 +46,7 @@ Open the window with `/tln`, the minimap button, or the AddOns button by the min
 |-----|--------------|-----------------------|
 | Home | Who's online, what's new since you were last on, your next three events with quick replies, open groups, craft requests you can make, and announcements | Officers post announcements |
 | Polls | Questions from the officers with up to six answers. Vote, and change your vote until the poll closes | Officers start polls, everyone votes |
-| Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly, in server time, with your own time alongside when it's different. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers and raid leaders create events, set a sign-up cut-off, put people on standby, invite and take attendance |
+| Events | Raids, dungeons, PvP and social nights, one-off or repeating weekly, in server time, with your own time alongside when it's different. Reply Coming, Maybe or Can't come, with your role. Reminders 15 minutes before | Officers and raid leaders create events, set a sign-up cut-off, put people on standby, split sign-ups into raids and groups of five, invite and take attendance |
 | Group finder | Post what you're doing and who you need. Guildies can whisper or ask to join | Everyone posts their own |
 | Games | Challenge a guildie to noughts and crosses, Connect four or Battleships, with sounds and a guild leaderboard | Everyone |
 | Roster | The guild with alts under their mains, profiles, attendance, recent loot, raid attunements and gear | Everyone edits their own profile; officers choose which attunements are checked and keep private notes on members |

@@ -98,6 +98,16 @@
     border: 1px solid #555; border-radius: 2px; vertical-align: middle; }
   .lurow { height: 19px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lurow .picon { width: 16px; height: 16px; line-height: 15px; font-size: 11px; vertical-align: top; }
+  /* raid groups (mirrors UI/RaidGroups.lua): a person in the list, or a place in a group */
+  .rgrow { height: 18px; line-height: 18px; margin-bottom: 1px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: color-mix(in srgb, var(--dark2) 55%, transparent); border: 1px solid transparent; box-sizing: content-box; }
+  .rgrow.empty { background: color-mix(in srgb, var(--dark2) 25%, transparent); }
+  .rgrow.can { cursor: grab; } .rgrow.can:hover, .rgrow.over { background: color-mix(in srgb, var(--tech) 25%, transparent); }
+  .rgrow.held { background: color-mix(in srgb, var(--tech) 45%, transparent); }
+  .rgrow .picon { width: 15px; height: 15px; line-height: 14px; font-size: 10px; vertical-align: 1px; margin-right: 4px; }
+  .rgrow.out .picon { opacity: .4; }
+  .rgraid { position: relative; margin-bottom: 16px; } .rgraid .rgtop { position: relative; height: 28px; }
+  .rggroups { display: grid; grid-template-columns: 214px 214px; gap: 8px 10px; margin-top: 4px; }
   .lurow .picon.small { width: 13px; height: 13px; line-height: 12px; font-size: 9px; margin-top: 2px; }
   .ctx { position: absolute; z-index: 70; min-width: 150px; padding: 6px 0; background: rgba(10,10,10,.96); border: 1px solid #6b6b6b; border-radius: 4px; color: #fff; font-size: 12px; }
   .ctx > div { padding: 4px 14px; white-space: nowrap; }
@@ -203,6 +213,7 @@
   .plist .row > span { position: absolute; top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .adot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; background: #3fd13f; }
   .adot.old { background: #e8c53a; }
+  #mmMark { display: none; position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; border-radius: 50%; background: #e8c53a; border: 1px solid #000; }
   .plist .footer { position: absolute; left: 0; bottom: 2px; font-size: 11px; color: var(--muted); }
   .plist .empty { position: absolute; top: 110px; left: 89px; width: 480px; text-align: center; font-size: 13px; color: var(--muted); }
   .gmlist .empty { top: 56px; }
@@ -259,7 +270,7 @@
     <div class="uframe" style="left:20px"><div class="portrait"></div>Trafalgar Hood<div class="tbar"></div></div>
     <div class="uframe" id="targetFrame"><div class="portrait"></div><div class="tname"></div><div class="tbar"></div></div>
     <div id="minimap"></div>
-    <div id="mmBtn" title="The Lord Nelson: click to open, drag to move"><img src="data:image/png;base64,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" alt="" draggable="false"></div>
+    <div id="mmBtn" title="The Lord Nelson: click to open, drag to move"><img src="data:image/png;base64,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" alt="" draggable="false"><i id="mmMark"></i></div>
     <div id="units"></div>
     <div id="raidWarning"></div>
     <div id="tooltip"></div>
@@ -283,6 +294,7 @@
       <div class="accent"></div><div class="drag" id="tlnDrag"></div>
       <div class="title">The Lord Nelson<small>Guild</small></div>
       <div class="role" id="tlnRole"></div>
+      <button class="btn primary" id="tlnUpdate" style="display:none;left:325px;top:13px;width:170px"></button>
       <div class="close" id="tlnClose">✕</div>
       <div class="divider"></div>
       <div id="rail"></div><div id="railLine"></div>
@@ -375,6 +387,10 @@
             <div class="abs muted" id="evMeta" style="left:0;top:32px;width:650px;white-space:pre;line-height:1.3;overflow:hidden;text-overflow:ellipsis"></div>
             <div class="abs" id="evDesc" style="left:0;top:54px;width:650px;max-height:46px;overflow:hidden;white-space:pre-wrap;line-height:1.3"></div>
             <div class="hline" style="top:104px"></div>
+            <div class="abs" id="evPlan" style="left:0;top:110px;width:650px;height:24px">
+              <div class="abs" id="evPlanText" style="left:0;top:5px"></div>
+              <button class="btn" id="evGroups" style="right:0;top:0;width:110px">Raid groups</button>
+            </div>
             <div class="scrolltext" id="evLineup" style="left:0;right:0;top:114px;bottom:72px;white-space:normal"></div>
             <button class="btn" id="evBack" style="left:0;bottom:34px;width:70px">Back</button>
             <div class="abs" id="evReply" style="left:86px;bottom:34px;width:560px;height:24px">
@@ -398,6 +414,22 @@
             <div class="abs muted" style="left:0;top:24px;font-size:11px">Click someone to put them on standby, or take them off. Standby isn't invited, and counts as attending.</div>
             <button class="btn" id="esBack" style="right:0;top:0;width:70px">Back</button>
             <div class="plist" id="standbyList" style="top:50px"></div>
+          </div>
+          <div class="view" id="events-raidgroups">
+            <div class="abs tech" id="rgTitle" style="left:0;top:0;font-size:16px"></div>
+            <div class="abs muted" id="rgStatus" style="left:0;top:28px;width:658px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <button class="btn" id="rgBack" style="right:0;top:0;width:70px">Back</button>
+            <div class="hline" style="top:46px"></div>
+            <div class="abs tech" id="rgPoolTitle" style="left:0;top:56px"></div>
+            <div class="scrolltext" id="rgPool" style="left:0;top:74px;bottom:34px;width:196px;white-space:normal"></div>
+            <div class="scrolltext" id="rgRaids" style="left:210px;right:0;top:56px;bottom:34px;white-space:normal"></div>
+            <div id="rgFoot">
+              <button class="btn primary" id="rgPublish" style="left:0;bottom:0;width:90px">Publish</button>
+              <button class="btn" id="rgDiscard" style="left:98px;bottom:0;width:110px">Discard draft</button>
+              <button class="btn" id="rgTakeDown" style="left:216px;bottom:0;width:90px">Take down</button>
+              <button class="btn" id="rgAdd" style="left:314px;bottom:0;width:90px">Add raid</button>
+            </div>
+            <button class="btn" id="rgExport" style="right:0;bottom:0;width:80px">Export</button>
           </div>
           <div class="view" id="events-form">
             <div class="abs tech" id="efHeading" style="left:0;top:0;font-size:16px"></div>
@@ -897,6 +929,19 @@
           <div class="tog" id="weNever" style="left:274px;bottom:24px"><div class="box"><i></i></div>Don't show this again</div>
         </div>
 
+        <!-- UPDATE NOTICE (matches UI/UpdateNotice.lua; in game it's its own window) -->
+        <div class="abs" id="update" style="display:none;left:99px;top:70px;width:460px;height:350px;background:var(--dark);border:1px solid var(--tech);z-index:5;box-shadow:0 0 0 4px rgba(0,0,0,.4)">
+          <div class="abs tech" style="left:22px;top:18px;font-size:18px">Time to update The Lord Nelson</div>
+          <div class="abs" id="upWhat" style="left:22px;top:52px;width:416px;font-size:13px"></div>
+          <div class="abs" id="upWhy" style="left:22px;top:74px;width:416px;line-height:16px"></div>
+          <div class="abs tech" style="left:22px;top:122px;font-size:14px">How to update</div>
+          <div class="abs" style="left:22px;top:146px;width:416px;line-height:17px">1.&nbsp; Open the CurseForge app and find The Lord Nelson in your addons.<br>2.&nbsp; Press Update.<br>3.&nbsp; Close the game and start it again. A /reload isn't enough.</div>
+          <div class="abs muted" style="left:22px;top:204px;width:416px;line-height:16px">Look in the app's settings for automatic updates, so you don't have to remember.</div>
+          <div class="abs" style="left:22px;top:246px;width:416px">Or download it here. Click the link, then press Ctrl+C to copy it:</div>
+          <input class="inp" id="upLink" readonly spellcheck="false" style="left:22px;top:266px;width:416px" value="curseforge.com/wow/addons/the-lord-nelson">
+          <button class="btn primary" id="upLater" style="left:22px;bottom:20px;width:80px">Later</button>
+        </div>
+
         <div class="tab" id="tab-settings"><div id="sBody"></div></div>
       </div>
     </div>
@@ -912,6 +957,7 @@
       <h2>Guild happenings</h2>
       <div class="grid">
         <button class="wide" id="simWelcome">Log in for the first time</button>
+        <button class="wide" id="simUpdate">Be out of date</button>
         <button class="wide" id="simAnnounce">An officer posts an announcement</button>
         <button class="wide" id="simOnline">A guildie comes online</button>
         <button class="wide" id="simPollVote">A guildie votes in a poll</button>
@@ -1218,7 +1264,13 @@ function seed() {
   ev("e4", "The Barrow Deeps", "raid", at(4, 20), 180, { tank: 2, healer: 2, dps: 6 },
     "First clear of the Deeps. Bring shadow resistance.", "Hardyy Blackmoor");
   many("e4", 3, [["Hardyy Blackmoor", "tank"], ["Victorybell Drake", "dps"], ["Cornwallis Reed", "tank"], ["Digby Nightly", "dps"], ["Anson Fairley", "healer"],
-    ["Maitland Quick", "dps"], ["Parkerr Dale", "healer", "first raid, be gentle"], ["Fahie Lorne", "dps", "", "tentative"], ["Ballard Ember", "dps"], ["Duncann Heath", "tank", "family visiting", "decline"]]);
+    ["Maitland Quick", "dps"], ["Parkerr Dale", "healer", "first raid, be gentle"], ["Fahie Lorne", "dps", "", "tentative"], ["Ballard Ember", "dps"], ["Duncann Heath", "tank", "family visiting", "decline"],
+    ["Howe Larkin", "healer"], ["Trafalgar Hood", "healer"], ["Bullen Crowe", "dps"], ["Tylerr Brook", "dps"], ["Lydiard Crane", "dps"], ["Broke Harding", "dps"], ["Exmouth Gale", "dps"],
+    ["Laforey Dusk", "dps"], ["Capel Thistle", "dps"], ["Rutherfurd Moss", "dps", "stuck at work, sorry", "decline"], ["Cookson Winters", "dps"], ["Yorke Dagley", "dps"]]);
+  // One pool of sign-ups split into two raids of ten (see RP below). Rutherfurd dropped out after it was published.
+  const raidplans = { e4: { event: "e4", start: events.e4.start, updated: NOW - 2 * 3600, updatedBy: "Hardyy Blackmoor", raids: [
+    { name: "Raid 1", size: 10, people: ["Hardyy Blackmoor", "Anson Fairley", "Victorybell Drake", "Digby Nightly", "Ballard Ember", "Howe Larkin", "Bullen Crowe", "Tylerr Brook", "Lydiard Crane", "Broke Harding"] },
+    { name: "Raid 2", size: 10, people: ["Cornwallis Reed", "Trafalgar Hood", "Maitland Quick", "Exmouth Gale", null, "Parkerr Dale", "Laforey Dusk", "Capel Thistle", "Rutherfurd Moss", null] }] } };
   ev("e3", "Tarren Mill world PvP", "pvp", at(6, 21), 120, { tank: 0, healer: 0, dps: 0 }, "Bring friends. We're taking back the hill.", "Victorybell Drake");
   ev("p1", "Onyxia", "raid", at(-5, 20), 90, { tank: 2, healer: 8, dps: 30 }, "", "Hardyy Blackmoor",
     ["Hardyy Blackmoor", "Trafalgar Hood", "Collingwud Ashford", "Emmaham Lyons", "Victorybell Drake", "Duckworth Grey",
@@ -1363,7 +1415,7 @@ function seed() {
   const onotes = { "pellew thorne": { member: "Pellew Thorne", text: "Steady main tank. Wants to lead the Sunday Onyxia run; give it a go next month.",
     updated: NOW - 9 * DAY, updatedBy: "Hardyy Blackmoor" } };
 
-  return { blacklist, announcements, profiles, roster, events, signups, series, wishlists, loot, groups, recipes, requests, recruits, votes,
+  return { blacklist, announcements, profiles, roster, events, signups, raidplans, series, wishlists, loot, groups, recipes, requests, recruits, votes,
     polls, pollvotes, audit, onotes, gameresults, games: {}, bounties, attunements: {}, pendingLoot: [], seen: { a1: true, a3: true }, bank: seedBank(),
     settings: { alerts: true, sound: true, nameplates: true, tooltip: true, chatTag: true, alertReported: true, autoDecline: false, loginAnnouncements: true,
       groupAlerts: true, craftAlerts: true, eventAlerts: true, lootCapture: true, lootQuality: 4, lootAuto: true, officerRank: 1, theme: "game", minimap: true,
@@ -1379,8 +1431,8 @@ const UNITS = [
   { name: "Rudebob Slate", cls: "Priest", level: 38, guild: "Late Night Larks", x: 520, y: 320, hostile: false },
 ];
 
-let db = JSON.parse(localStorage.getItem("tln-demo-v26") || "null") || seed();
-const save = () => localStorage.setItem("tln-demo-v26", JSON.stringify(db));
+let db = JSON.parse(localStorage.getItem("tln-demo-v27") || "null") || seed();
+const save = () => localStorage.setItem("tln-demo-v27", JSON.stringify(db));
 db.bounties = db.bounties || {};
 db.settings = { theme: "game", minimap: true, soundWarning: "raidwarning", soundReminder: "raidwarning", soundGroup: "readycheck", soundGame: "invite", gameSounds: true,
   quietHours: false, quietFrom: 23, quietTo: 8, quietCombat: false, quietInstance: false, ...db.settings };
@@ -1878,13 +1930,71 @@ function evTakeAttendance(id) {
 }
 function evInvite(id) {
   if (!leaderOnly()) return;
-  const inGrp = new Set([MEK, ...group.map(key)]);
-  const names = EV.signups(id).filter(s => s.status === "accept" && !inGrp.has(s.owner) && !EV.onStandby(EV.get(id), s.name)).map(s => s.name);
-  if (!names.length) { print(TAG + "Everyone who's coming is already in your group."); return; }
+  evInviteNames(EV.signups(id).filter(s => s.status === "accept" && !EV.onStandby(EV.get(id), s.name)).map(s => s.name), "Everyone who's coming is already in your group.");
+}
+function evInviteNames(all, nobody) {
+  const inGrp = new Set([MEK, ...group.map(key)]), names = all.filter(n => !inGrp.has(key(n)));
+  if (!names.length) { print(TAG + nobody); return; }
   names.forEach(n => chat(`You have invited ${esc(n)} to join your group.`, "c-system"));
   print(TAG + `Invited ${names.length} people.`);
   setTimeout(() => { group.push(...names); inGroup = true; names.forEach(n => chat(`${esc(n)} has joined the raid group.`, "c-system")); }, 1500);
 }
+// Raid groups (mirrors Modules/RaidPlans.lua). Two records per event: the published groups, and ":draft" for leaders.
+const RP = {
+  SIZES: [10, 20, 40], GROUP: 5, MOST: 6,
+  BUFFS: [["Fortitude", "Priest"], ["Mark of the Wild", "Druid"], ["a battle res", "Druid"], ["Leader of the Pack", "Druid", "Feral"], ["Moonkin Aura", "Druid", "Balance"],
+    ["Arcane Intellect", "Mage"], ["Blessings", "Paladin"], ["Battle Shout", "Warrior"], ["Sunder Armor", "Warrior"], ["Windfury, Strength of Earth and Grace of Air totems", "Shaman"],
+    ["Curse of the Elements", "Warlock"], ["Trueshot Aura", "Hunter", "Marksmanship"]],
+  GROUP_BUFFS: [["Mana Spring Totem", "Shaman", "healer"], ["Paladin aura", "Paladin", "tank"], ["Blood Pact", "Warlock", "tank"]],
+  rec: id => { const x = db.raidplans[id]; return x && !x.deleted ? x : null; },
+  draft: id => amRaidLeader() ? RP.rec(id + ":draft") : null,
+  open: rec => ({ raids: rec.raids.map(x => ({ name: x.name, size: x.size, people: [...x.people] })) }),
+  published: id => { const x = RP.rec(id); return x ? RP.open(x) : null; },
+  canEdit: e => !!e && e.kind === "raid" && !e.cancelled && EV.ends(e) >= now() && amRaidLeader(),
+  edit(id) { const x = RP.draft(id) || RP.rec(id), raid = raidOf(EV.get(id)); return x ? RP.open(x) : { raids: [{ name: "Raid 1", size: raid ? raid.size : 10, people: [] }] }; },
+  where(plan, name) { const k = key(name); if (plan) for (const [i, x] of plan.raids.entries()) { const at = x.people.findIndex(n => n && key(n) === k); if (at >= 0) return [i, at]; } return null; },
+  whereText(plan, name) { const w = RP.where(plan, name); return w ? `${plan.raids[w[0]].name}, group ${Math.floor(w[1] / RP.GROUP) + 1}` : null; },
+  count: x => x.people.filter(Boolean).length,
+  signup: (id, name) => { const x = db.signups[id + ":" + key(name)]; return x && !x.deleted ? x : null; },
+  problem(e, name) { const x = RP.signup(e.id, name); return !x ? "hasn't replied" : x.status === "decline" ? "can't come" : EV.onStandby(e, name) ? "on standby" : null; },
+  pool: (e, plan) => EV.signups(e.id).filter(x => x.status !== "decline" && !EV.onStandby(e, x.name) && !RP.where(plan, x.name))
+    .sort((a, b) => (a.status !== b.status ? (a.status === "accept" ? -1 : 1) : EV_ROLES.indexOf(a.role) - EV_ROLES.indexOf(b.role)) || (a.owner < b.owner ? -1 : 1)),
+  place(plan, name, raid, slot) { const w = RP.where(plan, name), to = plan.raids[raid].people;
+    if (w && w[0] === raid && w[1] === slot) return false;
+    const there = to[slot] || null; if (w) plan.raids[w[0]].people[w[1]] = there; to[slot] = name; return true; },
+  unplace(plan, name) { const w = RP.where(plan, name); if (w) plan.raids[w[0]].people[w[1]] = null; return !!w; },
+  add(plan, size) { if (plan.raids.length >= RP.MOST) return false; let n = 1; while (plan.raids.some(x => x.name === "Raid " + n)) n++; plan.raids.push({ name: "Raid " + n, size, people: [] }); return true; },
+  setSize(plan, i, size) { const x = plan.raids[i], over = x.people.slice(size).filter(Boolean); x.people = Array.from({ length: size }, (_, n) => x.people[n] || null);
+    over.forEach(n => { const at = x.people.indexOf(null); if (at >= 0) x.people[at] = n; }); x.size = size; },
+  put(id, e, plan) { const x = db.raidplans[id] = { event: e.id, start: e.start, draft: id.endsWith(":draft"), updated: (RP.rec(id) || {}).updated,
+    raids: RP.open(plan).raids.map((y, i) => ({ ...y, name: y.name.trim() || "Raid " + (i + 1) })) }; touch(x); },
+  remove(id) { const x = RP.rec(id); if (x) { x.deleted = true; touch(x); } },
+  invite(id, i) { const e = EV.get(id), x = (RP.published(id) || { raids: [] }).raids[i]; if (!x || !leaderOnly()) return;
+    const names = x.people.filter(Boolean), out = names.filter(n => RP.problem(e, n));
+    if (out.length) print(TAG + `Not invited to ${esc(x.name)}: ${out.map(n => `${esc(n)} (${RP.problem(e, n)})`).join(", ")}.`);
+    evInviteNames(names.filter(n => !RP.problem(e, n)), `Everyone in ${esc(x.name)} is already in your group.`); },
+  swap(groups, g, [, cls, wants]) { // who could fix it with one swap, and the group they'd go to
+    const gives = p => p.cls === cls, want = p => p.role === wants, n = (l, f) => l.filter(f).length, here = groups[g];
+    for (const [h, there] of groups.entries()) { if (h === g) continue;
+      for (const p of there) if (gives(p) && n(here, want) < RP.GROUP && (n(there, gives) > 1 || n(there, want) - (want(p) ? 1 : 0) === 0)) return [p.name, g];
+      if (n(there, gives) && n(there, p => gives(p) || want(p)) < RP.GROUP && n(here, want) === 1) return [here.find(want).name, h]; }
+    return null; },
+  check(e, x) {
+    const out = { coming: 0, roles: { tank: 0, healer: 0, dps: 0 }, missing: [], unsure: [], swaps: [] }, groups = Array.from({ length: x.size / RP.GROUP }, () => []), all = [];
+    x.people.forEach((name, i) => { if (!name || RP.problem(e, name)) return;
+      const role = RP.signup(e.id, name).role, cls = SP.cls(name), spec = SP.find(cls, (PR.get(name) || {}).spec, role), p = { name, role, cls, spec: spec && spec[0] };
+      groups[Math.floor(i / RP.GROUP)].push(p); all.push(p); out.coming++; out.roles[role]++; });
+    if (!out.coming) return out;
+    const lines = new Map(), join = l => l.length < 2 ? l[0] : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+    RP.BUFFS.forEach(([name, cls, spec]) => { const of = all.filter(p => p.cls === cls); if (of.some(p => !spec || p.spec === spec)) return;
+      const ask = spec && of.find(p => !p.spec); if (ask) { out.unsure.push(`${name}: check ${ask.name}'s spec`); return; }
+      const who = (of.length && spec ? spec + " " : "") + cls; lines.set(who, [...(lines.get(who) || []), name]); });
+    lines.forEach((l, who) => out.missing.push(`No ${who}: ${join(l)}`));
+    RP.GROUP_BUFFS.forEach(b => groups.forEach((l, g) => { if (!l.some(p => p.role === b[2]) || l.some(p => p.cls === b[1])) return;
+      const w = RP.swap(groups, g, b); if (w) out.swaps.push(`Group ${g + 1} has a ${b[2]} but no ${b[0]}: try moving ${w[0]} to group ${w[1] + 1}`); }));
+    return out;
+  },
+};
 function evCheck() {
   db.reminded = db.reminded || {};
   evTopUp();
@@ -1893,8 +2003,8 @@ function evCheck() {
     const mine = EV.mine(e.id), until = e.start - now();
     if (mine && mine.status !== "decline" && until > 0 && until <= 15 * 60 && !db.reminded[e.id]) {
       db.reminded[e.id] = true; save();
-      const mins = Math.max(1, Math.round(until / 60));
-      print(TAG + `<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes. You're down as ${SU_LABEL[mine.status].toLowerCase()} (${ROLE_PLURAL[mine.role]}).`);
+      const mins = Math.max(1, Math.round(until / 60)), where = RP.whereText(RP.published(e.id), ME);
+      print(TAG + `<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes. You're down as ${SU_LABEL[mine.status].toLowerCase()} (${ROLE_PLURAL[mine.role]})${where ? ", in " + esc(where) : ""}.`);
       raidWarning(`<span class="c-tech">${esc(e.title)}</span> starts in ${mins} minutes`); beep("reminder");
     }
     // The day before, a nudge about an event I haven't replied to (mirrors EV.Check).
@@ -2370,6 +2480,7 @@ const AU_KINDS = {
   announcements: ["announcement", r => r.title], events: ["event", r => r.title + ", " + (r.start ? srvWhen(r.start) + " server time" : "unknown date")],
   series: ["repeating event", r => r.title],
   signups: ["sign-up", r => `${r.name} for ${(db.events[r.event] || {}).title || "an event"} (${SU_LABEL[r.status] || r.status})`],
+  raidplans: ["raid groups", r => (db.events[r.event] || {}).title || "an event"],
   loot: ["loot", r => `${r.item} to ${r.player}`], wishlists: ["wishlist", r => r.name], polls: ["poll", r => r.question],
   recruits: ["applicant", r => r.name], votes: ["recruitment vote", r => `${r.name} on ${pretty(r.recruit)}`],
   onotes: ["officer note", r => r.member],
@@ -2382,7 +2493,7 @@ const AU_ACTION = { added: "Added", changed: "Changed", removed: "Removed" };
 const AU = {
   record(col, rec, action) {
     const kind = AU_KINDS[col];
-    if (!kind || !amOfficer()) return;
+    if (!kind || !amOfficer() || rec.draft) return; // raid group drafts change with every move
     let label; try { label = kind[1](rec); } catch { label = ""; }
     db.audit.push({ n: Math.max(0, ...db.audit.map(e => e.n || 0)) + 1, at: rec.updated, who: rec.updatedBy || "?", col, action, label: String(label || "") });
     if (db.audit.length > 1050) db.audit = AU.list().slice(0, 1000);
@@ -2468,7 +2579,19 @@ function buildRail() {
   sync.onclick = () => { print(TAG + "Asking online guild members for the latest updates..."); setTimeout(() => print(TAG + "Synced 0 update(s) from the guild. (Demo: nobody else is really online.)"), 2500); };
   rail.appendChild(sync);
 }
+// A newer version than this one, once "Be out of date" is pressed (Modules/Updates.lua). The version we're on is
+// read from the Settings text, which the release script keeps up to date.
+const UP = {
+  newest: null,
+  mine: () => String(renderSettings).match(/Version (\d+\.\d+\.\d+)/)[1],
+  ahead: n => { const [a, b] = UP.mine().split("."); return `${a}.${Number(b) + n}.0`; },
+  short: () => `Version ${UP.newest} is out`,
+  line: () => `Version ${UP.newest} is out (you have ${UP.mine()}). Update it in the CurseForge app, or get it from `
+    + '<span class="c-tech">curseforge.com/wow/addons/the-lord-nelson</span>, then restart the game.',
+};
 function updateRail() {
+  $("tlnUpdate").style.display = UP.newest ? "" : "none";
+  if (UP.newest) $("tlnUpdate").textContent = UP.short();
   let y = 0;
   TABS.forEach(t => {
     const shown = !t.visible || t.visible();
@@ -2502,7 +2625,8 @@ function showTab(k, view, arg) {
   tabState.current = k;
   document.querySelectorAll("#content .tab").forEach(el => toggleEl(el, el.id === "tab-" + k));
   if (k === "home") { if (view === "detail") anDetail(arg); else homeView(tabState.views.home === "form" ? "main" : tabState.views.home); }
-  if (k === "events") { if (view === "detail") evDetail(arg); else if (view === "form") evForm(arg); else eventsView(tabState.views.events === "form" ? "list" : tabState.views.events); }
+  if (k === "events") { if (view === "detail") evDetail(arg); else if (view === "form") evForm(arg); else if (view === "raidgroups") raidGroups(arg);
+    else if (tabState.views.events === "raidgroups") raidGroups(tabState.evCurrent); else eventsView(tabState.views.events === "form" ? "list" : tabState.views.events); }
   if (k === "groups") { if (view === "detail") gfDetail(arg); else groupsView(tabState.views.groups === "form" ? "list" : tabState.views.groups); }
   if (k === "games") { if (view === "demo") gmSample(arg); else if (view === "game" && arg) gmOpen(arg);
     else gamesView(tabState.views.games === "game" && db.games[tabState.gmCurrent] ? "game" : "lobby"); }
@@ -2542,6 +2666,7 @@ function refresh() {
   if (t === "events" && v === "list") eventsView("list");
   if (t === "events" && v === "detail") evDetail(tabState.evCurrent);
   if (t === "events" && v === "standby") standbyView(tabState.evCurrent);
+  if (t === "events" && v === "raidgroups") raidGroups(tabState.evCurrent);
   if (t === "groups" && v === "list") groupsView(v);
   if (t === "groups" && v === "detail") gfDetail(tabState.gCurrent);
   if (t === "games") gamesView(v);
@@ -2801,7 +2926,8 @@ function evDetail(id) {
   const tip = x => esc([x.name, SP.text(x.name, x.role), SP.switchText(x.name, x.role) && "Can switch to " + SP.switchText(x.name, x.role), `Replied as ${ROLE_ONE[x.role]}, ${fmtWhen(EV.firstReply(x))}`, x.updated > EV.firstReply(x) && `Last changed ${fmtWhen(x.updated)}`, remarks(x)].filter(Boolean).join("\n"));
   const line = (label, l, withRole, as) => `<div style="margin-top:5px;line-height:20px"><span class="tech">${label} (${l.length})</span>&nbsp;&nbsp; ${l.map(x =>
     `<span style="white-space:nowrap" title="${tip(x)}">${icon(SP.icon(x.name, as || x.role))} <span class="muted">${number[x.owner]}</span> ${SP.colour(x.name)}${withRole ? ` <span class="muted">(${ROLE_ONE[x.role]})</span>` : ""}</span>`).join(",&nbsp; ") || '<span class="muted">Nobody</span>'}</div>`;
-  let html = `<div><span class="tech">${s.accept.length}${raid ? ` of ${raid.size}` : ""} coming</span>` + EV_ROLES.map(r => `&nbsp; ·&nbsp; ${ROLE_PLURAL[r]} ${s.accept.filter(x => x.role === r).length}${e.need[r] ? ` of ${e.need[r]}` : ""}`).join("") + "</div>";
+  const split = RP.published(id), room = split ? split.raids.reduce((n, x) => n + x.size, 0) : raid && raid.size; // all its raids, once it's split
+  let html = `<div><span class="tech">${s.accept.length}${room ? ` of ${room}` : ""} coming</span>` + EV_ROLES.map(r => `&nbsp; ·&nbsp; ${ROLE_PLURAL[r]} ${s.accept.filter(x => x.role === r).length}${e.need[r] ? ` of ${e.need[r]}` : ""}`).join("") + "</div>";
   html += `<div style="display:grid;grid-template-columns:repeat(3,208px);column-gap:8px;row-gap:10px;margin:8px 0 12px">` + blocks.map(b =>
     `<div><div class="lurow">${icon(b.icon)} <span class="tech">${b.title} (${b.count})</span></div>` + (b.people.map(x =>
       `<div class="lurow" title="${tip(x)}">${icon(SP.icon(x.name, x.role))} <span class="muted">${number[x.owner]}</span>&nbsp; ${SP.colour(x.name)}${SP.other(x.name, x.role) ? `&nbsp; <span class="muted">+</span> <span class="picon small">${SP.other(x.name, x.role)[1]}</span>` : ""}</div>`).join("")
@@ -2813,6 +2939,12 @@ function evDetail(id) {
   if (notes.length) html += `<div style="margin-top:5px"><span class="tech">Notes</span>&nbsp;&nbsp; ${notes.map(x => `${esc(x.name)} <span class="muted">(${esc(remarks(x))})</span>`).join(", ")}</div>`;
   if (e.attendanceAt) html += `<div style="margin-top:5px"><span class="tech">Attended (${e.attended.length})</span>&nbsp; <span class="muted">taken by ${esc(e.attendanceBy)} at ${hm(e.attendanceAt)}</span><br>${e.attended.map(esc).join(", ")}</div>`;
   $("evLineup").innerHTML = html;
+  // Where I am in its raid groups (mirrors ShowPlan)
+  const plan = RP.published(id), draft = RP.draft(id), hasPlan = e.kind === "raid" && !!(plan || draft || RP.canEdit(e)), where = RP.whereText(plan, ME), su0 = EV.mine(id);
+  $("evPlan").style.display = hasPlan ? "" : "none"; $("evLineup").style.top = hasPlan ? "142px" : "114px";
+  const said = where ? `You're in <span class="tech">${esc(where)}</span>` : plan && su0 && su0.status !== "decline" ? (EV.onStandby(e, ME) ? "You're on standby" : "You're not in a raid yet")
+    : plan ? "Raid groups are up" : '<span class="muted">Split everyone who\'s coming into raids and groups</span>';
+  $("evPlanText").innerHTML = draft ? (plan ? said + "&nbsp; ·&nbsp; " : "") + '<span class="muted">There\'s a draft that isn\'t published yet</span>' : said;
   const mine = EV.mine(id), p = PR.get(ME);
   evRole = (mine && mine.role) || (p && p.role) || "dps";
   $("evRole").textContent = "As: " + ROLE_ONE[evRole];
@@ -2876,7 +3008,10 @@ $("evBack").onclick = () => eventsView("list");
 $("evReply").onclick = ev => { const s = ev.target.dataset.reply; if (s) evSignUp(tabState.evCurrent, s, evRole); };
 $("evRole").onclick = () => openDropdown($("evRole"), EV_ROLES, ROLE_ONE, evRole, v => { evRole = v; $("evRole").textContent = "As: " + ROLE_ONE[evRole]; const m = EV.mine(tabState.evCurrent); if (m) evSignUp(tabState.evCurrent, m.status, evRole); });
 $("evEdit").onclick = () => evForm(tabState.evCurrent);
-$("evInvite").onclick = () => evInvite(tabState.evCurrent);
+$("evInvite").onclick = () => { const id = tabState.evCurrent, plan = RP.published(id);
+  if (plan && plan.raids.length > 1) confirmPopup(`This event is split into ${plan.raids.length} raids, and this invites everyone into one group. To invite one raid, use Raid groups. Invite everyone anyway?`, () => evInvite(id));
+  else evInvite(id); };
+$("evGroups").onclick = () => raidGroups(tabState.evCurrent);
 $("evAttend").onclick = () => evTakeAttendance(tabState.evCurrent);
 $("evCancel").onclick = () => {
   const e = db.events[tabState.evCurrent];
@@ -2915,6 +3050,79 @@ function standbyView(id) {
   standbyList.footer.textContent = `${list.length} coming or maybe` + standbyList.pageText();
   setView("events", "standby");
 }
+// The raid groups page (mirrors UI/RaidGroups.lua). rg.dirty: changes the draft doesn't have yet.
+const rg = { id: null, plan: null, held: null, dirty: false, timer: null };
+function rgSave() { clearTimeout(rg.timer); if (!rg.dirty) return; rg.dirty = false; const e = EV.get(rg.id); if (RP.canEdit(e)) RP.put(rg.id + ":draft", e, rg.plan); }
+function rgChanged(redraw = true) { rg.dirty = true; clearTimeout(rg.timer); rg.timer = setTimeout(rgSave, 5000); redraw ? raidGroups(rg.id) : rgFoot(); }
+function rgFoot() {
+  const pub = RP.rec(rg.id), draft = RP.draft(rg.id), isDraft = amRaidLeader() && (rg.dirty || !!draft), edit = RP.canEdit(EV.get(rg.id));
+  $("rgStatus").textContent = !isDraft ? (pub ? `Published by ${pub.updatedBy}, ${fmtWhen(pub.updated)}` : "Nobody's been placed yet. Only officers and raid leaders see this until it's published.")
+    : `Draft${rg.dirty ? ", saving soon" : `, last changed by ${draft.updatedBy}, ${fmtWhen(draft.updated)}`}. ` + (pub ? "The guild still sees the last published groups." : "Only officers and raid leaders see it until it's published.");
+  $("rgFoot").style.display = edit ? "" : "none";
+  $("rgPublish").disabled = $("rgDiscard").disabled = !isDraft; $("rgTakeDown").disabled = !pub; $("rgAdd").disabled = rg.plan.raids.length >= RP.MOST;
+  document.querySelectorAll(".rgInvite").forEach(b => b.disabled = isDraft || !pub);
+}
+function raidGroups(id) {
+  const e = EV.get(id), edit = RP.canEdit(e);
+  if (rg.id !== id) { rgSave(); Object.assign(rg, { id, held: null, dirty: false }); }
+  if (!edit) { rg.dirty = false; rg.held = null; }
+  if (!e || (!amRaidLeader() && !RP.rec(id))) { evDetail(id); return; }
+  tabState.evCurrent = id;
+  if (!rg.dirty) rg.plan = RP.edit(id);
+  const typing = document.activeElement && document.activeElement.classList.contains("rgName") ? [+document.activeElement.dataset.raid, document.activeElement.selectionStart] : null;
+  const person = (name, at, su) => { const out = at && name && RP.problem(e, name), extra = out || (su && su.status === "tentative" ? "maybe" : "");
+    const tip = name ? [name, SP.text(name, su && su.role), su && `${SU_LABEL[su.status]} as ${ROLE_ONE[su.role]}`, su && su.note, out && "Won't be invited: " + out].filter(Boolean).join("\n") : "";
+    return `<div class="rgrow${name ? "" : " empty"}${edit ? " can" : ""}${name && name === rg.held ? " held" : ""}${out ? " out" : ""}" ${at ? `data-at="${at}"` : ""} ${name ? `data-name="${esc(name)}" title="${esc(tip)}"${edit ? ' draggable="true"' : ""}` : ""}>`
+      + (name ? `<span class="picon">${SP.icon(name, su && su.role)}</span>${SP.colour(name)}${extra ? ` &nbsp;<span class="muted">${extra}</span>` : ""}` : edit && rg.held ? '<span class="muted">Put them here</span>' : "&nbsp;") + "</div>"; };
+  const pool = RP.pool(e, rg.plan);
+  $("rgTitle").textContent = "Raid groups for " + e.title;
+  $("rgPoolTitle").textContent = `${edit ? "Still to place" : "Not in a raid yet"} (${pool.length})`;
+  $("rgPool").innerHTML = pool.map(x => person(x.name, null, x)).join("") || `<span class="muted">${EV.signups(id).length ? "Everyone who's coming has a place." : "Nobody has replied yet."}</span>`;
+  $("rgRaids").innerHTML = rg.plan.raids.map((x, i) => {
+    const c = RP.check(e, x), bits = [c.missing.length && ["Missing", c.missing.join("; ")], c.unsure.length && ["Not sure", c.unsure.join("; ")], ...c.swaps.map(t => ["Swap", t])].filter(Boolean);
+    if (c.coming && !bits.length) bits.push(["Buffs", "Nothing missing"]);
+    return `<div class="rgraid"><div class="rgtop">` + (edit ? `<input class="inp rgName" data-raid="${i}" maxlength="20" style="left:0;top:0;width:130px" value="${esc(x.name)}" placeholder="Raid ${i + 1}">
+      <button class="dd rgSize" data-raid="${i}" style="left:136px;top:0;width:104px">${x.size} players</button>
+      <button class="btn rgInvite" data-raid="${i}" style="left:246px;top:0;width:104px">Invite this raid</button>
+      <button class="btn rgRemove" data-raid="${i}" style="left:356px;top:0;width:70px"${rg.plan.raids.length < 2 ? " disabled" : ""}>Remove</button>`
+      : `<span class="tech" style="font-size:14px">${esc(x.name)}</span> &nbsp;<span class="muted">${RP.count(x)} of ${x.size}</span>`) + `</div>
+      <div class="muted">${c.coming} of ${x.size} coming&nbsp; ·&nbsp; ${EV_ROLES.map(r => `${ROLE_PLURAL[r]} ${c.roles[r]}`).join("&nbsp; ·&nbsp; ")}</div>
+      <div class="rggroups">${Array.from({ length: x.size / RP.GROUP }, (_, g) => `<div><div class="tech" style="font-size:11px;line-height:16px">Group ${g + 1}</div>${Array.from({ length: RP.GROUP }, (_, n) => {
+        const at = g * RP.GROUP + n, name = x.people[at]; return person(name, `${i}:${at}`, name && RP.signup(id, name)); }).join("")}</div>`).join("")}</div>`
+      + (amRaidLeader() ? `<div style="margin-top:6px;width:438px">${bits.map(([k, t]) => `<div><span class="tech">${k}</span>&nbsp; ${esc(t)}</div>`).join("")}</div>` : "") + "</div>"; }).join("");
+  rgFoot(); setView("events", "raidgroups"); updateRail();
+  if (typing) { const box = document.querySelector(`.rgName[data-raid="${typing[0]}"]`); if (box) { box.focus(); box.setSelectionRange(typing[1], typing[1]); } }
+}
+function rgDrop(at) { // no place: back with everyone still to place
+  const name = rg.held; rg.held = null;
+  const moved = name && (at ? RP.place(rg.plan, name, ...at.split(":").map(Number)) : RP.unplace(rg.plan, name));
+  moved ? rgChanged() : raidGroups(rg.id);
+}
+{ const view = $("events-raidgroups"), rowOf = ev => ev.target.closest(".rgrow"), edit = () => RP.canEdit(EV.get(rg.id));
+  view.addEventListener("click", ev => { const row = rowOf(ev), raid = +ev.target.dataset.raid;
+    if (ev.target.classList.contains("rgInvite")) return RP.invite(rg.id, raid);
+    if (ev.target.classList.contains("rgSize")) return openDropdown(ev.target, RP.SIZES, { 10: "10 players", 20: "20 players", 40: "40 players" }, rg.plan.raids[raid].size, v => { RP.setSize(rg.plan, raid, +v); rgChanged(); });
+    if (ev.target.classList.contains("rgRemove")) { const x = rg.plan.raids[raid], go = () => { rg.plan.raids = rg.plan.raids.filter(y => y.name !== x.name); rgChanged(); };
+      return RP.count(x) ? confirmPopup(`Remove ${esc(x.name || "this raid")}? Its people go back to be placed again.`, go) : go(); }
+    if (!row || !edit()) return;
+    const { name, at } = row.dataset;
+    if (rg.held && rg.held !== name && at) return rgDrop(at);
+    rg.held = rg.held === name ? null : name || null; raidGroups(rg.id); });
+  view.addEventListener("contextmenu", ev => { const row = rowOf(ev); if (!row || !edit()) return; ev.preventDefault();
+    if (rg.held) { rg.held = null; raidGroups(rg.id); } else if (row.dataset.at && row.dataset.name) { rg.held = row.dataset.name; rgDrop(); } });
+  view.addEventListener("dragstart", ev => { const row = rowOf(ev); if (row && row.dataset.name) { rg.held = row.dataset.name; ev.dataTransfer.setData("text/plain", rg.held); } });
+  view.addEventListener("dragover", ev => { const row = rowOf(ev); if (rg.held && ((row && row.dataset.at) || ev.target.closest("#rgPool"))) ev.preventDefault(); });
+  view.addEventListener("drop", ev => { ev.preventDefault(); const row = rowOf(ev); rgDrop(row && row.dataset.at); });
+  view.addEventListener("dragend", () => { if (rg.held) { rg.held = null; raidGroups(rg.id); } });
+  view.addEventListener("input", ev => { if (ev.target.classList.contains("rgName")) { rg.plan.raids[+ev.target.dataset.raid].name = ev.target.value; rgChanged(false); } }); }
+$("rgBack").onclick = () => { rgSave(); rg.held = null; evDetail(rg.id); };
+$("rgPublish").onclick = () => confirmPopup("Show these raid groups to the guild? Everyone who's been placed is told where they are.", () => { const e = EV.get(rg.id);
+  if (!rg.plan.raids.some(RP.count)) { print(TAG + "Place someone in a raid first."); return; }
+  const plan = rg.plan; rg.dirty = false; RP.put(rg.id, e, plan); RP.remove(rg.id + ":draft"); });
+$("rgDiscard").onclick = () => confirmPopup("Throw this draft away? It goes back to the groups last published, if there are any.", () => { rg.dirty = false; RP.remove(rg.id + ":draft"); raidGroups(rg.id); });
+$("rgTakeDown").onclick = () => confirmPopup("Hide these raid groups from the guild? You keep them as a draft.", () => { rgSave(); if (!RP.draft(rg.id)) RP.put(rg.id + ":draft", EV.get(rg.id), RP.published(rg.id)); RP.remove(rg.id); });
+$("rgAdd").onclick = () => { if (RP.add(rg.plan, rg.plan.raids[rg.plan.raids.length - 1].size)) rgChanged(); };
+$("rgExport").onclick = () => { const e = EV.get(rg.id), plan = rg.plan; if (e) copyBox("Raid groups for " + e.title, f => exRaidGroups(f, e.id, plan)); };
 // Start: a day from the calendar, then an hour and minutes from two lists (mirrors BuildForm in UI/Tabs/Events.lua)
 const TWO_DIGITS = Object.fromEntries(Array.from({ length: 60 }, (_, n) => [n, pad(n)]));
 function efSetTime(h, m) { const p = srvParts(ef.start); ef.start = srvTime({ year: p.year, month: p.month, day: p.day, hour: h ?? p.hour, min: m ?? p.min }); efShow(); }
@@ -4484,6 +4692,13 @@ function exEvent(fmt, id) {
     e.attendanceAt ? (present.has(su.owner) ? "Yes" : "No") : ""])));
   return `${e.title}, ${srvWhen(e.start)} server time\n` + exTable(fmt, ["Name", "Reply", "Role", "Flags", "Note", "Attended"], rows);
 }
+// An event's raid groups, a raid at a time (mirrors EX.RaidGroups).
+function exRaidGroups(fmt, id, plan) {
+  const e = EV.get(id), role = n => { const x = RP.signup(id, n); return x ? ROLE_ONE[x.role] : ""; }, head = `${e.title}, ${srvWhen(e.start)} server time\n`;
+  if (fmt === "chat") return head + plan.raids.map(x => `\n${x.name} (${RP.count(x)} of ${x.size})\n` + Array.from({ length: x.size / RP.GROUP }, (_, g) => {
+    const l = x.people.slice(g * RP.GROUP, (g + 1) * RP.GROUP).filter(Boolean); return l.length ? `Group ${g + 1}: ${l.map(n => n + (role(n) ? ` (${role(n)})` : "")).join(", ")}` : ""; }).filter(Boolean).join("\n")).join("\n");
+  return head + exTable(fmt, ["Raid", "Group", "Name", "Class", "Role", "Flags"], plan.raids.flatMap(x => x.people.map((n, i) => n && [x.name, Math.floor(i / RP.GROUP) + 1, n, SP.cls(n), role(n), RP.problem(e, n) || ""]).filter(Boolean)));
+}
 // Short notes on a sign-up for the line-up and exports (mirrors EV.LineUpFlags).
 function evFlags(e, su) { return [EV.onStandby(e, su.name) && "Standby", EV.isLate(e, su) && "Late", su.status !== "decline" && evNotAttuned(e, su.name) && "Not attuned"].filter(Boolean).join(", "); }
 function copyBox(title, build) {
@@ -4542,7 +4757,7 @@ function renderSettings() {
     html += `<div class="abs muted" style="left:24px;top:${y + 2}px;font-size:11px">Epic and better, straight into the guild's loot history.</div>`; y += 24;
   }
   y = Math.max(y, 442); // below the quiet hours block too
-  html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">Version 2.26.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>. Everyone in the guild should use the same setting.<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again.</div>`;
+  html += `<div class="abs muted" style="left:0;top:${y}px;width:658px;font-size:11px;line-height:1.6">${UP.newest ? `<span class="tech">${UP.short()}. Update it in the CurseForge app, then restart the game.</span><br>` : ""}Version 2.26.0.  Guild ranks 0 to ${db.settings.officerRank} count as officers (0 is the Guild Master). Change it with <span class="tech">/tln officerrank &lt;n&gt;</span>.${UP.newest ? "" : "<br>Everything syncs automatically when you log in and whenever someone makes a change. Use Sync now to fetch updates again."}</div>`;
   $("sBody").innerHTML = html;
   $("sBody").querySelectorAll(".tog").forEach(t => t.onclick = () => { db.settings[t.dataset.k] = !db.settings[t.dataset.k]; save(); renderSettings(); });
   // the demo plays a player with EllesmereUI running, so its theme is offered too
@@ -4677,6 +4892,7 @@ function placeMinimapButton() {
   b.addEventListener("mouseenter", () => {
     const w = SM.waiting();
     b.title = "The Lord Nelson\n" + (w.length ? w.map(x => x.text).join("\n") : "Nothing waiting for you.")
+      + (UP.newest ? `\n${UP.short()}. Open the window to see how to get it.` : "")
       + "\n\nClick to open the guild window. Drag to move this button.\nHide it in Settings, or with /tln minimap.";
   });
 })();
@@ -4992,6 +5208,25 @@ $("simPollVote").onclick = () => {
   db.pollvotes[p.id + ":" + m.key] = { owner: m.key, name: m.name, poll: p.id, choice, closes: p.closes, updated: now(), updatedBy: m.name };
   save(); print(`(Demo) ${esc(m.name)} voted in "${esc(p.question)}". See the Polls tab.`); refresh();
 };
+// The update notice (mirrors Modules/Updates.lua and UI/UpdateNotice.lua). In game a guildie's version sets
+// it off; here "Be out of date" does, and pressing it again puts you up to date. It isn't saved.
+$("simUpdate").onclick = () => {
+  UP.newest = UP.newest ? null : UP.ahead(4);
+  $("simUpdate").textContent = UP.newest ? "Update the addon" : "Be out of date";
+  $("mmMark").style.display = UP.newest ? "block" : "none";
+  if (UP.newest) { print(TAG + UP.line()); showUpdate(); } else { $("update").style.display = "none"; print("(Demo) You're up to date again."); }
+  updateRail(); if (tabState.current === "settings") renderSettings();
+};
+function showUpdate(asked) {
+  if (!tln.classList.contains("open")) showTab(tabState.current);
+  $("upWhat").textContent = `Version ${UP.newest} is out. You have ${UP.mine()}, 4 versions behind.`;
+  $("upWhy").textContent = "Until you update, you may miss things other guildies share, as well as new features and fixes.";
+  $("update").style.display = "block";
+  if (asked) $("upLink").focus();
+}
+$("tlnUpdate").onclick = () => showUpdate(true);
+$("upLink").onfocus = $("upLink").onclick = () => $("upLink").select();
+$("upLater").onclick = () => $("update").style.display = "none";
 // The welcome screen (mirrors Modules/Welcome.lua and UI/Welcome.lua). In game it shows as
 // soon as you log in, until your profile's set up; here only when asked for, as the demo's character has a profile.
 function showWelcome(asNew) {
@@ -5235,6 +5470,7 @@ if (THEME_LABEL[startTheme]) applyTheme(startTheme);
 const [startTab, startView, startArg] = location.hash.slice(1).split("/").map(decodeURIComponent);
 if (startView && !startArg && tabState.views[startTab]) tabState.views[startTab] = startView; // e.g. #loot/wishlist
 showTab(TABS.some(t => t.key === startTab) ? startTab : "home", startView, startArg);
+if (startTab === "update") $("simUpdate").click(); // #update shows the update notice
 </script>
 </body>
 </html>

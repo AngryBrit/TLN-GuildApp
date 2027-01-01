@@ -18,7 +18,8 @@ function WE.IsSetUp(p)
   return p ~= nil and ((p.role or "") ~= "" or (p.spec or "") ~= "" or (p.main or "") ~= "")
 end
 
-local function Busy()
+-- True in a fight, a dungeon or a raid: no time for a window to open by itself.
+function WE.Busy()
   return (InCombatLockdown and InCombatLockdown()) or (IsInInstance and TLN.Safe(IsInInstance)) or false
 end
 
@@ -26,7 +27,7 @@ end
 -- fight or a dungeon.
 function WE.Check()
   if not TLN.Active() or TLN_DB.welcomed then return end
-  if not TLN.RosterLoaded() or Busy() then C_Timer.After(WE.RETRY, WE.Check) return end
+  if not TLN.RosterLoaded() or WE.Busy() then C_Timer.After(WE.RETRY, WE.Check) return end
   if WE.IsSetUp(TLN.Profiles.Mine()) then TLN_DB.welcomed = true return end
   if ns.ShowWelcome then ns.ShowWelcome() end
 end

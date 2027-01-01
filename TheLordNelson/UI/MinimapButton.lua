@@ -61,6 +61,12 @@ function MB.Build()
   icon:SetTexture(ICON)
   icon:SetAllPoints()
 
+  -- Shown when there's a newer version: the yellow dot the roster gives anyone who's out of date.
+  b.mark = b:CreateTexture(nil, "OVERLAY")
+  b.mark:SetTexture("Interface\\FriendsFrame\\StatusIcon-Away")
+  b.mark:SetSize(16, 16)
+  b.mark:SetPoint("BOTTOMRIGHT", 2, -2)
+
   b:SetScript("OnClick", function() ns.UI.Toggle() end)
   b:SetScript("OnDragStart", function(self)
     self:SetScript("OnUpdate", FollowCursor)
@@ -80,12 +86,18 @@ function MB.Build()
   MB.Place()
 end
 
+-- Shows or hides the mark for a newer version.
+function MB.Mark()
+  if MB.button then MB.button.mark:SetShown(TLN.Updates.Newest() ~= nil) end
+end
+
 -- Shows or hides the button to match the setting.
 function MB.Update()
   if not TLN_DB then return end
   if TLN_DB.settings.minimap and TLN.Active() then -- only on characters in the guild
     MB.Build()
     if MB.button then MB.button:Show() end
+    MB.Mark()
   elseif MB.button then
     MB.button:Hide()
   end

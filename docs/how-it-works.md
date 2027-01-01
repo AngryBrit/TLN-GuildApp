@@ -90,6 +90,7 @@ Each module registers its collections with `Store.Register`:
 | `events` | `ev` | Guild | Officers and raid leaders | 120 days after the event |
 | `series` | `es` | Guild | Officers and raid leaders (repeating events) | 120 days after it stops |
 | `signups` | `su` | Guild | The owner, one per event (`eventId:member`) | With the event |
+| `raidplans` | `rp` | Guild | Officers and raid leaders (an event's raid groups: `eventId` published, `eventId:draft` the draft) | With the event |
 | `polls` | `po` | Guild | Officers | 30 days after it closes |
 | `pollvotes` | `pv` | Guild | See below (`pollId:member`) | 30 days after the poll closes |
 | `loot` | `lo` | Guild | Officers; members add drops they see in raids | 365 days |
@@ -195,8 +196,8 @@ messages and lets a record be cut into chunks anywhere.
 
 | Message | Sent on | Meaning |
 |---------|---------|---------|
-| `V<version>` | Guild, at login, and in reply to an older one | "This is the version I'm running." Older versions print an update notice once, with the download link. A client that hears an older version waits 1 to 7 seconds, then replies with its own. It skips the reply if someone on the same or a newer version replies first, and it replies at most once a minute. |
-| `H<version>` | Whisper, in reply to `V` | "I'm running it too." Whoever's online whispers this back to someone who's just said `V`, after 2 to 12 seconds and at most once every five minutes each. It's how the roster knows who's online with the addon. It never sets off the update notice. |
+| `V<version>` | Guild, at login, and in reply to an older one | "This is the version I'm running." Older versions show an update notice, with the download link (see [Updates](#updates)). A client that hears an older version waits 1 to 7 seconds, then replies with its own. It skips the reply if someone on the same or a newer version replies first, and it replies at most once a minute. |
+| `H<version>` | Whisper, in reply to `V` | "I'm running it too." Whoever's online whispers this back to someone who's just said `V`, after 2 to 12 seconds and at most once every five minutes each. It's how the roster knows who's online with the addon. It counts towards the update notice. |
 | `Q<code>:<time>,...` | Guild | "Send me anything newer than these times", one time per collection: the 17 in `Sync.Q_CODES`. |
 | `U<code>:<time>,...` | Guild | The same for guild collections added after `Q` was frozen, sent straight after `Q`. |
 | `R<code>:<time>,...` | Officer | The same for officer-only collections. |
@@ -423,6 +424,17 @@ capture might not fire in combat, but nothing errors.
   first date's day and hour, so a 20:00 raid stays at 20:00 across clock changes. Dates are also
   matched by their start, so a date whose id has another day (made before 2.21 with the officer's own
   day, or before 2.22 with the UK's) isn't made twice.
+- **Raid groups** ([RaidPlans.lua](../TheLordNelson/Modules/RaidPlans.lua)) are two records per event, so the
+  guild keeps seeing what was last published while a new draft is worked on. Publishing writes `eventId`
+  and leaves a tombstone for `eventId:draft`. A record's `raids` is a list of `{ name, size, slots }`, where `slots`
+  is the names in order, comma-separated, with nothing between the commas for an empty place. Six raids
+  of 40 fit in one record. Drafts travel on the guild channel, because raid leaders can't use the officer one, so
+  members' copies hold them too: the window hides them, but they aren't secret. They never set off
+  alerts or go in the officer log. The page shares a draft 5 seconds after its last change, so moving people
+  about isn't a message per click, and the last save wins.
+- **The buff check** (`RP.Check`) goes by each person's class, and the spec on their profile for the role
+  they signed up as. What it looks for is `RP.BUFFS`, one table to correct when the game changes. It comes
+  from fan guides read in December 2026, as there's no official list.
 - **Late sign-ups and standby.** A reply is late if its reply (coming, maybe, can't come) last changed
   after the event's cut-off (`closes` minutes before the start). That's the sign-up's optional
   `statusAt` (added in 2.21.0), or `updated` without it. A changed sign-up arriving without `statusAt`
@@ -510,6 +522,21 @@ capture might not fire in combat, but nothing errors.
 - **Export** builds plain text in [Export.lua](../TheLordNelson/Modules/Export.lua): tab-separated
   with a header row for spreadsheets, or one line per row for Discord. The copy box is
   `W.CopyBox`.
+
+### Updates
+
+Addons can't look online, so `Modules/Updates.lua` goes by the versions guildies send in `V` and `H`.
+
+- **Chat line**: once a session, for any newer version heard in a `V`, or remembered.
+- **Button, minimap mark and window**: only for a version that an officer runs, or that at least two members
+  run or beat (`Sync.ConfirmedVersion`). Otherwise one person with an edited copy could nag the whole guild.
+- **When the window shows**: two or more versions behind by the middle number, a new first number, or a
+  week after first hearing of a newer one. Closing it puts it off until the next server day. It waits
+  for combat, instances, quiet hours and the welcome screen, and never takes the keyboard by itself.
+- **What's remembered**: `TLN_DB.update = { v, since, heard, later }`, for the whole account. It's cleared once
+  this copy catches up, or when nobody's been seen on that version for 30 days.
+
+There's no setting to turn it off. Copies from before this was added only print the chat line.
 
 ## The browser demo
 

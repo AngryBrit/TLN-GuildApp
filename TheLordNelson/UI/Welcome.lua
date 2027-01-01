@@ -79,6 +79,8 @@ function ns.HideWelcome()
   if frame then frame:Hide() end
 end
 
+function ns.WelcomeShown() return frame ~= nil and frame:IsShown() end
+
 function ns.ShowWelcome()
   if not TLN.Active() then return end
   -- Built in the current theme; a theme change since last time builds it again.

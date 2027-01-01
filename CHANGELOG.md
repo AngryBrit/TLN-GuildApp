@@ -29,7 +29,35 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Raid groups.** Officers and raid leaders can split everyone who signed up for a raid into up to six
+  raids of 10, 20 or 40, in groups of five. Press **Raid groups** on the event, then drag people into
+  place, or click someone and then a place. It's a draft that only officers and raid leaders see until
+  it's published.
+- Once raid groups are published, you're told which raid and group you're in, and again if that changes.
+  The event's page shows it too, and so does the reminder 15 minutes before the start.
+- **Invite this raid** invites only the people in one raid, leaving out anyone who can't come or is on
+  standby.
+- Each raid lists the buffs it's missing, and suggests a swap when a group could get one from
+  another group in the same raid.
+- Raid groups can be exported for Discord or a spreadsheet.
+- **A clearer notice when you're out of date.** If you're two or more versions behind, or have been behind
+  for a week, a window says which version is out and how to update. **Later** puts it off until tomorrow. It waits
+  for fights, dungeons, raids and quiet hours to end.
+- Whenever a newer version is out, there's also a button at the top of the guild window and a yellow dot on
+  the minimap button, until you update.
+
+### Changed
+
+- **Invite everyone coming** asks first when the event is split into more than one raid.
+- The addon remembers that there's a newer version, so it can tell you even when nobody who has it is online.
+- Settings no longer says that everyone in the guild should use the same officer rank setting.
+
+### Fixed
+
+- The update notice in Settings could name an older version than the newest one, if guildies were on
+  different versions.
 
 ## [2.26.0] - 2027-01-01
 ### Added

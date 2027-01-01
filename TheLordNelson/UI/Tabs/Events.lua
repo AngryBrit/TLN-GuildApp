@@ -119,8 +119,16 @@ local function BuildDetail(v)
   d.rest:SetWidth(650)
   d.rest:SetJustifyV("TOP")
   d.rest:SetSpacing(5)
-  d.lineup:SetPoint("TOPLEFT", 0, -114)
-  d.lineup:SetPoint("BOTTOMRIGHT", 0, 72)
+  d.lineup:SetPoint("BOTTOMRIGHT", 0, 72) -- its top is set by ShowPlan
+
+  -- A raid's groups: where I am, and the way to the page (UI/RaidGroups.lua)
+  d.plan = CreateFrame("Frame", nil, v)
+  d.plan:SetPoint("TOPLEFT", 0, -110)
+  d.plan:SetSize(650, 24)
+  d.plan.text = W.Cell(d.plan, 12, nil, 520)
+  d.plan.text:SetPoint("LEFT", 0, 0)
+  local groups = W.Button(d.plan, "Raid groups", 110, function() Tab:ShowRaidGroups(Tab.current) end)
+  groups:SetPoint("RIGHT", 0, 0)
 
   -- Everyone: reply
   local back = W.Button(v, "Back", 70, function() Tab:Show("list") end)
@@ -151,7 +159,15 @@ local function BuildDetail(v)
   d.officer:SetSize(650, 24)
   local edit = W.Button(d.officer, "Edit", 60, function() Tab:OpenForm(Tab.current) end)
   edit:SetPoint("LEFT", 0, 0)
-  local invite = W.Button(d.officer, "Invite everyone coming", 160, function() EV.InviteSignedUp(Tab.current) end)
+  local invite = W.Button(d.officer, "Invite everyone coming", 160, function()
+    local id, plan = Tab.current, TLN.RaidPlans.Published(Tab.current)
+    if plan and #plan.raids > 1 then
+      W.Confirm("This event is split into " .. #plan.raids .. " raids, and this invites everyone into one group. To invite "
+        .. "one raid, use Raid groups. Invite everyone anyway?", function() EV.InviteSignedUp(id) end)
+    else
+      EV.InviteSignedUp(id)
+    end
+  end)
   invite:SetPoint("LEFT", edit, "RIGHT", 8, 0)
   local attendance = W.Button(d.officer, "Take attendance", 120, function() EV.TakeAttendance(Tab.current) end)
   attendance:SetPoint("LEFT", invite, "RIGHT", 8, 0)
@@ -257,7 +273,13 @@ local function ShowLineUp(e, updating)
   local lineup = EV.LineUp(e.id, s)
 
   local raid = EV.RaidOf(e)
-  local counts = { TLN.TECH .. s.accept .. (raid and (" of " .. raid.size) or "") .. " coming|r" }
+  -- Out of the raid's size, or of all its raids' sizes once it's been split into some.
+  local room, plan = raid and raid.size, TLN.RaidPlans.Published(e.id)
+  if plan then
+    room = 0
+    for _, r in ipairs(plan.raids) do room = room + r.size end
+  end
+  local counts = { TLN.TECH .. s.accept .. (room and (" of " .. room) or "") .. " coming|r" }
   for _, role in ipairs(EV.ROLES) do
     local need = e.need[role] or 0
     counts[#counts + 1] = EV.ROLE_PLURAL[role] .. " " .. s.roles[role] .. (need > 0 and (" of " .. need) or "")
@@ -319,6 +341,33 @@ local function ShowLineUp(e, updating)
   d.lineup:SetContentHeight(-y + d.rest:GetStringHeight() + 8, updating)
 end
 
+-- The strip above a raid's line-up: where I am in its groups. Members see it once they're published.
+local function ShowPlan(e)
+  local d, RP = Tab.d, TLN.RaidPlans
+  local plan, draft = RP.Published(e.id), RP.DraftRecord(e.id)
+  local shown = e.kind == "raid" and (plan ~= nil or draft ~= nil or RP.CanEdit(e))
+  d.plan:SetShown(shown)
+  d.lineup:SetPoint("TOPLEFT", 0, shown and -142 or -114)
+  if not shown then return end
+  local where, mine = RP.WhereText(plan, TLN.Me()), EV.MySignUp(e.id)
+  local text
+  if where then text = "You're in " .. TLN.TECH .. where .. "|r"
+  elseif plan and mine and mine.status ~= "decline" then
+    text = EV.OnStandby(e, TLN.Me()) and "You're on standby" or "You're not in a raid yet"
+  elseif plan then text = "Raid groups are up"
+  else text = TLN.MUTED .. "Split everyone who's coming into raids and groups|r" end
+  if draft then
+    text = (plan and (text .. "  ·  ") or "") .. TLN.MUTED .. "There's a draft that isn't published yet|r"
+  end
+  d.plan.text:SetText(text)
+end
+
+function Tab:ShowRaidGroups(id)
+  self.current = id
+  if not self.raidGroups:Open(id) then self:ShowDetail(id) return end
+  self:Show("raidgroups")
+end
+
 function Tab:ShowDetail(id)
   local e = id and EV.Get(id)
   if not e then self:Show("list") return end
@@ -353,6 +402,7 @@ function Tab:ShowDetail(id)
     .. "  ·  Posted by " .. (e.author or "?"))
   d.desc:SetText(e.desc ~= "" and e.desc or TLN.MUTED .. "No description.|r")
 
+  ShowPlan(e)
   ShowLineUp(e, updating)
 
   local mine = EV.MySignUp(id)
@@ -685,13 +735,15 @@ end
 function Tab:OnShow(view, id)
   if view == "detail" and id then self:ShowDetail(id)
   elseif view == "form" then self:OpenForm(id)
+  elseif self.view == "raidgroups" then self:ShowRaidGroups(self.current) -- the window's been opened again
   else self:Show(self.view == "form" and "list" or (self.view or "list")) end
 end
 
 function Tab:Refresh()
   if self.view == "list" then self:RefreshList()
   elseif self.view == "detail" then self:ShowDetail(self.current)
-  elseif self.view == "standby" then self:RefreshStandby() end
+  elseif self.view == "standby" then self:RefreshStandby()
+  elseif self.view == "raidgroups" and not self.raidGroups:Refresh() then self:ShowDetail(self.current) end
 end
 
 UI.RegisterTab("events", {
@@ -699,11 +751,13 @@ UI.RegisterTab("events", {
   badge = function() return TLN.Events.UnansweredCount() end,
   build = function(frame)
     EV = TLN.Events
-    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame), standby = W.View(frame) }
+    Tab.views = { list = W.View(frame), detail = W.View(frame), form = W.View(frame), standby = W.View(frame),
+      raidgroups = W.View(frame) }
     BuildList(Tab.views.list)
     BuildDetail(Tab.views.detail)
     BuildStandby(Tab.views.standby)
     BuildForm(Tab.views.form)
+    Tab.raidGroups = UI.BuildRaidGroups(Tab.views.raidgroups, function(id) Tab:ShowDetail(id) end)
     Tab:Show("list")
     return Tab
   end,

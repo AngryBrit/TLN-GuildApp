@@ -25,6 +25,7 @@ Modules\Profiles.lua
 Modules\Specs.lua
 Modules\Attunements.lua
 Modules\Events.lua
+Modules\RaidPlans.lua
 Modules\Loot.lua
 Modules\Wishlist.lua
 Modules\GroupFinder.lua
@@ -38,13 +39,16 @@ Modules\Export.lua
 Modules\GameRules.lua
 Modules\Games.lua
 Modules\Welcome.lua
+Modules\Updates.lua
 Modules\Summary.lua
 
 UI\Widgets.lua
 UI\Window.lua
 UI\MinimapButton.lua
 UI\Welcome.lua
+UI\UpdateNotice.lua
 UI\Report.lua
+UI\RaidGroups.lua
 UI\Tabs\Home.lua
 UI\Tabs\Polls.lua
 UI\Tabs\Events.lua

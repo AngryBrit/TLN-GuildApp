@@ -30,6 +30,8 @@ set up.
   closes.
 - **Events**: raids, dungeons, PvP and social nights, one-off or repeating weekly. Reply Coming,
   Maybe or Can't come, with your role, and get a reminder 15 minutes before.
+  Raid leaders can split sign-ups into raids and groups, see which buffs are missing, and invite a
+  raid at a time.
 - **Group finder**: post what you're doing and who you need. Guildies can whisper or ask to join.
 - **Roster**: the guild with alts under their mains, profiles, attendance, recent loot and raid
   attunements.
@@ -46,7 +48,7 @@ set up.
 1. Install it with the CurseForge app, then start the game or type `/reload`.
 2. Type `/tln`, or click the guild's button on the minimap, to open the window.
 3. Everyone in the guild should keep up to date, so everyone sees the same features. The addon tells
-   you when a guildie has a newer version.
+   you when a guildie has a newer version, and shows you how to update if you fall behind.
 
 ### Good to know
 

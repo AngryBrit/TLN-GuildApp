@@ -444,7 +444,6 @@ end
 local pending = {}   -- scope..requester -> token while we wait to answer
 local buffers = {}   -- sender:id -> partial message
 local received, reportTimer = 0, nil
-local warnedVersion = false
 local versionReply, lastVersionReply = nil, 0 -- token while waiting to tell someone older; when we last did
 local VERSION_REPLY_GAP = 60
 
@@ -467,10 +466,12 @@ local function CleanBuffers()
   end
 end
 
+-- A version as a number that can be compared: "2.26.1" is 22601.
 local function VersionNumber(v)
-  local a, b, c = tostring(v):match("^(%d+)%.?(%d*)%.?(%d*)")
+  local a, b, c = tostring(v or ""):match("^(%d+)%.?(%d*)%.?(%d*)")
   return (tonumber(a) or 0) * 10000 + (tonumber(b) or 0) * 100 + (tonumber(c) or 0)
 end
+Sync.VersionNumber = VersionNumber
 
 ---------------------------------------------------------------------------
 -- Who's running the addon right now, for the roster. Everyone says V to the guild at login, and
@@ -488,6 +489,21 @@ local function NoteUser(key, version)
   local had = users[key]
   users[key] = { v = version, t = GetTime() }
   if not had or had.v ~= version then TLN.Changed() end
+  if VersionNumber(version) > VersionNumber(TLN.VERSION) then TLN.Updates.Heard() end
+end
+
+-- The newest version that an officer, or at least two members, are running (that version or newer), or nil.
+-- One member on their own isn't enough: anyone can edit their copy to say it's version 99.
+function Sync.ConfirmedVersion()
+  local best, first, second
+  local function Higher(a, b) return not b or VersionNumber(a) > VersionNumber(b) end
+  for key, u in pairs(users) do
+    if TLN.IsOfficer(key) and Higher(u.v, best) then best = u.v end
+    if Higher(u.v, first) then first, second = u.v, first
+    elseif Higher(u.v, second) then second = u.v end
+  end
+  if second and Higher(second, best) then best = second end
+  return best
 end
 
 -- Whispers our version back to someone who's just said theirs, once in a while, after a random moment.
@@ -682,7 +698,8 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
     end
 
   elseif kind == "H" then
-    -- "I'm running it too": only to us, and it never sets off the update notice.
+    -- "I'm running it too": only to us. It counts towards the update notice (NoteUser), but the chat line
+    -- waits for a V, or for an officer or two members on the newer version.
     if channel == "WHISPER" then
       NoteUser(sk, msg:sub(2))
       ReaskIfUnanswered()
@@ -696,13 +713,7 @@ function Sync.OnAddonMessage(prefix, msg, channel, sender)
     local theirs, mine = VersionNumber(msg:sub(2)), VersionNumber(TLN.VERSION)
     if theirs >= mine then versionReply = nil end -- someone's already told the guild about this version or newer
     if theirs > mine then
-      TLN.newerVersion = TLN.Clean(msg:sub(2), 12)
-      if not warnedVersion then
-        warnedVersion = true
-        TLN.Print("Version " .. TLN.newerVersion .. " is out (you have " .. TLN.VERSION .. "). Update it in the CurseForge app, or get it from "
-          .. TLN.TECH .. TLN.DOWNLOAD .. "|r, then restart the game.")
-        TLN.Changed()
-      end
+      TLN.Updates.Tell(TLN.Clean(msg:sub(2), 12))
     elseif theirs < mine and GetTime() - lastVersionReply > VERSION_REPLY_GAP then
       -- They're behind. Tell the guild our version after a random moment, unless someone newer gets there first.
       local token = {}

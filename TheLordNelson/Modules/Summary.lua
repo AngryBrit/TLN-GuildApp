@@ -33,14 +33,13 @@ function TLN.Waiting()
   return out
 end
 
--- Adds the waiting list to a tooltip, or a line saying there's nothing.
+-- Adds the waiting list to a tooltip, or a line saying there's nothing, and whether there's an update.
 function TLN.AddWaitingLines(tip)
   local list = TLN.Waiting()
-  if #list == 0 then
-    tip:AddLine("Nothing waiting for you.", 0.7, 0.7, 0.7)
-    return
-  end
+  if #list == 0 then tip:AddLine("Nothing waiting for you.", 0.7, 0.7, 0.7) end
   for _, w in ipairs(list) do tip:AddLine(w.text, 1, 1, 1) end
+  local update = TLN.Updates.Short()
+  if update then tip:AddLine(TLN.TECH .. update .. ". Open the window to see how to get it.|r") end
 end
 
 -- What others have added or changed since I was last on: { { n, text }, ... }. Records I changed myself

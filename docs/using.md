@@ -11,6 +11,8 @@ Open it with `/tln`, the minimap button, or the AddOns button by the minimap. Us
 
 The first time you log in with the addon, a welcome screen comes straight up. It says what the addon does and asks you to set up your profile: press **Set up my profile**, then pick your role, tick your specs and save. If you choose **Later**, it asks again next time you log in, until your profile's set up or you tick **Don't show this again**. It waits if you're fighting or in a dungeon. If you've reinstalled, it closes by itself when your old profile comes back from the guild. Type `/tln welcome` to see it again.
 
+**Keeping up to date.** When a guildie has a newer version, the addon says so in chat after you log in. A button at the top of the window and a yellow dot on the minimap button stay until you update: press the button to see how. If you're two or more versions behind, or have been behind for a week, that window opens by itself once a day. **Later** puts it off until tomorrow. It waits for fights, dungeons, raids and quiet hours to end. Restart the game after updating, as a `/reload` isn't always enough.
+
 ## Home
 
 ![The Home tab](images/home.png)
@@ -59,10 +61,30 @@ If an event needs a raid attunement and your character doesn't have it, you're t
 - **Repeat** a new event weekly or every two weeks. The addon keeps the next four weeks of dates in place, so the guild can sign up ahead. Editing one date asks whether to change just that date or that date and every later one. **Stop repeating** ends it and removes the dates that haven't started.
 - set when **Sign-ups close**: an hour, two hours, four hours or a day before the start. Replies after that still count, but are marked *late*.
 - choose which attunement an event **Needs**. Anyone signed up whose character isn't attuned is marked *(not attuned)* in the line-up.
+- split everyone into **Raid groups**: see below.
 - put people on **Standby**. They show in their own group in the line-up, aren't counted against the roles needed, and aren't invited with everyone else. Standby counts as attending when attendance is taken.
 - **Invite everyone coming** to the group. It turns your party into a raid if needed.
 - **Take attendance**, which records everyone in your group. If you're in a group 15 minutes after the start, the addon asks if you want to take it. You can take it more than once; new names are added.
 - **Export line-up** as text, with who's coming, standby, late and not-attuned flags, and who attended.
+
+### Raid groups
+
+![Splitting sign-ups into raids](images/raid-groups.png)
+
+When one night's sign-ups fill more than one raid, officers and raid leaders can split them up. Press **Raid groups** on a raid's page.
+
+- Everyone still to place is on the left: people who are coming, then maybes. Anyone on standby isn't listed, so take them off standby first.
+- Drag someone into a place, or click them and then the place. If someone's already there, the two swap. Right-click someone to take them out.
+- **Add raid** makes another, up to six. Give each one a name, and a size of 10, 20 or 40 players.
+- Under each raid is what it's **Missing**, such as *No Mage: Arcane Intellect*. **Not sure** means someone's spec isn't on their profile, so ask them. **Swap** suggests a move that would get a group a buff that only reaches five people.
+- Your changes are a draft. It saves itself a few seconds after you stop, and other officers and raid leaders can carry on with it. If two of you change it at the same moment, the last one to save wins, so agree who's doing it.
+- **Publish** shows the groups to the guild and tells everyone where they are. Changes after that are a new draft, and the guild sees the last published groups until you publish again. **Discard draft** goes back to those. **Take down** hides them again and keeps them as a draft.
+- **Invite this raid** invites that raid's people once the groups are published. Anyone who can't come now, or is on standby, is left out, and you're told who.
+- **Export** copies the groups as text for Discord or a spreadsheet.
+
+The addon doesn't move people into their groups in the game's raid window; the raid's leader does that.
+
+Once the groups are published, you get an alert with your raid and group, and another if they change. The event's page shows where you are too. Turn the alerts off with **Tell me when events change, and about ones I haven't answered** in Settings. Everyone needs a version of the addon with raid groups in it to see them.
 
 Attendance shows on the Roster as a percentage of events with attendance taken in the last 60 days. Alts count towards their main.
 
@@ -90,7 +112,7 @@ You both need version 2.16.0 or later, and the list only offers guildies who are
 
 The whole guild, with alts grouped under their mains, and each main's attendance. The Professions column shows each member's primary professions as the game's icons (not cooking, fishing or first aid): hover over them to see every profession, secondary ones included, with skill. The Attuned column shows an icon for each raid they're attuned to (for Onyxia's Lair, the Drakefire Amulet): hover over it to see every attunement and whether they have it. A member's profile lists every profession, and also shows their recent loot, raid attunements and average item level. Press **Gear** on a profile to see what they're wearing on a character sheet laid out like the game's: each slot labelled, with the item's icon, name and item level, or "Nothing worn". Hover over an item for its tooltip, or shift-click it to link it in chat. Gear is shared by each member's own addon, so it shows what they wore when they last played, for members who run the addon. Search by name, class or profession, filter by role, or show only people who are online. Click a column's heading to sort by it, and click it again to reverse the order; the roster remembers your choice. It starts sorted by **Last seen**, with whoever's online first. Alts stay under their main, sorted with them. Click someone to see their profile, whisper them or invite them to your group. **Export** copies the roster as text.
 
-**Raid leaders** are everyone at the guild's raid leader rank, the third rank down. They can do everything an officer can on the Events tab (create, change, cancel and remove events, repeat them, put people on standby, invite everyone coming and take attendance) and nothing else: loot, announcements, recruitment and the rest stay with officers. To make someone a raid leader, promote them to that rank in the game's guild panel; demote them to stop. The top of their window says **Raid leader**. Everyone's addon reads the rank from the guild roster, so nobody has to change a setting. Players still on 2.23.0 follow the rank too once an officer with a newer version has been online, and players on older versions won't see raid leaders' events until they update.
+**Raid leaders** are everyone at the guild's raid leader rank, the third rank down. They can do everything an officer can on the Events tab (create, change, cancel and remove events, repeat them, put people on standby, split them into raid groups, invite them and take attendance) and nothing else: loot, announcements, recruitment and the rest stay with officers. To make someone a raid leader, promote them to that rank in the game's guild panel; demote them to stop. The top of their window says **Raid leader**. Everyone's addon reads the rank from the guild roster, so nobody has to change a setting. Players still on 2.23.0 follow the rank too once an officer with a newer version has been online, and players on older versions won't see raid leaders' events until they update.
 
 **Officers** see an **Officer note** button on each profile. Write anything officers should know about a member, such as how they play or what they're working towards. The note shows on the profile, with who last changed it and when, for officers only: members never see it, and their addon never receives it. Keep it factual, as every officer can read it. **Clear** removes it. Changes go in the officer log.
 

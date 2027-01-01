@@ -34,6 +34,9 @@ local function Visible(def)
 end
 
 local function UpdateRail()
+  local update = TLN.Updates.Short()
+  if update then UI.update:SetLabel(update) end
+  UI.update:SetShown(update ~= nil)
   local y = 0
   for _, def in ipairs(tabOrder) do
     local b = def.button
@@ -134,6 +137,11 @@ function UI.Build()
 
   UI.role = W.Label(f, 11, W.MUTED, "RIGHT")
   UI.role:SetPoint("TOPRIGHT", -40, -20)
+
+  -- Only there when a guildie has a newer version (Modules/Updates.lua): says how to get it.
+  UI.update = W.Button(f, "", 170, function() ns.ShowUpdateNotice(true) end, true)
+  UI.update:SetPoint("TOP", 0, -14)
+  UI.update:Hide()
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", W.GameLook() and -5 or -2, W.GameLook() and -5 or -2)
