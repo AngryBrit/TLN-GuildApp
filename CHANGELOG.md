@@ -28,6 +28,10 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
+
+Nothing yet.
+
+## [2.26.0] - 2027-01-01
 ### Added
 
 - **Report a player in a couple of clicks.** Right-click their portrait, party or raid frame, or name in
@@ -566,7 +570,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.25.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.26.0...HEAD
+[2.26.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.22.0...v2.23.0
