@@ -29,6 +29,9 @@ Bullets under any other heading aren't picked up, so anything you want published
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.27.0] - 2027-01-01
 ### Added
 
 - **Raid groups.** Officers and raid leaders can split everyone who signed up for a raid into up to six
@@ -598,7 +601,8 @@ The first public release. Earlier versions were test builds and have been withdr
 - **Changes sync as they happen, and catch up at login.** One guild member answers each catch-up
   request with only what's newer, and sends are paced to stay within the game's limits.
 
-[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.26.0...HEAD
+[Unreleased]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.27.0...HEAD
+[2.27.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.26.0...v2.27.0
 [2.26.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/AngryBrit/TLN-GuildApp/compare/v2.23.0...v2.24.0
