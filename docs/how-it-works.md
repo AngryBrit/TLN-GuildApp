@@ -39,6 +39,7 @@ Everything lives in one saved variable, `TLN_DB`, in the game's `WTF` folder:
 | `pendingLoot` | Drops waiting for an officer to record, when they record by hand. Never shared. |
 | `autoLoot` | Drops this officer recorded automatically in the last day, so a repeated message isn't recorded twice. Never shared. |
 | `games[character]` | That character's games in progress, and finished ones for a day. Shared only with the opponent, a move at a time. |
+| `recentPlayers` | Up to 40 players met in the last day (grouped, traded, duelled, whispered or invited), for the report form. Never shared. |
 | `seen`, `reminded`, `pos` | Read announcements, reminders already shown, and the window position. |
 | `officerChars` | The characters on this account seen as officers, with when the roster last showed them as one, so an alt doesn't wipe officer data. |
 | `lastSeen`, `lastSince` | When the addon was last running on a guild character, for "since you were last on". |

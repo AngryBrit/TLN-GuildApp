@@ -28,8 +28,18 @@ Add entries under `[Unreleased]` as you go. **Don't promote that heading by hand
 Bullets under any other heading aren't picked up, so anything you want published belongs under one of those.
 
 ## [Unreleased]
-### Fixed
+### Added
 
+- **Report a player in a couple of clicks.** Right-click their portrait, party or raid frame, or name in
+  chat, choose **Report to blacklist** and pick what they did. The zone, class and guild are filled in
+  where the game gives them. **Add details** opens a small window for more than one offence or a note.
+- `/tln add ninja took the staff` reports your target straight away. Use ninja, grief, harass, camp, scam,
+  spam or other; the note's optional, and it works in a macro.
+- **Recent players** on the report form lists people you've grouped, traded or duelled with, or who've
+  whispered or invited you, in the last day, so you can report someone who's already gone. The list
+  stays on your computer.
+
+### Fixed
 - Coming back after time away, you now get everything that changed while you were gone. Saving
   something, or a guildie changing something, just before your addon caught up could make it skip
   weeks of older changes for good.
@@ -44,7 +54,8 @@ Bullets under any other heading aren't picked up, so anything you want published
 - Warnings about duel requests also work for players listed by first name and surname, and so does
   declining their group invites when the game gives only a first name.
 - Attendance records everyone's full name, in a party or a raid, and so does the loot history.
-
+- A blacklist report that couldn't be saved, such as one made while the guild roster's still loading, now
+  says so instead of saying it was saved.
 ## [2.25.0] - 2026-12-23
 ### Fixed
 

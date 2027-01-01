@@ -68,6 +68,7 @@ The full tab-by-tab guide is in [docs/using.md](docs/using.md).
 |---|---|
 | `/tln` | Open or close the guild window |
 | `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
+| `/tln add <offence> [note]` | Report your target straight away: ninja, grief, harass, camp, scam, spam or other |
 | `/tln check <name>` | Look a player or guild up on the blacklist |
 | `/tln list` | List every player and guild currently on the blacklist |
 | `/tln bounties` | See the bounties on blacklisted players |

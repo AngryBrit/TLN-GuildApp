@@ -170,7 +170,13 @@ Who added, changed or removed what, and when: announcements, events, sign-ups, p
 It's kept by your own addon and never shared, so it only holds what your copy saw. Several changes someone made while you were offline arrive as one, so they show as one. It starts empty, keeps the last 90 days (up to 1,000 changes), and is wiped if your character stops being an officer.
 
 ## Blacklist
-Target someone and type `/tln add`, or use **Report a player**. Tick what they did and add a short, factual note.
+The quickest way to report someone is to right-click them: their portrait, their party or raid frame, or their name in chat. Choose **Report to blacklist** and pick what they did. That saves the report and shares it with the guild straight away, and only an officer can remove it. To tick more than one offence or add a note, choose **Add details**. Guildies don't have it on their menu.
+
+You can also target someone and type what they did, with a note if you like: `/tln add ninja took the staff`. Use *ninja*, *grief*, *harass*, *camp*, *scam*, *spam* or *other*, in lower case. It works in a macro.
+
+For the full form, type `/tln add` or use **Report a player** on the Blacklist tab. If they've already gone, pick them from **Recent players**: people you've grouped, traded or duelled with, or who've whispered or invited you, in the last day. The list stays on your computer. Keep notes short and factual.
+
+The game can hide names in combat and inside instances. Someone it's hiding won't have **Report to blacklist** on their menu, and may be missing from **Recent players**.
 
 To list a whole guild, use **Report a guild**. Type the guild's name, or target one of its members and press **Use target**. Guilds show in angle brackets, such as *<Bad Company>*, and go through the same reports and officer checks as players.
 
@@ -213,6 +219,7 @@ Under **Appearance**:
 |---|---|
 | `/tln` | Open or close the guild window |
 | `/tln add [name]` | Report a player to the blacklist (uses your target if no name) |
+| `/tln add <offence> [note]` | Report your target straight away: ninja, grief, harass, camp, scam, spam or other |
 | `/tln check <name>` | Look a player or guild up on the blacklist |
 | `/tln list` | List every player and guild currently on the blacklist |
 | `/tln bounties` | See the bounties on blacklisted players |

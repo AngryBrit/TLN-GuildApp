@@ -22,11 +22,7 @@ local function SeverityText(sev)
   return BL.SEVERITY_ICON[sev] .. BL.SEVERITY_LABEL[sev]
 end
 
-local function TargetInfo()
-  local name = TLN.SafeUnitName("target")
-  if not name then return nil end
-  return name, TLN.Safe(UnitClass, "target"), TLN.Safe(GetGuildInfo, "target")
-end
+local function TargetInfo() return BL.PlayerFromUnit("target") end
 
 ---------------------------------------------------------------------------
 -- List
@@ -57,7 +53,7 @@ local function BuildList(v)
     onClick = function(item) Tab:ShowDetail(item.key) end,
     onScroll = function() Tab:RefreshList() end,
   })
-  Tab.list.empty:SetText("Nothing matches. Report a player or a guild with the buttons above, or target a player and type /tln add.")
+  Tab.list.empty:SetText("Nothing matches. Report a player or a guild with the buttons above, or right-click a player.")
 end
 
 local function Matches(e, q)
@@ -261,6 +257,19 @@ local function BuildForm(v)
   end)
   useTarget:SetPoint("LEFT", f.name, "RIGHT", 8, 0)
 
+  -- Players I've met lately. Picking one fills the form in; the field itself always says "Recent players".
+  f.recentValues, f.recentLabels = {}, { [0] = "Recent players" }
+  f.recent = W.Dropdown(v, f.recentValues, f.recentLabels, 270, nil, function(i)
+    f.recent:SetValue(0)
+    local p = f.recentPlayers[i]
+    if not p then return end
+    f.name:SetText(p.name)
+    f.class:SetText(p.class or "")
+    f.guild:SetText(p.guild or "")
+    f.error:SetText("")
+  end)
+  f.recent:SetPoint("TOPRIGHT", 0, 0)
+
   -- Only for players: a guild report has just the guild's name.
   f.playerOnly = {
     W.FieldLabel(v, "Class", 284, -34), W.Input(v, 150, "Optional", 30),
@@ -340,6 +349,11 @@ function Tab:OpenForm(name, kind)
   f.nameLabel:SetText(guildForm and "Guild name" or "Character name")
   f.name.placeholder:SetText(guildForm and "e.g. Bad Company" or "e.g. Sneakyloot Fenn")
   for _, w in ipairs(f.playerOnly) do w:SetShown(not guildForm) end
+  f.recentPlayers = BL.Recent()
+  wipe(f.recentValues)
+  for i, p in ipairs(f.recentPlayers) do f.recentValues[i], f.recentLabels[i] = i, BL.RecentText(p) end
+  f.recent:SetValue(0)
+  f.recent:SetShown(not guildForm and #f.recentPlayers > 0)
   f.hint:SetText(guildForm and GUILD_HINT or HINT)
   f.class:SetText(class or (existing and existing.class) or "")
   f.guild:SetText(guild or (existing and existing.guild) or "")

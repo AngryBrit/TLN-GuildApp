@@ -44,6 +44,7 @@ UI\Widgets.lua
 UI\Window.lua
 UI\MinimapButton.lua
 UI\Welcome.lua
+UI\Report.lua
 UI\Tabs\Home.lua
 UI\Tabs\Polls.lua
 UI\Tabs\Events.lua

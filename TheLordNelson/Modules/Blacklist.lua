@@ -282,7 +282,8 @@ Store.Register(COL, { code = "bl", write = "member", sanitize = Sanitize, apply 
 -- Local actions
 ---------------------------------------------------------------------------
 
--- data = { name, class, guild, reasons = {key=true}, where, text, severity, kind }
+-- data = { name, class, guild, reasons = {key=true}, where, text, severity, kind, quick }
+-- quick = true is a report made in a click or two (BL.QuickReport), which needn't say what happened.
 -- kind = "guild" reports a whole guild; name is then the guild's name.
 function BL.Submit(data)
   local isGuild = data.kind == "guild"
@@ -296,7 +297,10 @@ function BL.Submit(data)
   end
   if not data.reasons or not next(data.reasons) then return nil, "Tick at least one offence." end
   local text = TLN.Clean(data.text, 200)
-  if text == "" then return nil, "Say briefly what happened." end
+  if text == "" then
+    if not data.quick then return nil, "Say briefly what happened." end
+    text = "no details given"
+  end
 
   local me, now, officer = TLN.Me(), GetServerTime(), TLN.IAmOfficer()
   local all = BL.All()
@@ -329,8 +333,139 @@ function BL.Submit(data)
   MergeReports(e, {
     { id = me .. ":" .. now, by = me, at = now, text = text, r = BL.ReasonsCsv(data.reasons) },
   })
-  Store.Put(COL, k, e)
+  local saved, err = Store.Put(COL, k, e)
+  if not saved then return nil, err or "That report couldn't be saved." end
   return e, k
+end
+
+---------------------------------------------------------------------------
+-- Quick reports: from the right-click menu, its small window (UI/Report.lua) and /tln add <offence>
+---------------------------------------------------------------------------
+
+local REPEAT_SECONDS = 600
+
+-- The name, class and guild of the player a unit such as "target" is, or nil if it isn't another player
+-- or the game's hiding who it is.
+function BL.PlayerFromUnit(unit)
+  local name = TLN.SafeUnitName(unit)
+  if not name then return nil end
+  return TLN.Pretty(name), TLN.Safe(UnitClass, unit), TLN.Safe(GetGuildInfo, unit)
+end
+
+local function Plain(v)
+  if type(v) == "string" and not TLN.IsSecret(v) and v ~= "" then return v end
+end
+
+-- The same for the player a right-click menu is about. context is the game's own: a unit frame's has the
+-- unit; a name in chat has the name and the chat line, which gives the character's ID.
+function BL.PlayerFromMenu(context)
+  if type(context) ~= "table" then return nil end
+  if context.unit then return BL.PlayerFromUnit(context.unit) end
+  local name = Plain(context.name)
+  if not name or name:find("|", 1, true) then return nil end -- "|K...|k" is a Battle.net friend's hidden name
+  local surname = Plain(context.surname)
+  if surname and not TLN.HasSurname(name) then name = name .. "-" .. surname end
+  local guid = Plain(context.guid)
+  local line = not TLN.IsSecret(context.lineID) and tonumber(context.lineID)
+  if not guid and line and C_ChatInfo then guid = Plain(TLN.Safe(C_ChatInfo.GetChatLineSenderGUID, line)) end
+  name = TLN.FullName(name, guid)
+  return TLN.Pretty(name), guid and Plain(TLN.Safe(GetPlayerInfoByGUID, guid)) or nil
+end
+
+-- True if a player can be reported in a click: not me, and not a guildie (they'd need the full form).
+function BL.CanQuickReport(name)
+  local k = EntryKey({ name = name })
+  return k ~= nil and k ~= TLN.MyKey() and not TLN.RosterEntry(name)
+end
+
+-- True if I've just reported them for all of these, so a second click doesn't send it twice.
+local function JustReported(name, reasons)
+  local e = BL.Find(name)
+  if not e or e.status == "cleared" then return false end
+  local me, since, done = TLN.MyKey(), GetServerTime() - REPEAT_SECONDS, {}
+  for _, r in ipairs(e.reports or {}) do
+    if TLN.Key(r.by) == me and (r.at or 0) > since then
+      for key in pairs(BL.ParseReasons(r.r)) do done[key] = true end
+    end
+  end
+  for key in pairs(reasons) do if not done[key] then return false end end
+  return true
+end
+
+-- Reports a player from where I am now, with a note or without. who = { name, class, guild }; reasons is
+-- { key = true }. Returns the entry and its key, or nil and why not.
+function BL.QuickReport(who, reasons, note)
+  if not TLN.Active() then return nil, TLN.InactiveMessage() end
+  local name = TLN.Pretty(who.name)
+  if EntryKey({ name = name }) == TLN.MyKey() then return nil, "You can't report yourself." end
+  if TLN.RosterEntry(name) then return nil, name .. " is in the guild. To report a guildie, use Report a player on the Blacklist tab." end
+  if TLN.Clean(note) == "" and next(reasons) and JustReported(name, reasons) then
+    return nil, "You've just reported " .. name .. " for that. Add details if there's more to say."
+  end
+  local e, k = BL.Submit({ name = name, class = who.class, guild = who.guild, reasons = reasons,
+    where = TLN.Safe(GetZoneText) or "", text = note, quick = true })
+  if e then TLN.Print("Report on " .. BL.Label(e) .. " saved and shared with the guild.") end
+  return e, k
+end
+
+-- The right-click menus of other players: unit frames, and FRIEND for names in chat and the friends list.
+BL.MENUS = { "TARGET", "PLAYER", "ENEMY_PLAYER", "FOCUS", "PARTY", "RAID_PLAYER", "RAID", "FRIEND" }
+
+-- Adds "Report to blacklist" to a player's right-click menu.
+function BL.AddToMenu(root, context)
+  if not TLN.Active() then return end
+  local name, class, guild = BL.PlayerFromMenu(context)
+  if not name or not BL.CanQuickReport(name) then return end
+  local who = { name = name, class = class, guild = guild }
+  root:CreateDivider()
+  root:CreateTitle("The Lord Nelson")
+  local sub = root:CreateButton("Report to blacklist")
+  for _, o in ipairs(BL.OFFENCES) do
+    sub:CreateButton(o.label, function()
+      local e, err = BL.QuickReport(who, { [o.key] = true })
+      if not e then TLN.Print(err) end
+    end)
+  end
+  sub:CreateDivider()
+  sub:CreateButton("Add details...", function() if ns.ShowReport then ns.ShowReport(who) end end)
+end
+
+---------------------------------------------------------------------------
+-- Players I've met lately, so someone who's gone can still be reported. Kept on this computer only.
+---------------------------------------------------------------------------
+
+BL.RECENT_MAX = 40 -- a whole raid
+BL.RECENT_SECONDS = 86400
+BL.MET_LABEL = { group = "grouped", trade = "traded", duel = "duelled", whisper = "whispered you", invite = "invited you" }
+
+-- how: a key of BL.MET_LABEL. class and guild if they're known.
+function BL.NoteMet(name, how, class, guild)
+  if not Plain(name) or not BL.CanQuickReport(name) then return end
+  local k = TLN.Key(name)
+  local list = TLN_DB.recentPlayers or {}
+  TLN_DB.recentPlayers = list
+  local old
+  for i = #list, 1, -1 do if TLN.Key(list[i].name) == k then old = table.remove(list, i) end end
+  table.insert(list, 1, { name = TLN.Pretty(name), how = how, at = GetServerTime(),
+    class = Plain(class) or (old and old.class), guild = Plain(guild) or (old and old.guild) })
+  while #list > BL.RECENT_MAX do table.remove(list) end
+end
+
+-- Everyone met in the last day, newest first: { name, how, at, class, guild }. Not anyone who's in the guild now.
+function BL.Recent()
+  local out, since = {}, GetServerTime() - BL.RECENT_SECONDS
+  for _, p in ipairs(TLN_DB.recentPlayers or {}) do
+    if p.at > since and BL.CanQuickReport(p.name) then out[#out + 1] = p end
+  end
+  return out
+end
+
+-- "Sneakyloot Fenn (traded, 5 min ago)"
+function BL.RecentText(p)
+  local mins = math.max(0, math.floor((GetServerTime() - p.at) / 60))
+  local ago = mins < 1 and "just now" or mins < 60 and (mins .. " min ago")
+    or mins < 120 and "1 hour ago" or (math.floor(mins / 60) .. " hours ago")
+  return p.name .. " (" .. (BL.MET_LABEL[p.how] or "met") .. ", " .. ago .. ")"
 end
 
 -- A copy of an entry to change and Put, so a refused Put leaves the stored one as it was.
@@ -465,6 +600,7 @@ local function ScanGroup()
   for i = 1, n do
     local name = TLN.SafeUnitName(prefix .. i)
     local k = name and TLN.Key(name)
+    if k then BL.NoteMet(name, "group", TLN.Safe(UnitClass, prefix .. i), TLN.Safe(GetGuildInfo, prefix .. i)) end
     if k and not groupSeen[k] then
       groupSeen[k] = true
       BL.Alert(name, "is in your group", true, prefix .. i)
@@ -516,6 +652,12 @@ function BL.OnLogin()
   if addFilter then
     for _, ev in ipairs(CHAT_EVENTS) do pcall(addFilter, ev, ChatFilter) end
   end
+  -- The game's own way for addons to add to its menus, so its protected buttons (Set focus) still work.
+  if Menu and Menu.ModifyMenu then
+    for _, which in ipairs(BL.MENUS) do
+      Menu.ModifyMenu("MENU_UNIT_" .. which, function(_, root, context) pcall(BL.AddToMenu, root, context) end)
+    end
+  end
 end
 
 TLN.On("GROUP_ROSTER_UPDATE", ScanGroup)
@@ -531,14 +673,17 @@ TLN.On("PLAYER_TARGET_CHANGED", function()
   if name then BL.Alert(name, "is your target", false, "target") end
 end)
 
-TLN.On("CHAT_MSG_WHISPER", function(_, sender)
+TLN.On("CHAT_MSG_WHISPER", function(_, sender, ...)
   if TLN.IsSecret(sender) then return end
+  local guid = Plain((select(10, ...))) -- the event's 12th value
+  BL.NoteMet(TLN.FullName(sender, guid), "whisper", guid and TLN.Safe(GetPlayerInfoByGUID, guid))
   BL.Alert(sender, "is whispering you")
 end)
 
 TLN.On("PARTY_INVITE_REQUEST", function(inviter, _, _, _, _, _, _, guid)
   if TLN.IsSecret(inviter) then return end
   inviter = TLN.FullName(inviter, guid)
+  BL.NoteMet(inviter, "invite", Plain(guid) and TLN.Safe(GetPlayerInfoByGUID, guid))
   local e = BL.Find(inviter)
   if not BL.IsFlagged(e) then return end
   if TLN_DB.settings.autoDecline then
@@ -551,12 +696,15 @@ TLN.On("PARTY_INVITE_REQUEST", function(inviter, _, _, _, _, _, _, guid)
 end)
 
 TLN.On("TRADE_SHOW", function()
-  local name = TLN.SafeUnitName("NPC")
-  if name then BL.Alert(name, "wants to trade with you", true, "NPC") end
+  local name, class, guild = BL.PlayerFromUnit("NPC")
+  if not name then return end
+  BL.NoteMet(name, "trade", class, guild)
+  BL.Alert(name, "wants to trade with you", true, "NPC")
 end)
 
 TLN.On("DUEL_REQUESTED", function(name)
   if TLN.IsSecret(name) then return end
+  BL.NoteMet(name, "duel")
   BL.Alert(name, "challenged you to a duel", true)
 end)
 
@@ -575,8 +723,18 @@ local function PrintEntry(e)
 end
 
 TLN.AddCommand({ "add", "report" }, "add [name]", "report a player to the blacklist (uses your target if no name)", function(rest)
+  -- An offence in lower case reports my target straight away; "Spam Fenn" is still someone's name.
+  local word, note = rest:match("^(%l+)%s*(.*)$")
+  if word and BL.OFFENCE_LABEL[word] and (note == "" or rest:find("^%l+%s")) then
+    local name, class, guild = BL.PlayerFromUnit("target")
+    if not name then TLN.Print("Target a player first, then type /tln add " .. word .. ".") return end
+    local e, err = BL.QuickReport({ name = name, class = class, guild = guild }, { [word] = true }, note)
+    if not e then TLN.Print(err) end
+    return
+  end
   ns.UI.Show("blacklist", "form", rest ~= "" and rest or nil)
 end)
+TLN.AddCommand({}, "add <offence> [note]", "report your target straight away: ninja, grief, harass, camp, scam, spam or other")
 
 TLN.AddCommand({ "check" }, "check <name>", "look a player or guild up on the blacklist", function(rest)
   local name = rest ~= "" and rest or TLN.SafeUnitName("target")

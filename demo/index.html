@@ -42,45 +42,45 @@
   #mmBtn img { display: block; width: 31px; height: 31px; }
   #mmBtn:hover { box-shadow: 0 0 6px 2px rgba(255,255,255,.6); }
   /* "Blizzard UI" theme (matches W.ApplyTheme("game")): the game's dialog frame, red buttons, tick boxes, gold headings */
-  #tln.game { --tech: #ffd100; --dark: #0d0d0d; --dark2: #242424; --muted: #b3b3b3; background: rgba(8,8,8,.95);
+  :is(#tln, #quickReport).game { --tech: #ffd100; --dark: #0d0d0d; --dark2: #242424; --muted: #b3b3b3; background: rgba(8,8,8,.95);
     border: 5px ridge #6e6e6e; border-radius: 8px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; }
-  #tln.game .accent { display: none; }
-  #tln.game .divider, #tln.game .hline { background: rgba(204,204,204,.45); }
-  #tln.game #railLine { background: rgba(204,204,204,.25); }
-  #tln.game .tabbtn:hover { background: rgba(255,255,255,.1); }
-  #tln.game .tabbtn.on { background: var(--dark2); color: var(--tech); outline: 1px solid #a8a8a8; outline-offset: -1px; }
-  #tln.game .tabbtn.on .badge { color: var(--tech); }
-  #tln.game .btn, #tln.game .btn.primary { background: linear-gradient(#9b1a12, #5c0b06); color: #ffd100; border: 1px solid #c9a04b; border-radius: 3px;
+  :is(#tln, #quickReport).game .accent { display: none; }
+  :is(#tln, #quickReport).game .divider, :is(#tln, #quickReport).game .hline { background: rgba(204,204,204,.45); }
+  :is(#tln, #quickReport).game #railLine { background: rgba(204,204,204,.25); }
+  :is(#tln, #quickReport).game .tabbtn:hover { background: rgba(255,255,255,.1); }
+  :is(#tln, #quickReport).game .tabbtn.on { background: var(--dark2); color: var(--tech); outline: 1px solid #a8a8a8; outline-offset: -1px; }
+  :is(#tln, #quickReport).game .tabbtn.on .badge { color: var(--tech); }
+  :is(#tln, #quickReport).game .btn, :is(#tln, #quickReport).game .btn.primary { background: linear-gradient(#9b1a12, #5c0b06); color: #ffd100; border: 1px solid #c9a04b; border-radius: 3px;
     font-weight: 400; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
-  #tln.game .btn:hover { background: linear-gradient(#b5251b, #6e110b); color: #fff; }
-  #tln.game .inp, #tln.game .valbox { background: rgba(0,0,0,.6); border: 1px solid rgba(204,204,204,.45); }
-  #tln.game .inp:focus { border-color: var(--tech); }
-  #tln.game .tog .box { width: 20px; height: 20px; background: #1b1b1b; border: 1px solid #8a8a8a; border-radius: 3px; padding: 0; display: grid; place-items: center; }
-  #tln.game .tog .box i { background: none; width: auto; height: auto; font-style: normal; color: #ffd100; font-size: 15px; line-height: 1; }
-  #tln.game .tog .box i::before { content: "\2714"; }
+  :is(#tln, #quickReport).game .btn:hover { background: linear-gradient(#b5251b, #6e110b); color: #fff; }
+  :is(#tln, #quickReport).game .inp, :is(#tln, #quickReport).game .valbox { background: rgba(0,0,0,.6); border: 1px solid rgba(204,204,204,.45); }
+  :is(#tln, #quickReport).game .inp:focus { border-color: var(--tech); }
+  :is(#tln, #quickReport).game .tog .box { width: 20px; height: 20px; background: #1b1b1b; border: 1px solid #8a8a8a; border-radius: 3px; padding: 0; display: grid; place-items: center; }
+  :is(#tln, #quickReport).game .tog .box i { background: none; width: auto; height: auto; font-style: normal; color: #ffd100; font-size: 15px; line-height: 1; }
+  :is(#tln, #quickReport).game .tog .box i::before { content: "\2714"; }
   body.theme-game #chat .c-tech { color: #ffd100; }
   /* "EllesmereUI" theme (matches W.ApplyTheme("ellesmere")), offered in game only when EllesmereUI is running. In game
      EllesmereUI draws the window, buttons, boxes and tick boxes itself in the player's own accent colour and font,
      so this is a rough likeness using its default green and greys. */
-  #tln.eui { --tech: #0cd29d; --dark: #141414; --dark2: #212121; --muted: #b3b3b3; background: rgba(17,17,17,.97); border: 1px solid #333; }
-  #tln.eui .accent { display: none; }
-  #tln.eui .divider, #tln.eui .hline { background: rgba(64,64,64,.8); }
-  #tln.eui #railLine { background: rgba(64,64,64,.6); }
-  #tln.eui .tabbtn { color: rgba(255,255,255,.7); }
-  #tln.eui .tabbtn:hover { background: rgba(255,255,255,.05); }
-  #tln.eui .tabbtn.on { background: var(--dark2); color: #fff; box-shadow: inset 2px 0 0 var(--tech); }
-  #tln.eui .tabbtn.on .badge { color: var(--tech); font-weight: 400; }
-  #tln.eui .btn { background: rgba(20,20,20,.92); border: 1px solid #333; color: #fff; }
-  #tln.eui .btn:hover { background: #262626; border-color: #333; }
-  #tln.eui .btn.primary { color: var(--tech); font-weight: 400; }
-  #tln.eui .inp, #tln.eui .valbox { background: #050505; border: 1px solid #333; }
-  #tln.eui .inp:focus { border-color: #333; }
-  #tln.eui .tog .box { background: #050505; border: 1px solid #404040; }
-  #tln.eui .dd { background: rgba(20,20,20,.92); border: 1px solid #404040; }
-  #tln.eui .dd:hover { background: #262626; border-color: #404040; }
-  #tln.eui .dd::after { border-top-color: #fff; }
-  #tln.eui .ddlist { border-color: #333; }
-  #tln.eui .close { background: none; border: 0; color: rgba(255,255,255,.75); }
+  :is(#tln, #quickReport).eui { --tech: #0cd29d; --dark: #141414; --dark2: #212121; --muted: #b3b3b3; background: rgba(17,17,17,.97); border: 1px solid #333; }
+  :is(#tln, #quickReport).eui .accent { display: none; }
+  :is(#tln, #quickReport).eui .divider, :is(#tln, #quickReport).eui .hline { background: rgba(64,64,64,.8); }
+  :is(#tln, #quickReport).eui #railLine { background: rgba(64,64,64,.6); }
+  :is(#tln, #quickReport).eui .tabbtn { color: rgba(255,255,255,.7); }
+  :is(#tln, #quickReport).eui .tabbtn:hover { background: rgba(255,255,255,.05); }
+  :is(#tln, #quickReport).eui .tabbtn.on { background: var(--dark2); color: #fff; box-shadow: inset 2px 0 0 var(--tech); }
+  :is(#tln, #quickReport).eui .tabbtn.on .badge { color: var(--tech); font-weight: 400; }
+  :is(#tln, #quickReport).eui .btn { background: rgba(20,20,20,.92); border: 1px solid #333; color: #fff; }
+  :is(#tln, #quickReport).eui .btn:hover { background: #262626; border-color: #333; }
+  :is(#tln, #quickReport).eui .btn.primary { color: var(--tech); font-weight: 400; }
+  :is(#tln, #quickReport).eui .inp, :is(#tln, #quickReport).eui .valbox { background: #050505; border: 1px solid #333; }
+  :is(#tln, #quickReport).eui .inp:focus { border-color: #333; }
+  :is(#tln, #quickReport).eui .tog .box { background: #050505; border: 1px solid #404040; }
+  :is(#tln, #quickReport).eui .dd { background: rgba(20,20,20,.92); border: 1px solid #404040; }
+  :is(#tln, #quickReport).eui .dd:hover { background: #262626; border-color: #404040; }
+  :is(#tln, #quickReport).eui .dd::after { border-top-color: #fff; }
+  :is(#tln, #quickReport).eui .ddlist { border-color: #333; }
+  :is(#tln, #quickReport).eui .close { background: none; border: 0; color: rgba(255,255,255,.75); }
   body.theme-eui #chat .c-tech { color: #0cd29d; }
   #raidWarning { position: absolute; top: 120px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 70; }
   #raidWarning div { font-size: 26px; font-weight: 600; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 0 8px #000; margin-bottom: 6px; transition: opacity 1s; }
@@ -99,6 +99,14 @@
   .lurow { height: 19px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lurow .picon { width: 16px; height: 16px; line-height: 15px; font-size: 11px; vertical-align: top; }
   .lurow .picon.small { width: 13px; height: 13px; line-height: 12px; font-size: 9px; margin-top: 2px; }
+  .ctx { position: absolute; z-index: 70; min-width: 150px; padding: 6px 0; background: rgba(10,10,10,.96); border: 1px solid #6b6b6b; border-radius: 4px; color: #fff; font-size: 12px; }
+  .ctx > div { padding: 4px 14px; white-space: nowrap; }
+  .ctx .head { color: #ffd100; }
+  .ctx .item { cursor: pointer; }
+  .ctx .item:hover { background: rgba(255,209,0,.2); }
+  .ctx .rule { height: 1px; padding: 0; margin: 5px 10px; background: #4a4a4a; }
+  .who { cursor: context-menu; }
+  #quickReport { display: none; position: absolute; left: 420px; top: 130px; width: 440px; height: 312px; z-index: 55; background: rgba(29,37,44,.97); border: 1px solid var(--tech); font-size: 12px; }
   .popup { position: absolute; top: 230px; left: 50%; transform: translateX(-50%); width: 340px; display: none; background: rgba(0,0,0,.9);
     border: 2px solid #8a7a55; border-radius: 6px; padding: 14px; text-align: center; font-size: 14px; z-index: 90; }
   .wow-btn { font-family: var(--font); background: #7a1010; color: #ffd100; border: 1px solid #c9a04b; padding: 4px 18px; cursor: pointer; font-size: 13px; margin: 12px 6px 0; }
@@ -133,7 +141,7 @@
   .plist .row > span:has(.quick) { top: 0; height: 24px; overflow: visible; }
   .plist .btn.quick { top: 2px; width: 52px; height: 20px; padding: 0; font-size: 12px; }
   .btn.quick.chosen { color: var(--tech); }
-  #tln.game .btn.quick.chosen { color: #fff; }
+  :is(#tln, #quickReport).game .btn.quick.chosen { color: #fff; }
   .btn:disabled { opacity: .45; cursor: default; }
   /* the game's gold coin (Interface\MoneyFrame\UI-GoldIcon), beside players with a bounty out */
   .coin { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px;
@@ -180,9 +188,9 @@
   .calday.out { color: var(--muted); opacity: .5; }
   .calday.today { color: var(--tech); opacity: 1; }
   .calday.on { background: color-mix(in srgb, var(--tech) 35%, transparent); }
-  #tln.game .dd { background: rgba(0,0,0,.6); border: 1px solid rgba(204,204,204,.45); }
-  #tln.game .dd:hover { border-color: var(--tech); }
-  #tln.game .ddlist { border-color: rgba(204,204,204,.8); }
+  :is(#tln, #quickReport).game .dd { background: rgba(0,0,0,.6); border: 1px solid rgba(204,204,204,.45); }
+  :is(#tln, #quickReport).game .dd:hover { border-color: var(--tech); }
+  :is(#tln, #quickReport).game .ddlist { border-color: rgba(204,204,204,.8); }
   .scrolltext { position: absolute; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--tech) transparent; }
 
   .plist { position: absolute; left: 0; right: 0; bottom: 0; }
@@ -258,6 +266,18 @@
     <div class="popup" id="popup"></div>
     <div id="chat"><div id="chatLines"></div>
       <input id="chatInput" placeholder="Type /tln, /tln craft flask, /tln check Gankmaster Vex, /tln help ..." autocomplete="off"></div>
+
+        <!-- QUICK REPORT (matches UI/Report.lua; in game it's its own window) -->
+        <div id="quickReport">
+          <div class="abs tech" id="qrTitle" style="left:22px;top:18px;font-size:16px"></div>
+          <div class="abs muted" id="qrAbout" style="left:22px;top:44px"></div>
+          <div id="qrReasons"></div>
+          <div class="lbl" style="left:22px;top:182px">What happened</div>
+          <input class="inp" id="qrNote" style="left:22px;top:198px;width:396px" placeholder="Optional: stick to the facts" maxlength="200">
+          <div class="abs" id="qrError" style="left:22px;top:228px;width:396px"></div>
+          <button class="btn primary" id="qrSave" style="left:22px;bottom:18px;width:120px">Save report</button>
+          <button class="btn" id="qrCancel" style="left:150px;bottom:18px;width:80px">Cancel</button>
+        </div>
 
     <div id="tln">
       <div class="accent"></div><div class="drag" id="tlnDrag"></div>
@@ -786,6 +806,7 @@
           </div>
           <div class="view" id="bl-form">
             <div class="abs tech" id="fTitle" style="left:0;top:0;font-size:16px"></div>
+            <button class="dd" id="fRecent" style="right:0;top:0;width:270px">Recent players</button>
             <div class="lbl" id="fNameLbl" style="left:0;top:34px">Character name</div>
             <input class="inp" id="fName" style="left:0;top:50px;width:170px" placeholder="e.g. Sneakyloot Fenn" maxlength="60">
             <button class="btn" id="fTarget" style="left:178px;top:50px;width:90px">Use target</button>
@@ -1509,13 +1530,14 @@ function blSubmit(d) {
   if (!guild && k === MEK) return [null, "You can't report yourself."];
   if (!Object.keys(d.reasons).length) return [null, "Tick at least one offence."];
   let text = d.text.replace(/\|/g, "").trim().slice(0, 200);
-  if (!text) return [null, "Say briefly what happened."];
+  if (!text && !d.quick) return [null, "Say briefly what happened."];
+  text = text || "no details given";
   const t = now();
   let e = db.blacklist[k];
   if (!e) e = db.blacklist[k] = { name: guild ? BL.guildName(d.name) : pretty(d.name), class: "", guild: "", reasons: {}, severity: "watch", status: "review", addedBy: ME, added: t, reports: [] };
   if (guild) e.kind = "guild";
   if (e.deleted || e.status === "cleared") { delete e.deleted; e.status = "review"; }
-  if (amOfficer()) { e.status = "active"; e.severity = d.severity; }
+  if (amOfficer()) { e.status = "active"; if (d.severity) e.severity = d.severity; }
   if (!guild && d.class.trim()) e.class = d.class.trim();
   if (!guild && d.guild.trim()) e.guild = d.guild.trim();
   Object.keys(d.reasons).forEach(r => e.reasons[r] = true);
@@ -1523,6 +1545,33 @@ function blSubmit(d) {
   e.reports.push({ id: ME + ":" + t + Math.random(), by: ME, at: t, text, r: BL.csv(d.reasons) });
   touch(e);
   return [e, k];
+}
+// Quick reports and the players met lately (mirrors BL.QuickReport, BL.NoteMet and BL.Recent)
+const guildie = n => db.roster.some(m => key(m.name) === key(n));
+const canQuickReport = n => !!key(n) && key(n) !== MEK && !guildie(n);
+function quickReport(who, reasons, note) {
+  const name = pretty(who.name), k = key(name), e = BL.find(name), keys = Object.keys(reasons);
+  if (k === MEK) return [null, "You can't report yourself."];
+  if (guildie(name)) return [null, name + " is in the guild. To report a guildie, use Report a player on the Blacklist tab."];
+  const done = e && e.status !== "cleared" ? e.reports.filter(r => r.by === ME && r.at > now() - 600).flatMap(r => (r.r || "").split(",")) : [];
+  if (!(note || "").trim() && keys.length && keys.every(x => done.includes(x)))
+    return [null, "You've just reported " + name + " for that. Add details if there's more to say."];
+  const res = blSubmit({ name, class: who.cls || "", guild: who.guild || "", reasons, where: ZONE, text: note || "", quick: true });
+  if (res[0]) print(TAG + "Report on " + esc(BL.label(res[0])) + " saved and shared with the guild.");
+  return res;
+}
+const MET_LABEL = { group: "grouped", trade: "traded", duel: "duelled", whisper: "whispered you", invite: "invited you" };
+function noteMet(name, how) {
+  if (!inGuild() || !canQuickReport(name)) return;
+  const u = UNITS.find(x => x.name === name) || {};
+  db.recent = [{ name, how, at: now(), cls: u.cls, guild: u.guild }, ...(db.recent || []).filter(p => p.name !== name)].slice(0, 40);
+  save();
+}
+const recentPlayers = () => (db.recent || []).filter(p => p.at > now() - DAY && canQuickReport(p.name));
+function recentText(p) {
+  const m = Math.max(0, Math.floor((now() - p.at) / 60));
+  const ago = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 120 ? "1 hour ago" : Math.floor(m / 60) + " hours ago";
+  return `${p.name} (${MET_LABEL[p.how] || "met"}, ${ago})`;
 }
 
 // ============ Announcements logic ============
@@ -4048,7 +4097,7 @@ let blFilter = "current", formSev = "watch";
 const blList = pagedList($("blList"), { rows: 15,
   columns: [["Name", 8, 130], ["Offences", 146, 226, true], ["Severity", 380, 110], ["Status", 498, 86], ["Reports", 590, 60, true]],
   onClick: it => blDetail(it.k), onScroll: () => blView("list") });
-blList.empty.textContent = "Nothing matches. Report a player or a guild with the buttons above, or target a player and type /tln add.";
+blList.empty.textContent = "Nothing matches. Report a player or a guild with the buttons above, or right-click a player.";
 function blMatches(e, q) {
   if (!q) return true;
   const has = s => s && s.toLowerCase().includes(q);
@@ -4134,6 +4183,7 @@ function blForm(name, kind) {
   $("fNameLbl").textContent = formKind ? "Guild name" : "Character name";
   $("fName").placeholder = formKind ? "e.g. Bad Company" : "e.g. Sneakyloot Fenn";
   document.querySelectorAll("#bl-form .playerOnly").forEach(el => el.style.display = formKind ? "none" : "");
+  $("fRecent").style.display = !formKind && recentPlayers().length ? "" : "none";
   $("fHint").textContent = formKind ? BL_GUILD_HINT : BL_HINT;
   $("fClass").value = cls || (ex && ex.class) || ""; $("fGuild").value = guild || (ex && ex.guild) || "";
   $("fWhere").value = ZONE; $("fText").value = ""; $("fError").textContent = "";
@@ -4159,6 +4209,12 @@ $("fTarget").onclick = () => { const [n, c, g] = targetInfo(); if (!n) { $("fErr
   if (formKind) { if (!g) { $("fError").textContent = "Your target isn't in a guild."; return; } $("fName").value = g; }
   else { $("fName").value = n; $("fClass").value = c; $("fGuild").value = g; }
   $("fError").textContent = ""; };
+$("fRecent").onclick = () => {
+  const list = recentPlayers();
+  openDropdown($("fRecent"), list.map((_, i) => i), list.map(recentText), -1, i => {
+    $("fName").value = list[i].name; $("fClass").value = list[i].cls || ""; $("fGuild").value = list[i].guild || ""; $("fError").textContent = "";
+  });
+};
 $("fSev").onclick = () => openDropdown($("fSev"), SEVS, SEV_LABEL, formSev, v => { formSev = v; $("fSev").textContent = SEV_LABEL[formSev]; });
 $("fCancel").onclick = () => blView("list");
 $("fSubmit").onclick = () => {
@@ -4646,8 +4702,67 @@ UNITS.forEach(u => {
   d.onmouseenter = () => showTooltip(u); d.onmouseleave = () => $("tooltip").style.display = "none";
   d.onclick = () => { document.querySelectorAll(".unit").forEach(x => x.classList.remove("targeted")); d.classList.add("targeted");
     tabState.target = u.name; $("targetFrame").style.display = "block"; $("targetFrame").querySelector(".tname").textContent = u.name; alertPlayer(u.name, "is your target", false, u); };
+  d.oncontextmenu = ev => { ev.preventDefault(); d.onclick(); playerMenu(ev, u.name); };
   u.el = d; $("units").appendChild(d);
 });
+
+// ============ Right-click menu and quick report (mirrors BL.AddToMenu and UI/Report.lua) ============
+let ctxOpen = [];
+function closeMenu() { ctxOpen.forEach(m => m.remove()); ctxOpen = []; }
+function openMenu(x, y, items) { // items: [text, fn], [text] for a heading, null for a line
+  const m = document.createElement("div"); m.className = "ctx";
+  items.forEach(it => {
+    const d = document.createElement("div");
+    if (!it) d.className = "rule"; else { d.textContent = it[0]; d.className = it[1] ? "item" : "head"; if (it[1]) d.onclick = it[1]; if (it[2]) d.onmouseenter = it[1]; }
+    m.appendChild(d);
+  });
+  $("screen").appendChild(m); ctxOpen.push(m);
+  m.style.left = Math.min(x, 1280 - m.offsetWidth - 4) + "px"; m.style.top = Math.max(4, Math.min(y, 720 - m.offsetHeight - 4)) + "px";
+  return m;
+}
+function playerMenu(ev, name) {
+  closeMenu();
+  const box = $("screen").getBoundingClientRect(), k = box.width / $("screen").offsetWidth;
+  const x = (ev.clientX - box.left) / k, y = (ev.clientY - box.top) / k;
+  const u = UNITS.find(v => v.name === name) || {}, who = { name, cls: u.cls, guild: u.guild };
+  const items = [[name], ["Set focus", closeMenu], ["Whisper", closeMenu], ["Invite", closeMenu]];
+  if (inGuild() && canQuickReport(name)) items.push(null, ["The Lord Nelson"], ["Report to blacklist  \u25B8", () => {
+    if (ctxOpen[1]) return;
+    openMenu(m.offsetLeft + m.offsetWidth - 2, m.offsetTop + 60, [...OFFENCES.map(([o, label]) => [label, () => {
+      closeMenu();
+      const [e, err] = quickReport(who, { [o]: true }); if (!e) print(TAG + esc(err)); else refresh();
+    }]), null, ["Add details...", () => { closeMenu(); showReport(who); }]]);
+  }, true]);
+  const m = openMenu(x, y, items);
+}
+document.addEventListener("mousedown", e => { if (!e.target.closest(".ctx")) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ctxOpen.length) { closeMenu(); e.stopImmediatePropagation(); } }, true);
+// A name in chat has the menu as well
+chatLines.addEventListener("contextmenu", ev => { const w = ev.target.closest(".who"); if (w) { ev.preventDefault(); playerMenu(ev, w.textContent); } });
+const who = n => `[<span class="who">${esc(n)}</span>]`;
+const qrToggles = {};
+OFFENCES.forEach(([k, label], i) => {
+  const t = document.createElement("div"); t.className = "tog"; t.innerHTML = `<div class="box"><i></i></div>${esc(label)}`;
+  t.style.left = 22 + i % 2 * 200 + "px"; t.style.top = 74 + Math.floor(i / 2) * 26 + "px";
+  makeToggle(t); qrToggles[k] = t; $("qrReasons").appendChild(t);
+});
+let qrWho = null;
+function showReport(w) {
+  qrWho = w;
+  const box = $("quickReport");
+  box.className = $("tln").className; // the same theme as the main window
+  $("qrTitle").textContent = "Report " + w.name;
+  $("qrAbout").textContent = [w.cls, w.guild && `<${w.guild}>`, ZONE].filter(Boolean).join("  \u00B7  ");
+  Object.values(qrToggles).forEach(t => t.classList.remove("on"));
+  $("qrNote").value = ""; $("qrError").textContent = ""; box.style.display = "block";
+}
+$("qrCancel").onclick = () => $("quickReport").style.display = "none";
+$("qrSave").onclick = () => {
+  const reasons = {}; for (const [k, t] of Object.entries(qrToggles)) if (t.classList.contains("on")) reasons[k] = true;
+  const [e, err] = quickReport(qrWho, reasons, $("qrNote").value);
+  if (!e) { $("qrError").textContent = err; return; }
+  $("quickReport").style.display = "none"; refresh();
+};
 function showTooltip(u) {
   let html = `<div class="n" style="color:${u.hostile ? "#ff4040" : "#fff"}">${esc(u.name)}</div>` + (u.guild ? `<div style="color:#40ff40">&lt;${esc(u.guild)}&gt;</div>` : "") + `<div>Level ${u.level} ${esc(u.cls)} (Player)</div>`;
   let e = BL.find(u.name), head = e && e.status === "review" ? "Reported to The Lord Nelson" : "The Lord Nelson blacklist";
@@ -4680,11 +4795,12 @@ function fillSimPlayers() {
 }
 document.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => {
   const name = $("simPlayer").value.replace(" (not listed)", ""), kind = b.dataset.sim;
+  if (MET_LABEL[kind]) noteMet(name, kind);
   if (kind === "group") { inGroup = true; chat(`${esc(name)} joins the party.`, "c-system"); alertPlayer(name, "is in your group", true, UNITS.find(u => u.name === name)); }
-  if (kind === "whisper") { chat(`${chatTag(name)}[${esc(name)}] whispers: hey, want to buy some gold? cheap`, "c-whisper"); alertPlayer(name, "is whispering you"); }
+  if (kind === "whisper") { chat(`${chatTag(name)}${who(name)} whispers: hey, want to buy some gold? cheap`, "c-whisper"); alertPlayer(name, "is whispering you"); }
   if (kind === "trade") { chat(`${esc(name)} wants to trade with you.`, "c-system"); alertPlayer(name, "wants to trade with you", true, UNITS.find(u => u.name === name)); }
   if (kind === "duel") { chat(`${esc(name)} has challenged you to a duel.`, "c-system"); alertPlayer(name, "challenged you to a duel", true); }
-  if (kind === "say") chat(`${chatTag(name)}[${esc(name)}] says: anyone want to group for the Deadmines?`);
+  if (kind === "say") chat(`${chatTag(name)}${who(name)} says: anyone want to group for the Deadmines?`);
   if (kind === "invite") {
     const e = BL.find(name);
     if (BL.flagged(e) && db.settings.autoDecline) { print(TAG + "Declined a group invite from " + esc(e.name) + ". " + esc(BL.describe(e))); return; }
@@ -4958,7 +5074,15 @@ $("chatInput").addEventListener("keydown", ev => {
   const cmd = m[2].toLowerCase(), arg = input.replace(/^\/tln\s*\S*\s*/i, "").trim();
   if (!inGuild()) { print(TAG + NOT_MEMBER); return; }
   if (cmd === "") toggleWindow();
-  else if (cmd === "add" || cmd === "report") showTab("blacklist", "form", arg || null);
+  else if (cmd === "add" || cmd === "report") {
+    const q = arg.match(/^([a-z]+)(?:\s+(.*))?$/); // an offence in lower case reports the target straight away
+    if (q && OFFENCES.some(o => o[0] === q[1])) {
+      const [n, cls, guild] = targetInfo();
+      if (!n) return print(TAG + `Target a player first, then type /tln add ${q[1]}.`);
+      const [e, err] = quickReport({ name: n, cls, guild }, { [q[1]]: true }, q[2]);
+      if (!e) print(TAG + esc(err)); else refresh();
+    } else showTab("blacklist", "form", arg || null);
+  }
   else if (cmd === "check") {
     const n = arg || tabState.target;
     if (!n) return print(TAG + "Usage: /tln check &lt;name&gt;");
@@ -5054,7 +5178,7 @@ $("chatInput").addEventListener("keydown", ev => {
     print(TAG + "commands");
     [["/tln", "open or close the guild window"], ["/tln sync", "fetch the latest updates from online guild members"],
      ["/tln raidleaders", "list the raid leaders (the guild's raid leader rank), who can create and run events"], ["/tln officerrank &lt;n&gt;", "highest rank number that counts as officer (0 = Guild Master)"], ["/tln theme [guild|blizzard|ellesmere]", "change the window's look"], ["/tln minimap", "show or hide the minimap button"], ["/tln welcome", "show the welcome screen again"], ["/tln export roster|attendance|loot", "copy the roster, attendance or loot as text"],
-     ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln check &lt;name&gt;", "look a player or guild up on the blacklist"],
+     ["/tln add [name]", "report a player to the blacklist (uses your target if no name)"], ["/tln add &lt;offence&gt; [note]", "report your target straight away: ninja, grief, harass, camp, scam, spam or other"], ["/tln check &lt;name&gt;", "look a player or guild up on the blacklist"],
      ["/tln list", "list every player and guild currently on the blacklist"], ["/tln bounties", "see the bounties on blacklisted players"], ["/tln events", "list upcoming events and your replies"],
      ["/tln groups", "list guild groups looking for people"], ["/tln lfg &lt;activity&gt; | off", "post a group for an hour, or close yours"],
      ["/tln games", "play noughts and crosses, Connect four or Battleships with a guildie"], ["/tln challenge &lt;name&gt; &lt;ttt|c4|bs&gt;", "challenge a guildie to a game"],

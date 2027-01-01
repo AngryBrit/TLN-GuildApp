@@ -45,7 +45,8 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   (codec), Store (collections, write rules, merge, expiry), Sync (messages, catch-up), Slash.
 - `TheLordNelson/Modules/` - one file per feature; each registers its collections with
   `Store.Register` and its commands with `TLN.AddCommand`.
-- `TheLordNelson/UI/` - Widgets, Window, and `Tabs/*.lua`, each registered with `UI.RegisterTab`.
+- `TheLordNelson/UI/` - Widgets, Window, and `Tabs/*.lua`, each registered with `UI.RegisterTab`. Small windows
+  of their own: `Welcome.lua`, and `Report.lua` (the right-click menu's "Add details").
 - `demo/index.html` - a self-contained JavaScript copy of the window for previewing. It mirrors the
   Lua by hand; it doesn't run it.
 - `TheLordNelson/Media/` - `anchor.tga`, the guild's anchor icon (minimap button and TOC icon), and
@@ -82,6 +83,8 @@ warning. Never commit the token or the webhook URL, and never read `.env` out lo
   `TLN.On` events are skipped automatically while dormant, but anything else (hooks, tooltip or
   chat filters, tickers, delayed timers) must check `TLN.Active()` itself. Never wipe `TLN_DB` when
   dormant: it's shared by every character on the account.
+- **Right-click menus** are added to with `Menu.ModifyMenu` (`BL.AddToMenu`), never by changing the game's
+  menus, which breaks protected buttons such as Set focus. The menu's names can be secret, or in any form.
 - **Officer-only collections** (`channel = "OFFICER"`) are never sent to, kept by or answered for
   non-officers. Keep it that way for anything new and sensitive.
 - **The protocol is the public contract.** Prefix `TLN`, message kinds, wire codes and record

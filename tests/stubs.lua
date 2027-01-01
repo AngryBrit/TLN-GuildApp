@@ -299,6 +299,26 @@ function GetAverageItemLevel() if AVERAGE_ILVL then return AVERAGE_ILVL + 3, AVE
 GUILD_INVITES = {}
 C_GuildInfo.Invite = function(name) GUILD_INVITES[#GUILD_INVITES + 1] = name end
 
+-- Right-click menus: RightClick(which, context) opens the menu the game would and returns what the addon
+-- added to it, as { text, fn, items }, or nil if that's nothing.
+local menuMods = {}
+Menu = { ModifyMenu = function(tag, fn) menuMods[tag] = menuMods[tag] or {} table.insert(menuMods[tag], fn) end }
+local MenuNode
+function MenuNode(text, fn)
+  local n = { text = text, fn = fn, items = {} }
+  function n:CreateButton(t, f) local c = MenuNode(t, f) table.insert(self.items, c) return c end
+  function n:CreateTitle(t) return self:CreateButton(t) end
+  function n:CreateDivider() end
+  function n:Find(t) for _, c in ipairs(self.items) do if c.text == t then return c end end end
+  return n
+end
+function RightClick(which, context)
+  local root = MenuNode("root")
+  for _, fn in ipairs(menuMods["MENU_UNIT_" .. which] or {}) do fn(nil, root, context) end
+  return #root.items > 0 and root or nil
+end
+function GetZoneText() return ZONE or "Stormwind City" end
+
 -- Addon messages -------------------------------------------------------------------------
 SENT = {}
 C_ChatInfo = {
